@@ -1,0 +1,183 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Fraynix 283 · Review a Blender camera cut against the verified route</title>
+<style>
+body {background:#101923;color:#e7f0f5;font:16px/1.55 system-ui;margin:0}
+main {max-width:68rem;margin:auto;padding:clamp(16px,5vw,45px)}
+a {color:#9be4d3} h1 {line-height:1.12;font-size:clamp(2rem,5vw,3rem)}
+nav {display:flex;gap:1rem;flex-wrap:wrap} figure {margin:1.35rem 0}
+img {max-width:100%;height:auto;border:1px solid #3b5064;border-radius:8px}
+input,select {font:inherit;max-width:100%;margin:0.3rem 0;padding:0.4rem}
+li {overflow-wrap:anywhere}
+.oracle {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,15rem),1fr));gap:.8rem}
+</style>
+<main><h1>Review a Blender camera cut against the verified route</h1>
+<p>Review a Blender camera cut, inspect label visibility and replay the approved shot after restart.</p>
+<nav><a href="../../../README-283.md">App guide</a><a href="../282/index.html">Edition 282</a>
+<a href="../../publication283/plan.md">Reproduction</a>
+<a href="result.json" download>Download the camera review and replay result</a>
+<a href="camera-approval.json" download>Download the camera approval receipt</a>
+<a href="blender-proof.json" download>Download Blender readback evidence</a><a href="#system">System files</a></nav>
+<figure><img src="camera-review.png" alt="Before and proposed views with label visibility and route evidence before approval"><figcaption>Before and proposed views with label visibility and route evidence before approval</figcaption></figure>
+<figure><img src="camera-replayed.png" alt="The approved sampled camera replayed after an offline restart"><figcaption>The approved sampled camera replayed after an offline restart</figcaption></figure>
+<figure><img src="blender-primary-occluded.png" alt="Blender reopens the approved primary view at a shelf occlusion"><figcaption>Blender reopens the approved primary view at a shelf occlusion</figcaption></figure>
+<figure><img src="blender-reserved-reveal.png" alt="The independent Blender view sees CASE A17 at that same frame"><figcaption>The independent Blender view sees CASE A17 at that same frame</figcaption></figure>
+<h2 id="system">System files</h2>
+<label>Module <select id="modules"><option value="">Choose a module</option></select></label>
+<p><a id="module-link" hidden>Open source</a></p>
+<label>Filter file inventory <input id="filter" type="search"></label><ul id="files"></ul>
+</main>
+<script id="system-data" type="application/json">{
+  "summary": "Fraynix checks an editable Blender camera cut, native route and timed labels before approval.",
+  "modules": [
+    {
+      "title": "Camera review and exact approval",
+      "source": "workspace-engine/src/main/java/fraymus/workspace/RouteShotCameraReview.java",
+      "note": "docs/obsidian/291-blender-camera-review.md"
+    },
+    {
+      "title": "Bounded sampled camera track",
+      "source": "workspace-engine/src/main/java/fraymus/workspace/RouteCameraTrack.java",
+      "note": "docs/obsidian/291-blender-camera-review.md"
+    },
+    {
+      "title": "Protected Blender camera readback",
+      "source": "workspace-desktop/blender-shot-camera.py",
+      "note": "docs/obsidian/291-blender-camera-review.md"
+    },
+    {
+      "title": "Side-by-side Spatial review",
+      "source": "workspace-desktop/renderer/route-camera-review.mjs",
+      "note": "docs/obsidian/291-blender-camera-review.md"
+    },
+    {
+      "title": "Native camera-cut acceptance test",
+      "source": "workspace-desktop/test/route-shot-camera-integration.cjs",
+      "note": "docs/obsidian/291-blender-camera-review.md"
+    },
+    {
+      "title": "Actual Blender camera edits and refusal controls",
+      "source": "workspace-desktop/test/route-shot-camera-blender.py",
+      "note": "docs/obsidian/291-blender-camera-review.md"
+    }
+  ],
+  "screenshots": [
+    {
+      "title": "Before and proposed views with label visibility and route evidence before approval",
+      "path": "docs/readmes/283/camera-review.png"
+    },
+    {
+      "title": "The approved sampled camera replayed after an offline restart",
+      "path": "docs/readmes/283/camera-replayed.png"
+    },
+    {
+      "title": "Blender reopens the approved primary view at a shelf occlusion",
+      "path": "docs/readmes/283/blender-primary-occluded.png"
+    },
+    {
+      "title": "The independent Blender view sees CASE A17 at that same frame",
+      "path": "docs/readmes/283/blender-reserved-reveal.png"
+    }
+  ],
+  "evidence": [
+    {
+      "title": "Download the camera review and replay result",
+      "path": "docs/readmes/283/result.json"
+    },
+    {
+      "title": "Download the camera approval receipt",
+      "path": "docs/readmes/283/camera-approval.json"
+    },
+    {
+      "title": "Download Blender readback evidence",
+      "path": "docs/readmes/283/blender-proof.json"
+    },
+    {
+      "title": "Design and reproduction",
+      "path": "docs/publication283/plan.md"
+    }
+  ]
+}</script>
+<script id="inventory-data" type="application/json">[
+  {
+    "path": "docs/obsidian/291-blender-camera-review.canvas",
+    "bytes": 827,
+    "sha256": "3eada05bc899b5fe0a3a67161dffac9d087a254f75674e9cd75e07193f122dea",
+    "hashKind": "utf8-lf"
+  },
+  {
+    "path": "docs/obsidian/291-blender-camera-review.md",
+    "bytes": 350,
+    "sha256": "cd4a6fc4add419a0939a63720b6f071e140d3a2cf08ff8158188321c99d21933",
+    "hashKind": "utf8-lf"
+  },
+  {
+    "path": "docs/publication283/plan.md",
+    "bytes": 2401,
+    "sha256": "85e6bb310c9f9ba9e9ba36627f8429e7d01b8720d235c66fa1c5d99dd1be6b33",
+    "hashKind": "utf8-lf"
+  },
+  {
+    "path": "workspace-desktop/blender-shot-camera.py",
+    "bytes": 3755,
+    "sha256": "ff1b35995736a72618a35cbc26800e00add6652f891ee759a66b1fe44985c306",
+    "hashKind": "utf8-lf"
+  },
+  {
+    "path": "workspace-desktop/renderer/route-camera-review.mjs",
+    "bytes": 4161,
+    "sha256": "5c6be8a730459c4763f383f6305e33ff818545ae08beb7b8b3d309e8c46a1f85",
+    "hashKind": "utf8-lf"
+  },
+  {
+    "path": "workspace-desktop/test/route-shot-camera-blender.py",
+    "bytes": 1827,
+    "sha256": "00ca4f9bf9cb32e1a3412ed4198b1179274cdde6896e096c57d80e640b27c5cc",
+    "hashKind": "utf8-lf"
+  },
+  {
+    "path": "workspace-desktop/test/route-shot-camera-integration.cjs",
+    "bytes": 12440,
+    "sha256": "3895453e67b808764c0fc99f7cc0911ebb366a930c26bfde55f3a89e0eadf4a4",
+    "hashKind": "utf8-lf"
+  },
+  {
+    "path": "workspace-engine/src/main/java/fraymus/workspace/RouteCameraTrack.java",
+    "bytes": 3025,
+    "sha256": "c8b0cf77649647972310433bea1712c993e4d071e58db6447108a02aa7829434",
+    "hashKind": "utf8-lf"
+  },
+  {
+    "path": "workspace-engine/src/main/java/fraymus/workspace/RouteShotCameraReview.java",
+    "bytes": 8809,
+    "sha256": "0f7f9200bdc0ca6f1f61879d14d2e38aae33023be29b65041848a71c8ee80e0e",
+    "hashKind": "utf8-lf"
+  }
+]</script>
+<script>
+const system = JSON.parse(document.querySelector('#system-data').textContent);
+const inventory = JSON.parse(document.querySelector('#inventory-data').textContent);
+const select = document.querySelector('#modules');
+const link = document.querySelector('#module-link');
+const filter = document.querySelector('#filter');
+for (const item of system.modules) select.add(new Option(item.title,item.source));
+select.addEventListener('change',() => {
+  link.hidden=!select.value;
+  if(select.value) link.href='../../../'+select.value;
+});
+function render() {
+  const match=filter.value.toLowerCase();
+  const rows=inventory.filter(row=>row.path.toLowerCase().includes(match)).map(row=>{
+    const item=document.createElement('li');
+    const file=document.createElement('a');
+    file.href='../../../'+row.path;
+    file.textContent=row.path;
+    item.append(file);
+    return item;
+  });
+  document.querySelector('#files').replaceChildren(...rows);
+}
+filter.addEventListener('input',render);
+render();
+</script></html>

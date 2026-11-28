@@ -1,0 +1,71 @@
+{
+  "summary": "Fraynix checks an editable Blender camera cut, native route and timed labels before approval.",
+  "modules": [
+    {
+      "title": "Camera review and exact approval",
+      "source": "workspace-engine/src/main/java/fraymus/workspace/RouteShotCameraReview.java",
+      "note": "docs/obsidian/291-blender-camera-review.md"
+    },
+    {
+      "title": "Bounded sampled camera track",
+      "source": "workspace-engine/src/main/java/fraymus/workspace/RouteCameraTrack.java",
+      "note": "docs/obsidian/291-blender-camera-review.md"
+    },
+    {
+      "title": "Protected Blender camera readback",
+      "source": "workspace-desktop/blender-shot-camera.py",
+      "note": "docs/obsidian/291-blender-camera-review.md"
+    },
+    {
+      "title": "Side-by-side Spatial review",
+      "source": "workspace-desktop/renderer/route-camera-review.mjs",
+      "note": "docs/obsidian/291-blender-camera-review.md"
+    },
+    {
+      "title": "Native camera-cut acceptance test",
+      "source": "workspace-desktop/test/route-shot-camera-integration.cjs",
+      "note": "docs/obsidian/291-blender-camera-review.md"
+    },
+    {
+      "title": "Actual Blender camera edits and refusal controls",
+      "source": "workspace-desktop/test/route-shot-camera-blender.py",
+      "note": "docs/obsidian/291-blender-camera-review.md"
+    }
+  ],
+  "screenshots": [
+    {
+      "title": "Before and proposed views with label visibility and route evidence before approval",
+      "path": "docs/readmes/283/camera-review.png"
+    },
+    {
+      "title": "The approved sampled camera replayed after an offline restart",
+      "path": "docs/readmes/283/camera-replayed.png"
+    },
+    {
+      "title": "Blender reopens the approved primary view at a shelf occlusion",
+      "path": "docs/readmes/283/blender-primary-occluded.png"
+    },
+    {
+      "title": "The independent Blender view sees CASE A17 at that same frame",
+      "path": "docs/readmes/283/blender-reserved-reveal.png"
+    }
+  ],
+  "evidence": [
+    {
+      "title": "Download the camera review and replay result",
+      "path": "docs/readmes/283/result.json"
+    },
+    {
+      "title": "Download the camera approval receipt",
+      "path": "docs/readmes/283/camera-approval.json"
+    },
+    {
+      "title": "Download Blender readback evidence",
+      "path": "docs/readmes/283/blender-proof.json"
+    },
+    {
+      "title": "Design and reproduction",
+      "path": "docs/publication283/plan.md"
+    }
+  ]
+}

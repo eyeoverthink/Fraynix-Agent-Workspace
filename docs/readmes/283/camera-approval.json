@@ -1,0 +1,58 @@
+{
+  "id": "4ed467470fdcaf423e5112f077ed64627905ccf9d5762fb9384aa4cad6ef6541",
+  "status": "applied",
+  "review": {
+    "blenderSha256": "63073f7d272afa8301c0bf6b446ef3e03c023d1f836e42a8a46ab769104a03ae",
+    "comparison": {
+      "frames": 144,
+      "witnessFrame": 102,
+      "cameraFramesChanged": 56,
+      "labels": [
+        {
+          "before": 26,
+          "gained": 25,
+          "lost": 0,
+          "id": "label-1",
+          "text": "CASE A17",
+          "after": 51
+        },
+        {
+          "before": 3,
+          "gained": 0,
+          "lost": 0,
+          "id": "label-cedc8fdd",
+          "text": "BAY RESERVE",
+          "after": 3
+        }
+      ]
+    },
+    "reserved": {
+      "shelfRevealFrames": 44,
+      "frameCount": 144,
+      "witnessFrame": 38,
+      "reservedSha256": "b296c33c3ac6667fee5bdce62c52bb183d9f1484cf99fb330e4af8b81b7098f4",
+      "routeProof": {
+        "legs": 11,
+        "routeEvidenceSha256": "fcf5442a9690f2cf969a30d5ae7cc7b1a171631e8d91c259b569d3952bbd194c",
+        "aisleWidthM": 1,
+        "shelves": 2
+      },
+      "id": "fbed43dca8393d1306688f4384f738d1c52e97a0ec2480a6aeb53e0629273baa",
+      "minimumAngleDeg": 59.749528240099856
+    },
+    "blenderVersion": "5.3.0",
+    "format": "fraynix.blender-camera-review-v1",
+    "baseId": "6b98734555dd95a29b443774b1da375027da684e226c7c522e57091c5857678d",
+    "candidateId": "fbed43dca8393d1306688f4384f738d1c52e97a0ec2480a6aeb53e0629273baa"
+  },
+  "takes": {
+    "clean": {
+      "sha256": "ea206b384ddce25fb2ae4387980f439fc26b087372930be5045f375d6ae3b00b",
+      "bytes": 1718466
+    },
+    "annotated": {
+      "sha256": "5e481bcadaa1536937b6917f070047f71664047dfb1085931bf10c1ed289ae20",
+      "bytes": 1786720
+    }
+  }
+}

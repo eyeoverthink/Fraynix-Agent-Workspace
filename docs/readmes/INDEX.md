@@ -1,5 +1,7 @@
 [Edition166 — guarded domain and archive rehearsal](../../README-166.md) | [Offline guide](166/index.html)
 
+[Edition 283 — Review a Blender camera cut against the verified route](../../README-283.md) · [Walkthrough](283/index.html)
+
 [Edition 282 — Review Blender timing and replay the approved cut](../../README-282.md) · [Walkthrough](282/index.html)
 
 [Edition 281 — Replay timed 3D labels in Blender](../../README-281.md) · [Walkthrough](281/index.html)

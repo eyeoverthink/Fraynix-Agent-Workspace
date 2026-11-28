@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "latest": 282,
+  "latest": 283,
   "canonicalization": "UTF-8 without BOM; CRLF normalized to LF for text",
   "editions": [
     {
@@ -271870,6 +271870,75 @@
           "path": "docs/readmes/282/timing-review.png",
           "sha256": "9ea2041f2ed5b585ca0d3288e6c810df2ab1cab764fffccbca70463c891aba15",
           "kind": "binary"
+        }
+      ]
+    },
+    {
+      "number": 283,
+      "date": "2026-11-28",
+      "title": "Review a Blender camera cut against the verified route",
+      "status": "published",
+      "markdown": "README-283.md",
+      "markdownSha256": "7ce351997c7422a2adc26eb488c79957b65011d0c538bd7b278b4c7c5305724f",
+      "snapshotDirectory": "docs/readmes/283",
+      "companion": "docs/readmes/283/index.html",
+      "tag": "readme-283",
+      "sourceBaseline": "cfd105ff4f389c3e67170a9c05dbc4bb5c3f7020",
+      "snapshotFiles": [
+        {
+          "path": "docs/readmes/283/blender-primary-occluded.png",
+          "sha256": "0f3c002ef2b90cef5b975f25678776ef0f3cac0a01a57112f76e0cb371f62b3c",
+          "kind": "binary"
+        },
+        {
+          "path": "docs/readmes/283/blender-proof.json",
+          "sha256": "23530120d10f7575cf038eabf28d25694f4e33a6c5e76baa9e4bddfeefdd8436",
+          "kind": "text"
+        },
+        {
+          "path": "docs/readmes/283/blender-reserved-reveal.png",
+          "sha256": "b03acebd3d493223538cf57874d5f97d72068cd73b80f37178c5702f90ef98d5",
+          "kind": "binary"
+        },
+        {
+          "path": "docs/readmes/283/camera-approval.json",
+          "sha256": "c2b473e26b98e87c601f9484b20786114cdd578331218c8514169893d03c3970",
+          "kind": "text"
+        },
+        {
+          "path": "docs/readmes/283/camera-replayed.png",
+          "sha256": "4ddcee363f81c5e4031415feaab07818fbb5f4e128da1be256933b696233db77",
+          "kind": "binary"
+        },
+        {
+          "path": "docs/readmes/283/camera-review.png",
+          "sha256": "970067429d0444567be6792fb02dc9788f235c8a04576f194cfbd7cbb93717f1",
+          "kind": "binary"
+        },
+        {
+          "path": "docs/readmes/283/file-inventory.json",
+          "sha256": "2576297fa7352cec859dc8252613ccf556d3fa5c2dc6b48cd5157a901fef0a57",
+          "kind": "text"
+        },
+        {
+          "path": "docs/readmes/283/FILE_TREE.md",
+          "sha256": "2f757869c495d4e31c273a96f04228bae53270c95229f17baeef47bb30b30312",
+          "kind": "text"
+        },
+        {
+          "path": "docs/readmes/283/index.html",
+          "sha256": "1ffc099b513bb3c73f7ac829fb7416c47facc841a50c6da0344725f67574c507",
+          "kind": "text"
+        },
+        {
+          "path": "docs/readmes/283/result.json",
+          "sha256": "1586054a891af9fa01fae7f3145ba823dd0490c19b2bb50d2a68ee89d9864b41",
+          "kind": "text"
+        },
+        {
+          "path": "docs/readmes/283/system-map.json",
+          "sha256": "d0bcf985d2c2e5c1b750e90f0e24640506ee53d714e8e0cc786b822e768a1be9",
+          "kind": "text"
         }
       ]
     }

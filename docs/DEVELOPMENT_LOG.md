@@ -1,3 +1,7 @@
+## Edition 283 — Review a Blender camera cut against the verified route
+
+2026-11-28. A real Blender primary camera cut changed 56 frames. Before exact approval, Java replayed all 11 route legs and measured CASE A17 increasing from 26 to 51 visible centers. The pending and approved review each survived an offline restart. A changed shelf, changed reserved camera, non-edit and entirely lost cue were refused. Blender 5.3.0 independently checked both 144-frame views. See [README-283](../README-283.md) and [the implementation plan](publication283/plan.md).
+
 ## Edition 282 — Review Blender timing and replay the approved cut
 
 2026-11-28. A Blender timing-only edit changed two label intervals. The exact pending review reopened offline, then approval rendered a separate revision with the original camera, route and 144 clean frames. A second restart replayed both takes. Three actual Blender controls refused changed camera keys, a changed shelf vertex and conflicting reserved timing. Blender 5.3.0 rechecked both exported scenes. See [README-282](../README-282.md) and [the implementation plan](publication282/plan.md).
