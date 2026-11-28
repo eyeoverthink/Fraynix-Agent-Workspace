@@ -1,0 +1,71 @@
+{
+  "summary": "Fraynix verifies both cameras, the switch markers, label evidence and route continuity before approval.",
+  "modules": [
+    {
+      "title": "Two camera tracks and exact switches",
+      "source": "workspace-engine/src/main/java/fraymus/workspace/RouteCameraSequence.java",
+      "note": "docs/obsidian/292-two-camera-sequence.md"
+    },
+    {
+      "title": "Switch review and route proof",
+      "source": "workspace-engine/src/main/java/fraymus/workspace/RouteShotCameraReview.java",
+      "note": "docs/obsidian/292-two-camera-sequence.md"
+    },
+    {
+      "title": "Protected Blender marker reader",
+      "source": "workspace-desktop/blender-shot-camera.py",
+      "note": "docs/obsidian/292-two-camera-sequence.md"
+    },
+    {
+      "title": "Editable native sequence export",
+      "source": "workspace-desktop/blender-route-shot.py",
+      "note": "docs/obsidian/292-two-camera-sequence.md"
+    },
+    {
+      "title": "Exact switch comparison in Spatial",
+      "source": "workspace-desktop/renderer/route-camera-review.mjs",
+      "note": "docs/obsidian/292-two-camera-sequence.md"
+    },
+    {
+      "title": "Native two-camera acceptance test",
+      "source": "workspace-desktop/test/route-shot-sequence-integration.cjs",
+      "note": "docs/obsidian/292-two-camera-sequence.md"
+    }
+  ],
+  "screenshots": [
+    {
+      "title": "The pending Blender sequence with label visibility and route evidence",
+      "path": "docs/readmes/284/sequence-review.png"
+    },
+    {
+      "title": "Fraynix reports each exact cut and brackets the first switch",
+      "path": "docs/readmes/284/sequence-switches.png"
+    },
+    {
+      "title": "Blender render of frame 48, the final frame from camera A",
+      "path": "docs/readmes/284/blender-before-switch.png"
+    },
+    {
+      "title": "Blender render of frame 49, the first frame from camera B",
+      "path": "docs/readmes/284/blender-at-switch.png"
+    }
+  ],
+  "evidence": [
+    {
+      "title": "Download the switch and replay result",
+      "path": "docs/readmes/284/result.json"
+    },
+    {
+      "title": "Download the sequence approval receipt",
+      "path": "docs/readmes/284/sequence-approval.json"
+    },
+    {
+      "title": "Download Blender readback evidence",
+      "path": "docs/readmes/284/blender-proof.json"
+    },
+    {
+      "title": "Design and reproduction",
+      "path": "docs/publication284/plan.md"
+    }
+  ]
+}

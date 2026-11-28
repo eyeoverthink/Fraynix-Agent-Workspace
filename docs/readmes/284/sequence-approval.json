@@ -1,0 +1,83 @@
+{
+  "id": "bfb37e1ca69e8a04ae09691f3207c6c67cfa03659a086c4f6d15cb94e3ea8f54",
+  "status": "applied",
+  "review": {
+    "blenderSha256": "43f2aba964065c3b0f00f1300f4519bd245e4ad98feb02f4f5efc02b46079de9",
+    "comparison": {
+      "routeContinuousFrames": 144,
+      "frames": 144,
+      "witnessFrame": 75,
+      "cameraFramesChanged": 56,
+      "labels": [
+        {
+          "before": 51,
+          "gained": 31,
+          "lost": 0,
+          "id": "label-1",
+          "text": "CASE A17",
+          "after": 82
+        },
+        {
+          "before": 3,
+          "gained": 0,
+          "lost": 0,
+          "id": "label-cedc8fdd",
+          "text": "BAY RESERVE",
+          "after": 3
+        }
+      ],
+      "cuts": [
+        {
+          "visibleBefore": [],
+          "routeStepM": 0.024685314685314413,
+          "from": "a",
+          "visibleAfter": [
+            "label-1"
+          ],
+          "to": "b",
+          "blenderFrame": 49,
+          "frame": 48
+        },
+        {
+          "visibleBefore": [
+            "label-1"
+          ],
+          "routeStepM": 0.024685314685314458,
+          "from": "b",
+          "visibleAfter": [],
+          "to": "a",
+          "blenderFrame": 105,
+          "frame": 104
+        }
+      ]
+    },
+    "reserved": {
+      "shelfRevealFrames": 21,
+      "frameCount": 144,
+      "witnessFrame": 38,
+      "reservedSha256": "7b3cdbd55e2f57743dd3774735826846f512358b11629ea3ada65c5b7539ef0d",
+      "routeProof": {
+        "legs": 11,
+        "routeEvidenceSha256": "fcf5442a9690f2cf969a30d5ae7cc7b1a171631e8d91c259b569d3952bbd194c",
+        "aisleWidthM": 1,
+        "shelves": 2
+      },
+      "id": "99a43f9121ff65108b0367da5efa92c1ad1c44e0936ca5312c08961a1ac014fc",
+      "minimumAngleDeg": 59.74952963761817
+    },
+    "blenderVersion": "5.3.0",
+    "format": "fraynix.blender-camera-review-v1",
+    "baseId": "fbed43dca8393d1306688f4384f738d1c52e97a0ec2480a6aeb53e0629273baa",
+    "candidateId": "99a43f9121ff65108b0367da5efa92c1ad1c44e0936ca5312c08961a1ac014fc"
+  },
+  "takes": {
+    "clean": {
+      "sha256": "4e8db9f40a85acf66a588e9f5295d366d94bdae261fc392990f7c8a2098c8d8f",
+      "bytes": 1693524
+    },
+    "annotated": {
+      "sha256": "f2f26d8bd03a31e08b6d2a098d6b1e9b6ad0da3f4a5e224b2440c08ccac73374",
+      "bytes": 1780938
+    }
+  }
+}

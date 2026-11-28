@@ -1,0 +1,146 @@
+{
+  "passed": true,
+  "nativeBlender": true,
+  "platform": "win32",
+  "baseId": "fbed43dca8393d1306688f4384f738d1c52e97a0ec2480a6aeb53e0629273baa",
+  "approvedId": "99a43f9121ff65108b0367da5efa92c1ad1c44e0936ca5312c08961a1ac014fc",
+  "reviewId": "bfb37e1ca69e8a04ae09691f3207c6c67cfa03659a086c4f6d15cb94e3ea8f54",
+  "nativeSourceSha256": "43f2aba964065c3b0f00f1300f4519bd245e4ad98feb02f4f5efc02b46079de9",
+  "controls": [
+    "Camera markers must alternate on distinct increasing frames",
+    "changed protected object Dispatch shelf"
+  ],
+  "comparison": {
+    "routeContinuousFrames": 144,
+    "frames": 144,
+    "witnessFrame": 75,
+    "cameraFramesChanged": 56,
+    "labels": [
+      {
+        "before": 51,
+        "gained": 31,
+        "lost": 0,
+        "id": "label-1",
+        "text": "CASE A17",
+        "after": 82
+      },
+      {
+        "before": 3,
+        "gained": 0,
+        "lost": 0,
+        "id": "label-cedc8fdd",
+        "text": "BAY RESERVE",
+        "after": 3
+      }
+    ],
+    "cuts": [
+      {
+        "visibleBefore": [],
+        "routeStepM": 0.024685314685314413,
+        "from": "a",
+        "visibleAfter": [
+          "label-1"
+        ],
+        "to": "b",
+        "blenderFrame": 49,
+        "frame": 48
+      },
+      {
+        "visibleBefore": [
+          "label-1"
+        ],
+        "routeStepM": 0.024685314685314458,
+        "from": "b",
+        "visibleAfter": [],
+        "to": "a",
+        "blenderFrame": 105,
+        "frame": 104
+      }
+    ]
+  },
+  "route": {
+    "legs": 11,
+    "routeEvidenceSha256": "fcf5442a9690f2cf969a30d5ae7cc7b1a171631e8d91c259b569d3952bbd194c",
+    "aisleWidthM": 1,
+    "shelves": 2
+  },
+  "wrongApprovalRefused": true,
+  "restarts": 2,
+  "portableReimportMatched": true,
+  "packageSha256": "8dff9449daeb639f278dcbee9dd6694c9bcfa3604c7e6e3197d9da62ab315375",
+  "blendSha256": "bb490ca8a3f5608e13470efa5c92c7913ad31089d9fcb7a36436717a47200982",
+  "blenderProof": {
+    "passed": true,
+    "version": "5.3.0",
+    "reopenedBlend": true,
+    "shotId": "99a43f9121ff65108b0367da5efa92c1ad1c44e0936ca5312c08961a1ac014fc",
+    "minimumAngleDeg": 59.74952963761817,
+    "witnessFrame": 38,
+    "views": [
+      {
+        "role": "primary",
+        "frames": 144,
+        "maximumSampleCenterDeltaPx": 0.5000381469726562,
+        "labels": {
+          "label-1": {
+            "activeFrames": 113,
+            "rayChecks": 113,
+            "blocked": 31,
+            "offFrame": 0
+          },
+          "label-cedc8fdd": {
+            "activeFrames": 9,
+            "rayChecks": 3,
+            "blocked": 0,
+            "offFrame": 6
+          }
+        },
+        "cutFrames": [
+          48,
+          104
+        ]
+      },
+      {
+        "role": "reserved",
+        "frames": 144,
+        "maximumSampleCenterDeltaPx": 0.5000190734863281,
+        "labels": {
+          "label-1": {
+            "activeFrames": 113,
+            "rayChecks": 113,
+            "blocked": 0,
+            "offFrame": 0
+          },
+          "label-cedc8fdd": {
+            "activeFrames": 9,
+            "rayChecks": 0,
+            "blocked": 0,
+            "offFrame": 9
+          }
+        }
+      }
+    ],
+    "renders": [
+      {
+        "frame": 38,
+        "file": "blender-primary-occluded.png",
+        "sha256": "a8ad0c2c755ef72cc8b5f0c1b3374b67750c9377bbf0e3adc36dc0dbc143ee32"
+      },
+      {
+        "frame": 38,
+        "file": "blender-reserved-reveal.png",
+        "sha256": "b5706266a3c4b7cad9296497b41bd9da0cd4194747d8c686a8f10fd8cab7c48f"
+      },
+      {
+        "frame": 47,
+        "file": "blender-before-switch.png",
+        "sha256": "e81da042e7fb2fb4902dda8eeb5623c68db5b5847cad5a229b0c22a1743932ce"
+      },
+      {
+        "frame": 48,
+        "file": "blender-at-switch.png",
+        "sha256": "902542a37590fe7d1d52ec02eac803175472f3e1e3a1f14f8f2673eb80b0b1bf"
+      }
+    ]
+  }
+}

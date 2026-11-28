@@ -1,0 +1,74 @@
+{
+  "passed": true,
+  "version": "5.3.0",
+  "reopenedBlend": true,
+  "shotId": "99a43f9121ff65108b0367da5efa92c1ad1c44e0936ca5312c08961a1ac014fc",
+  "minimumAngleDeg": 59.74952963761817,
+  "witnessFrame": 38,
+  "views": [
+    {
+      "role": "primary",
+      "frames": 144,
+      "maximumSampleCenterDeltaPx": 0.5000381469726562,
+      "labels": {
+        "label-1": {
+          "activeFrames": 113,
+          "rayChecks": 113,
+          "blocked": 31,
+          "offFrame": 0
+        },
+        "label-cedc8fdd": {
+          "activeFrames": 9,
+          "rayChecks": 3,
+          "blocked": 0,
+          "offFrame": 6
+        }
+      },
+      "cutFrames": [
+        48,
+        104
+      ]
+    },
+    {
+      "role": "reserved",
+      "frames": 144,
+      "maximumSampleCenterDeltaPx": 0.5000190734863281,
+      "labels": {
+        "label-1": {
+          "activeFrames": 113,
+          "rayChecks": 113,
+          "blocked": 0,
+          "offFrame": 0
+        },
+        "label-cedc8fdd": {
+          "activeFrames": 9,
+          "rayChecks": 0,
+          "blocked": 0,
+          "offFrame": 9
+        }
+      }
+    }
+  ],
+  "renders": [
+    {
+      "frame": 38,
+      "file": "blender-primary-occluded.png",
+      "sha256": "a8ad0c2c755ef72cc8b5f0c1b3374b67750c9377bbf0e3adc36dc0dbc143ee32"
+    },
+    {
+      "frame": 38,
+      "file": "blender-reserved-reveal.png",
+      "sha256": "b5706266a3c4b7cad9296497b41bd9da0cd4194747d8c686a8f10fd8cab7c48f"
+    },
+    {
+      "frame": 47,
+      "file": "blender-before-switch.png",
+      "sha256": "e81da042e7fb2fb4902dda8eeb5623c68db5b5847cad5a229b0c22a1743932ce"
+    },
+    {
+      "frame": 48,
+      "file": "blender-at-switch.png",
+      "sha256": "902542a37590fe7d1d52ec02eac803175472f3e1e3a1f14f8f2673eb80b0b1bf"
+    }
+  ]
+}

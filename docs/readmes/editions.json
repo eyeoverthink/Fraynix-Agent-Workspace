@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "latest": 283,
+  "latest": 284,
   "canonicalization": "UTF-8 without BOM; CRLF normalized to LF for text",
   "editions": [
     {
@@ -271938,6 +271938,75 @@
         {
           "path": "docs/readmes/283/system-map.json",
           "sha256": "d0bcf985d2c2e5c1b750e90f0e24640506ee53d714e8e0cc786b822e768a1be9",
+          "kind": "text"
+        }
+      ]
+    },
+    {
+      "number": 284,
+      "date": "2026-11-28",
+      "title": "Review exact two-camera Blender switches",
+      "status": "published",
+      "markdown": "README-284.md",
+      "markdownSha256": "79f28a80f2c6f1945d469f66b3010203e72311dbc7c5f84c89bae3fb7929d05c",
+      "snapshotDirectory": "docs/readmes/284",
+      "companion": "docs/readmes/284/index.html",
+      "tag": "readme-284",
+      "sourceBaseline": "fb8cb0f0adf605933fa3b1ae2f1a8778b9aa1ffe",
+      "snapshotFiles": [
+        {
+          "path": "docs/readmes/284/blender-at-switch.png",
+          "sha256": "902542a37590fe7d1d52ec02eac803175472f3e1e3a1f14f8f2673eb80b0b1bf",
+          "kind": "binary"
+        },
+        {
+          "path": "docs/readmes/284/blender-before-switch.png",
+          "sha256": "e81da042e7fb2fb4902dda8eeb5623c68db5b5847cad5a229b0c22a1743932ce",
+          "kind": "binary"
+        },
+        {
+          "path": "docs/readmes/284/blender-proof.json",
+          "sha256": "b5c8e8c9c195eba293ea1ff7afc0512a8cc71076e17b934a77eb4dc3b66561c2",
+          "kind": "text"
+        },
+        {
+          "path": "docs/readmes/284/file-inventory.json",
+          "sha256": "6c810fc31dc229adfc76d1493fd7de85564bcaf1bc291ccdf6e33cc8c916b95b",
+          "kind": "text"
+        },
+        {
+          "path": "docs/readmes/284/FILE_TREE.md",
+          "sha256": "5e802d708fe322dfc7a94dc4a9b050013530a5206c32ee6072cfde33185df77f",
+          "kind": "text"
+        },
+        {
+          "path": "docs/readmes/284/index.html",
+          "sha256": "6310201440e796f745ca421f677ab25847452dc74a765a9e4c41927922efac13",
+          "kind": "text"
+        },
+        {
+          "path": "docs/readmes/284/result.json",
+          "sha256": "3c4142859ba3fcd0c2eb4fc189c4a696cfb9d655cc62e6a9851d34189676caf6",
+          "kind": "text"
+        },
+        {
+          "path": "docs/readmes/284/sequence-approval.json",
+          "sha256": "7039918c2178a1a867a442a000789513af889cdfac72889e9e1ff9d37f25648a",
+          "kind": "text"
+        },
+        {
+          "path": "docs/readmes/284/sequence-review.png",
+          "sha256": "011c087ac09498299e8dcc7309e93450508716ae79e72f95f7f81d9d2c16a790",
+          "kind": "binary"
+        },
+        {
+          "path": "docs/readmes/284/sequence-switches.png",
+          "sha256": "fc2b519532c0d49d44140b9516c0d4cb5fac0f384846877d96dd5cc6935014a8",
+          "kind": "binary"
+        },
+        {
+          "path": "docs/readmes/284/system-map.json",
+          "sha256": "9d10f3a58323e5a091d322fdae9d5a8d7cb495b42d7748fc19bad2e064c6f0ec",
           "kind": "text"
         }
       ]
