@@ -16,6 +16,15 @@ export class RouteCameraReviewPanel {
               <figure class="route-shot-viewport"><img id="shot-camera-after" width="640" height="360" alt="Proposed camera at the same frame"><figcaption>Proposed camera</figcaption></figure>
             </div>
             <ul id="shot-camera-labels"></ul>
+            <details id="shot-sequence-proof" hidden>
+                <summary>Exact camera switches and route continuity</summary>
+                <p id="shot-sequence-continuity" class="spatial-note"></p>
+                <ol id="shot-sequence-cuts"></ol>
+                <div class="shot-camera-comparison">
+                    <figure class="route-shot-viewport"><img id="shot-sequence-before" width="640" height="360" alt="Frame before the first camera switch"><figcaption>Before first switch</figcaption></figure>
+                    <figure class="route-shot-viewport"><img id="shot-sequence-after" width="640" height="360" alt="First frame after the camera switch"><figcaption>At first switch</figcaption></figure>
+                </div>
+            </details>
             <div class="spatial-task">
               <button id="shot-camera-approve" class="primary">Approve exact camera cut</button>
               <button id="shot-camera-open" hidden>Open approved camera cut</button>
@@ -62,6 +71,24 @@ export class RouteCameraReviewPanel {
                 ' · '+label.gained+' gained · '+label.lost+' lost';
             return row;
         }));
+        const sequence=owner.find('sequence-proof');
+        sequence.hidden=!comparison.cuts;
+        if (comparison.cuts) {
+            sequence.open=true;
+            owner.find('sequence-continuity').textContent='Crate motion matched the approved route on all '+
+                comparison.routeContinuousFrames+' frames. The images bracket the first switch.';
+            const names=new Map(comparison.labels.map(label=>[label.id,label.text]));
+            const visible=ids=>ids.map(id=>names.get(id)).join(', ')||'none';
+            owner.find('sequence-cuts').replaceChildren(...comparison.cuts.map(cut=>{
+                const line=document.createElement('li');
+                line.textContent='Frame '+cut.frame+' (Blender '+cut.blenderFrame+') · '+cut.from.toUpperCase()+' → '+
+                    cut.to.toUpperCase()+' · Route step '+cut.routeStepM.toFixed(3)+' m · Visible centers '+
+                    visible(cut.visibleBefore)+' → '+visible(cut.visibleAfter);
+                return line;
+            }));
+            owner.find('sequence-before').src=JPEG+record.cutBeforeJpeg;
+            owner.find('sequence-after').src=JPEG+record.cutAfterJpeg;
+        }
         const applied=record.status==='applied';
         owner.find('camera-approve').hidden=applied;
         owner.find('camera-open').hidden=!applied;

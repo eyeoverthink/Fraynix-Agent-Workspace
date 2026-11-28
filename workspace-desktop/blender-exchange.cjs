@@ -105,7 +105,7 @@ function importShotTiming(input,expected) {
 }
 
 function importShotCamera(input,expected) {
-    return readBlend(input,'import-shot-camera',160000,(read,sha256)=>({...read,blenderSha256:sha256}),JSON.stringify(expected));
+    return readBlend(input,'import-shot-camera',300000,(read,sha256)=>({...read,blenderSha256:sha256}),JSON.stringify(expected));
 }
 
 module.exports = {findBlender, importBlend, importGameLayout, importShotTiming, importShotCamera, exportBlend};

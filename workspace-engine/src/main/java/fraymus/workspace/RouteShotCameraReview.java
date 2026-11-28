@@ -20,18 +20,20 @@ final class RouteShotCameraReview {
     }
 
     synchronized JSONObject review(JSONObject input) throws Exception {
-        SpatialScene.keys(input,"baseId","blenderVersion","blenderSha256","cameraSamples");
+        SpatialScene.keys(input,"baseId","blenderVersion","blenderSha256","cameraSamples","cameraSequence");
         var base=shots.open(input.getString("baseId"));
         var def=base.getJSONObject("definition");
-        if (!Set.of(RouteShot.TIMED_FORMAT,RouteShot.CAMERA_FORMAT).contains(def.getString("format")))
+        if (!RouteShot.timedFormat(def.getString("format")))
             throw new IllegalArgumentException("Open the timed source shot exported to Blender.");
         String fileHash=digest(input.getString("blenderSha256"));
         String version=SpatialScene.text(input,"blenderVersion",80);
-        var samples=input.getJSONArray("cameraSamples");
-        RouteCameraTrack.read(samples);
-        var candidate=shots.prepare(new JSONObject().put("routeId",def.getString("routeId"))
-                .put("cameraKeys",def.getJSONArray("cameraKeys")).put("overlays",def.getJSONObject("overlays"))
-                .put("cameraSamples",samples));
+        if (input.has("cameraSequence")==input.has("cameraSamples"))
+            throw new IllegalArgumentException("Provide one camera cut or sequence.");
+        var build=new JSONObject().put("routeId",def.getString("routeId")).put("cameraKeys",def.getJSONArray("cameraKeys"))
+                .put("overlays",def.getJSONObject("overlays"));
+        if (input.has("cameraSequence")) build.put("cameraSequence",input.getJSONObject("cameraSequence"));
+        else build.put("cameraSamples",input.getJSONArray("cameraSamples"));
+        var candidate=shots.prepare(build);
         var comparison=compare(base,candidate);
         // This replays the native route and verifies the unchanged reserved view before review.
         var reserved=shots.angle(candidate.getString("id"),false);
@@ -75,6 +77,11 @@ final class RouteShotCameraReview {
         var result=new JSONObject().put("id",id).put("review",body).put("status","review");
         int frame=body.getJSONObject("comparison").getInt("witnessFrame");
         result.put("beforeJpeg",preview(base,frame)).put("afterJpeg",preview(candidate,frame));
+        var cutRows=body.getJSONObject("comparison").optJSONArray("cuts");
+        if (cutRows!=null) {
+            int cut=cutRows.getJSONObject(0).getInt("frame");
+            result.put("cutBeforeJpeg",preview(candidate,cut-1)).put("cutAfterJpeg",preview(candidate,cut));
+        }
         if (!Files.exists(file(id,"applied"))) return result;
         var receipt=AgentFiles042.loadChecked(file(id,"applied"));
         if (!id.equals(receipt.getString("reviewSha256")) || !candidate.getString("id").equals(receipt.getString("shotId")))
@@ -92,6 +99,8 @@ final class RouteShotCameraReview {
         var newDef=WorldFrames.copy(candidate.getJSONObject("definition"));
         oldDef.remove("cameraSamples");
         newDef.remove("cameraSamples");
+        oldDef.remove("cameraSequence");
+        newDef.remove("cameraSequence");
         oldDef.remove("format");
         newDef.remove("format");
         if (!oldDef.similar(newDef)) throw new IllegalStateException("The proposed cut changed protected route or label data.");
@@ -140,8 +149,39 @@ final class RouteShotCameraReview {
             rows.put(new JSONObject().put("id",cue.getString("id")).put("text",text)
                     .put("before",c[0]).put("after",c[1]).put("gained",c[2]).put("lost",c[3]));
         }
-        return new JSONObject().put("frames",RouteShot.FRAMES).put("cameraFramesChanged",changed)
+        var comparison=new JSONObject().put("frames",RouteShot.FRAMES).put("cameraFramesChanged",changed)
                 .put("witnessFrame",visibility>=0?visibility:first).put("labels",rows);
+        var sequence=candidate.getJSONObject("definition").optJSONObject("cameraSequence");
+        if (sequence!=null) comparison.put("routeContinuousFrames",RouteShot.FRAMES).put("cuts",verifyCuts(sequence,newFrames));
+        return comparison;
+    }
+
+    private static JSONArray verifyCuts(JSONObject sequence,JSONArray frames) {
+        var bound=RouteCameraSequence.read(sequence);
+        var cuts=sequence.getJSONArray("cuts");
+        var result=new JSONArray();
+        for (int frame=0;frame<RouteShot.FRAMES;frame++)
+            if (!bound.frameAngles().get(frame).equals(frames.getJSONObject(frame).getString("angleId")))
+                throw new IllegalStateException("The active camera differs from its exact cut marker.");
+        for (int i=1;i<cuts.length();i++) {
+            int frame=cuts.getJSONObject(i).getInt("frame");
+            var before=frames.getJSONObject(frame-1);
+            var after=frames.getJSONObject(frame);
+            var delta=sub(v(after.getJSONArray("cratePositionM")),v(before.getJSONArray("cratePositionM")));
+            result.put(new JSONObject().put("frame",frame).put("blenderFrame",frame+1)
+                    .put("from",before.getString("angleId")).put("to",after.getString("angleId"))
+                    .put("routeStepM",norm(delta)).put("visibleBefore",visibleIds(before)).put("visibleAfter",visibleIds(after)));
+        }
+        return result;
+    }
+
+    private static JSONArray visibleIds(JSONObject frame) {
+        var ids=new JSONArray();
+        for (Object raw : frame.getJSONArray("labels")) {
+            var label=(JSONObject)raw;
+            if (label.getBoolean("centerVisible")) ids.put(label.getString("id"));
+        }
+        return ids;
     }
 
     private static boolean poseChanged(JSONObject before,JSONObject after) {

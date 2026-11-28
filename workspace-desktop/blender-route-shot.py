@@ -85,6 +85,21 @@ def animate_camera(scene, name, frames):
     return camera
 
 
+def sequence_camera(scene, sequence):
+    cameras={}
+    for angle in sequence["angles"]:
+        rows=[{"frame":pose["frame"],"cameraPositionM":pose["positionM"],"cameraForwardM":pose["forward"],
+               "cameraRightM":pose["right"],"cameraUpM":pose["up"],"cameraFovDeg":pose["fovDeg"]} for pose in angle["poses"]]
+        camera=animate_camera(scene,angle["name"],rows)
+        camera["fraynix_angle_id"]=angle["id"]
+        cameras[angle["id"]]=camera
+    for cut in sequence["cuts"]:
+        marker=scene.timeline_markers.new("Angle "+cut["angle"].upper(),frame=cut["frame"]+1)
+        marker.camera=cameras[cut["angle"]]
+    scene.camera=cameras[sequence["cuts"][0]["angle"]]
+    return cameras
+
+
 def route_line(scene, definition, floor):
     style=definition["overlays"]["routeLine"]
     if not style["enabled"]:
@@ -185,7 +200,18 @@ def bake(data, output):
             scene.world=bpy.data.worlds.new(role+" world")
         scene.world.color=(.045,.065,.095)
         objects=geometry(scene,data["sceneObjects"],definition["crate"],frames)
-        camera=animate_camera(scene,role+" camera",frames)
+        sequence=definition.get("cameraSequence") if role=="Primary" else None
+        if sequence:
+            sequence_camera(scene,sequence)
+            camera=bpy.data.objects.new("Sequence billboard orientation",None)
+            scene.collection.objects.link(camera)
+            camera.rotation_mode="QUATERNION"
+            for frame in frames:
+                basis=Matrix((vec(frame["cameraRightM"]),vec(frame["cameraUpM"]),-vec(frame["cameraForwardM"]))).transposed()
+                camera.rotation_quaternion=basis.to_quaternion()
+                camera.keyframe_insert("rotation_quaternion",frame=frame["frame"]+1,group="Active angle orientation")
+        else:
+            camera=animate_camera(scene,role+" camera",frames)
         route_line(scene,definition,data["floorY"])
         for cue in definition["overlays"]["labels"]:
             label(scene,cue,objects,camera,scene.frame_end)

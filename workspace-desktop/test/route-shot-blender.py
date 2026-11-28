@@ -63,11 +63,18 @@ def check_scene(scene, role, frames):
 
     counters={cue["id"]:{"activeFrames":0,"rayChecks":0,"blocked":0,"offFrame":0} for cue in cues}
     max_gap=0
+    sequence=definition.get("cameraSequence") if role=="primary" else None
+    if sequence:
+        marks=sorted(scene.timeline_markers,key=lambda marker:marker.frame)
+        require([{"frame":marker.frame-1,"angle":marker.camera.get("fraynix_angle_id")} for marker in marks]
+                ==sequence["cuts"],"Blender reopened different camera markers.")
     for frame in frames:
         at=frame["frame"]
         scene.frame_set(at+1)
         graph=bpy.context.evaluated_depsgraph_get()
         camera=scene.camera.evaluated_get(graph)
+        if sequence:
+            require(camera.get("fraynix_angle_id")==frame["angleId"],"The evaluated camera switched on the wrong frame.")
         body=boxes[definition["crate"]].evaluated_get(graph)
         require((body.matrix_world.translation-vector(frame["cratePositionM"])).length<4e-6, "Crate playback moved off the route.")
         matrix=camera.matrix_world
@@ -110,7 +117,10 @@ def check_scene(scene, role, frames):
                 f"Blender ray disagreed for {role} frame {at} label {key}: {blocker!r} vs {row['sceneOccluder']!r}.")
             counters[key]["rayChecks"]+=1
             counters[key]["blocked"]+=bool(blocker)
-    return {"role":role,"frames":len(frames),"maximumSampleCenterDeltaPx":max_gap,"labels":counters}
+    proof={"role":role,"frames":len(frames),"maximumSampleCenterDeltaPx":max_gap,"labels":counters}
+    if sequence:
+        proof["cutFrames"]=[cut["frame"] for cut in sequence["cuts"][1:]]
+    return proof
 
 
 def render_sample(scene, at, name):
@@ -134,6 +144,10 @@ require(witness>=0 and primary[witness]["labels"][0]["fullyHiddenByShelf"] and
         reserved[witness]["labels"][0]["centerVisible"],"The unseen shelf case was not recovered by the reserved camera.")
 samples=[render_sample(scenes["primary"],witness,"blender-primary-occluded.png"),
          render_sample(scenes["reserved"],witness,"blender-reserved-reveal.png")]
+if definition.get("cameraSequence"):
+    cut=definition["cameraSequence"]["cuts"][1]["frame"]
+    samples.extend([render_sample(scenes["primary"],cut-1,"blender-before-switch.png"),
+                    render_sample(scenes["primary"],cut,"blender-at-switch.png")])
 report={"passed":True,"version":bpy.app.version_string,"reopenedBlend":True,"shotId":shot["id"],
         "minimumAngleDeg":data["reserved"]["minimumAngleDeg"],"witnessFrame":witness,"views":results,"renders":samples}
 (output/"blender-proof.json").write_text(json.dumps(report,indent=2)+"\n",encoding="utf-8")

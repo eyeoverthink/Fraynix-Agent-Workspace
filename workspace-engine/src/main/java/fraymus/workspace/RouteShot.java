@@ -27,6 +27,7 @@ final class RouteShot {
     static final String EDITABLE_FORMAT = "fraynix.loading-route-shot-v2";
     static final String TIMED_FORMAT = "fraynix.loading-route-shot-v3";
     static final String CAMERA_FORMAT = "fraynix.loading-route-shot-v4";
+    static final String SEQUENCE_FORMAT = "fraynix.loading-route-shot-v5";
     private static final double NEAR = .05;
     private static final double[] UP = {0,1,0};
     private static final int[][] FACES = {
@@ -65,13 +66,15 @@ final class RouteShot {
     private final double[] distance;
     private final List<Key> keys;
     private final RouteCameraTrack track;
+    private final RouteCameraSequence sequence;
     private final BufferedImage label;
     private final JSONArray crateRotation;
     private final RouteShotOverlays overlays;
     private final List<BufferedImage> cueTextures;
 
-    RouteShot(JSONObject scene, JSONObject review, JSONArray cameraKeys,RouteShotOverlays overlays,RouteCameraTrack track) {
-        this.track = track;
+    RouteShot(JSONObject scene, JSONObject review, JSONArray cameraKeys,RouteShotOverlays overlays,RouteCameraTrack track,RouteCameraSequence sequence) {
+        this.sequence = sequence;
+        this.track = sequence==null?track:sequence.track();
         if (scene.has("visualMeshes"))
             throw new IllegalArgumentException("The route shot supports box-geometry bays.");
         boxes = scene.getJSONArray("objects");
@@ -105,6 +108,10 @@ final class RouteShot {
         label = overlays==null?label(review.getString("crateLabel")):timed?null:overlays.texture();
         cueTextures = timed?overlays.cues().stream().map(cue->RouteShotOverlays.texture(cue.label())).toList():List.of();
         if (timed) for (var cue : overlays.cues()) LoadingAisle.find(scene,cue.target());
+    }
+
+    static boolean timedFormat(String format) {
+        return TIMED_FORMAT.equals(format)||CAMERA_FORMAT.equals(format)||SEQUENCE_FORMAT.equals(format);
     }
 
     static JSONArray defaultKeys(JSONObject review) {
@@ -318,6 +325,7 @@ final class RouteShot {
                 .put("labelPixels",first.getInt("pixels")).put("labelEnabled",first.getBoolean("active"))
                 .put("centerVisible",first.getBoolean("centerVisible")).put("centerOccluder",first.getString("sceneOccluder"))
                 .put("fullyHiddenByShelf",first.getBoolean("fullyHiddenByShelf"));
+        if (sequence!=null) proof.put("angleId",sequence.frameAngles().get(frame));
         return new Take(clean,render.image,proof);
     }
 
