@@ -1,0 +1,60 @@
+{
+  "passed": true,
+  "version": "5.3.0",
+  "reopenedBlend": true,
+  "shotId": "6b98734555dd95a29b443774b1da375027da684e226c7c522e57091c5857678d",
+  "minimumAngleDeg": 59.749524480717355,
+  "witnessFrame": 38,
+  "views": [
+    {
+      "role": "primary",
+      "frames": 144,
+      "maximumSampleCenterDeltaPx": 0.5000953674316406,
+      "labels": {
+        "label-1": {
+          "activeFrames": 113,
+          "rayChecks": 113,
+          "blocked": 87,
+          "offFrame": 0
+        },
+        "label-cedc8fdd": {
+          "activeFrames": 9,
+          "rayChecks": 3,
+          "blocked": 0,
+          "offFrame": 6
+        }
+      }
+    },
+    {
+      "role": "reserved",
+      "frames": 144,
+      "maximumSampleCenterDeltaPx": 0.5000190734863281,
+      "labels": {
+        "label-1": {
+          "activeFrames": 113,
+          "rayChecks": 113,
+          "blocked": 0,
+          "offFrame": 0
+        },
+        "label-cedc8fdd": {
+          "activeFrames": 9,
+          "rayChecks": 0,
+          "blocked": 0,
+          "offFrame": 9
+        }
+      }
+    }
+  ],
+  "renders": [
+    {
+      "frame": 38,
+      "file": "blender-primary-occluded.png",
+      "sha256": "0de1492853503e4ee24644678f959f0c84cf0fb2dc655dddad92df48f46ba19c"
+    },
+    {
+      "frame": 38,
+      "file": "blender-reserved-reveal.png",
+      "sha256": "f8fac1f20e4edfbe580620593d6a2d74ea397b7561a5dfea6fa8e89ec9cab6f8"
+    }
+  ]
+}

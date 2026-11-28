@@ -2,6 +2,6 @@
 
 [Download and run on Mac, Linux or Windows](docs/INSTALL.md) · [Independent system review](docs/publication244/review.md)
 
-[Edition 281 — Replay timed 3D labels in Blender](README-281.md) · [Previous edition](README-280.md) · [Offline walkthrough](docs/readmes/281/index.html) · [Full history](docs/readmes/INDEX.md)
+[Edition 282 — Review Blender timing and replay the approved cut](README-282.md) · [Previous edition](README-281.md) · [Offline walkthrough](docs/readmes/282/index.html) · [Full history](docs/readmes/INDEX.md)
 
-Time several object-attached labels, verify a reserved camera and replay the recipient’s revision in Blender.
+Bring reviewed visibility-key edits back from Blender while preserving the original camera, scene and clean take.

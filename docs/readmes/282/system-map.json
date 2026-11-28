@@ -1,0 +1,66 @@
+{
+  "summary": "A Blender file supplies a bounded timing change after protected scene checks and exact approval.",
+  "modules": [
+    {
+      "title": "Timing review and exact approval",
+      "source": "workspace-engine/src/main/java/fraymus/workspace/RouteShotTiming.java",
+      "note": "docs/obsidian/290-blender-timing-roundtrip.md"
+    },
+    {
+      "title": "Protected Blender scene and key readback",
+      "source": "workspace-desktop/blender-shot-timing.py",
+      "note": "docs/obsidian/290-blender-timing-roundtrip.md"
+    },
+    {
+      "title": "Spatial timing review and restart controls",
+      "source": "workspace-desktop/renderer/route-shot.mjs",
+      "note": "docs/obsidian/290-blender-timing-roundtrip.md"
+    },
+    {
+      "title": "Native round-trip acceptance test",
+      "source": "workspace-desktop/test/route-shot-retime-integration.cjs",
+      "note": "docs/obsidian/290-blender-timing-roundtrip.md"
+    },
+    {
+      "title": "Actual Blender edits and refusal controls",
+      "source": "workspace-desktop/test/route-shot-retime-blender.py",
+      "note": "docs/obsidian/290-blender-timing-roundtrip.md"
+    }
+  ],
+  "screenshots": [
+    {
+      "title": "The two Blender timing changes waiting for exact approval after restart",
+      "path": "docs/readmes/282/timing-review.png"
+    },
+    {
+      "title": "Fraynix replays the approved revision after a second restart",
+      "path": "docs/readmes/282/timing-replayed.png"
+    },
+    {
+      "title": "Blender reopens the approved cut at the primary camera occlusion",
+      "path": "docs/readmes/282/blender-primary-occluded.png"
+    },
+    {
+      "title": "The reserved Blender camera shows CASE A17 on the same frame",
+      "path": "docs/readmes/282/blender-reserved-reveal.png"
+    }
+  ],
+  "evidence": [
+    {
+      "title": "Download the restart and refusal results",
+      "path": "docs/readmes/282/result.json"
+    },
+    {
+      "title": "Download the timing approval receipt",
+      "path": "docs/readmes/282/approval.json"
+    },
+    {
+      "title": "Download Blender readback evidence",
+      "path": "docs/readmes/282/blender-proof.json"
+    },
+    {
+      "title": "Design and reproduction",
+      "path": "docs/publication282/plan.md"
+    }
+  ]
+}

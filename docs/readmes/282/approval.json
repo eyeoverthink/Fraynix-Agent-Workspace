@@ -1,0 +1,66 @@
+{
+  "id": "6c0fcc83506188561f2907bc3e5656746ffd19b82a723b7de746b1ce93da0eee",
+  "status": "applied",
+  "review": {
+    "preview": [
+      {
+        "labelId": "label-1",
+        "firstFrame": 15,
+        "endExclusive": 128,
+        "oldFirstFrame": 11,
+        "oldEndExclusive": 132,
+        "text": "CASE A17"
+      },
+      {
+        "labelId": "label-cedc8fdd",
+        "firstFrame": 20,
+        "endExclusive": 29,
+        "oldFirstFrame": 12,
+        "oldEndExclusive": 32,
+        "text": "BAY RESERVE"
+      }
+    ],
+    "blenderSha256": "382fbf07050ee2f6a23162e7a93560735032628d75d085ca3421e589330ecefe",
+    "blenderVersion": "5.3.0",
+    "expectedRevisionId": "6b98734555dd95a29b443774b1da375027da684e226c7c522e57091c5857678d",
+    "format": "fraynix.blender-timing-review-v1",
+    "changes": [
+      {
+        "labelId": "label-1",
+        "firstFrame": 15,
+        "endExclusive": 128
+      },
+      {
+        "labelId": "label-cedc8fdd",
+        "firstFrame": 20,
+        "endExclusive": 29
+      }
+    ],
+    "routeEvidenceSha256": "fcf5442a9690f2cf969a30d5ae7cc7b1a171631e8d91c259b569d3952bbd194c",
+    "baseId": "f11b03169c92149eaa7dc05fbf744b72ccc5280330e2f683f6b438151db910b7"
+  },
+  "revisionId": "6b98734555dd95a29b443774b1da375027da684e226c7c522e57091c5857678d",
+  "takes": {
+    "clean": {
+      "sha256": "a6c9e218c52f101821aa957f8e1a536dd620406843d0d6358f3aae25da4b9270",
+      "bytes": 1535460
+    },
+    "annotated": {
+      "sha256": "4783ff0620b0f3a46fb15d5f9832791cdedec2f156837ced8a349183fe05ca40",
+      "bytes": 1593060
+    }
+  },
+  "changedFrames": [
+    11,
+    12,
+    13,
+    14,
+    29,
+    30,
+    31,
+    128,
+    129,
+    130,
+    131
+  ]
+}

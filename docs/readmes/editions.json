@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "latest": 281,
+  "latest": 282,
   "canonicalization": "UTF-8 without BOM; CRLF normalized to LF for text",
   "editions": [
     {
@@ -271801,6 +271801,75 @@
           "path": "docs/readmes/281/system-map.json",
           "sha256": "c27bf2c91072946b14a4e2b29c1fa8f921d93be643d0fce1f026ff15a5d1daee",
           "kind": "text"
+        }
+      ]
+    },
+    {
+      "number": 282,
+      "date": "2026-11-28",
+      "title": "Review Blender timing and replay the approved cut",
+      "status": "published",
+      "markdown": "README-282.md",
+      "markdownSha256": "7ee46b3ea757a1ba7e01a95c3497c4642895a050509fd14c0fa06ea7c0b0bc1e",
+      "snapshotDirectory": "docs/readmes/282",
+      "companion": "docs/readmes/282/index.html",
+      "tag": "readme-282",
+      "sourceBaseline": "86cefcef56054562177c34f15116290125a9c642",
+      "snapshotFiles": [
+        {
+          "path": "docs/readmes/282/approval.json",
+          "sha256": "c668922bb8eed97e7a7436ee1a74e612384d2ddec33341818ceb00ffd8d43020",
+          "kind": "text"
+        },
+        {
+          "path": "docs/readmes/282/blender-primary-occluded.png",
+          "sha256": "0de1492853503e4ee24644678f959f0c84cf0fb2dc655dddad92df48f46ba19c",
+          "kind": "binary"
+        },
+        {
+          "path": "docs/readmes/282/blender-proof.json",
+          "sha256": "cc29360b6d5f38fbe293dc3dcb283d9e00911636cd967f0dd5f7ebc60695473c",
+          "kind": "text"
+        },
+        {
+          "path": "docs/readmes/282/blender-reserved-reveal.png",
+          "sha256": "f8fac1f20e4edfbe580620593d6a2d74ea397b7561a5dfea6fa8e89ec9cab6f8",
+          "kind": "binary"
+        },
+        {
+          "path": "docs/readmes/282/file-inventory.json",
+          "sha256": "5df5123377edbd39f3c064553ac1f6e3b0c257f5696b7d933a285015a5b3fcfc",
+          "kind": "text"
+        },
+        {
+          "path": "docs/readmes/282/FILE_TREE.md",
+          "sha256": "b61aded2d636f719b6a96dc56aae6da24100eded568cae1cd7b3459d4cce1330",
+          "kind": "text"
+        },
+        {
+          "path": "docs/readmes/282/index.html",
+          "sha256": "968b71897c6219f056693e53673ad3e6dec6f0208147ed64529c94a59a062e94",
+          "kind": "text"
+        },
+        {
+          "path": "docs/readmes/282/result.json",
+          "sha256": "802187e4d58c21221c239d9ad30c7048e74f91c60531171f35f9fe01ecd567f8",
+          "kind": "text"
+        },
+        {
+          "path": "docs/readmes/282/system-map.json",
+          "sha256": "f56c3e18df69b88d8e11359feb94db569e0949270b059512bee59b2fe4b0790d",
+          "kind": "text"
+        },
+        {
+          "path": "docs/readmes/282/timing-replayed.png",
+          "sha256": "f9409753861e21cda95ad863ab4b9fdf7223fb199798cf59faf9ac00d120877b",
+          "kind": "binary"
+        },
+        {
+          "path": "docs/readmes/282/timing-review.png",
+          "sha256": "9ea2041f2ed5b585ca0d3288e6c810df2ab1cab764fffccbca70463c891aba15",
+          "kind": "binary"
         }
       ]
     }

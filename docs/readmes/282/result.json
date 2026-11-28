@@ -1,0 +1,113 @@
+{
+  "passed": true,
+  "platform": "win32",
+  "nativeBlender": true,
+  "originalId": "f11b03169c92149eaa7dc05fbf744b72ccc5280330e2f683f6b438151db910b7",
+  "revisionId": "6b98734555dd95a29b443774b1da375027da684e226c7c522e57091c5857678d",
+  "reviewedFileSha256": "382fbf07050ee2f6a23162e7a93560735032628d75d085ca3421e589330ecefe",
+  "approvalId": "6c0fcc83506188561f2907bc3e5656746ffd19b82a723b7de746b1ce93da0eee",
+  "expected": [
+    [
+      15,
+      128
+    ],
+    [
+      20,
+      29
+    ]
+  ],
+  "wrongApprovalRefused": true,
+  "changedFrames": [
+    11,
+    12,
+    13,
+    14,
+    29,
+    30,
+    31,
+    128,
+    129,
+    130,
+    131
+  ],
+  "reservedRevealFrames": 77,
+  "packageSha256": "95e7395d0d88ecdd5946343f937c8b503d8dfbd41ce31f8ebb30c95ff7bc8e56",
+  "blendSha256": "b9f56dd234620cd976bb5f6ad6ed32436c45b746c8e849c3f3fb045c011b8a49",
+  "nativeRefusals": [
+    {
+      "file": "rejected-camera.blend",
+      "reason": "changed protected object Primary camera"
+    },
+    {
+      "file": "rejected-mesh.blend",
+      "reason": "changed protected object Dispatch shelf"
+    },
+    {
+      "file": "rejected-reserved.blend",
+      "reason": "reserved camera has a conflicting timing edit"
+    }
+  ],
+  "restarts": 2,
+  "originalCleanSha256": "a6c9e218c52f101821aa957f8e1a536dd620406843d0d6358f3aae25da4b9270",
+  "newCleanSha256": "a6c9e218c52f101821aa957f8e1a536dd620406843d0d6358f3aae25da4b9270",
+  "blenderProof": {
+    "passed": true,
+    "version": "5.3.0",
+    "reopenedBlend": true,
+    "shotId": "6b98734555dd95a29b443774b1da375027da684e226c7c522e57091c5857678d",
+    "minimumAngleDeg": 59.749524480717355,
+    "witnessFrame": 38,
+    "views": [
+      {
+        "role": "primary",
+        "frames": 144,
+        "maximumSampleCenterDeltaPx": 0.5000953674316406,
+        "labels": {
+          "label-1": {
+            "activeFrames": 113,
+            "rayChecks": 113,
+            "blocked": 87,
+            "offFrame": 0
+          },
+          "label-cedc8fdd": {
+            "activeFrames": 9,
+            "rayChecks": 3,
+            "blocked": 0,
+            "offFrame": 6
+          }
+        }
+      },
+      {
+        "role": "reserved",
+        "frames": 144,
+        "maximumSampleCenterDeltaPx": 0.5000190734863281,
+        "labels": {
+          "label-1": {
+            "activeFrames": 113,
+            "rayChecks": 113,
+            "blocked": 0,
+            "offFrame": 0
+          },
+          "label-cedc8fdd": {
+            "activeFrames": 9,
+            "rayChecks": 0,
+            "blocked": 0,
+            "offFrame": 9
+          }
+        }
+      }
+    ],
+    "renders": [
+      {
+        "frame": 38,
+        "file": "blender-primary-occluded.png",
+        "sha256": "0de1492853503e4ee24644678f959f0c84cf0fb2dc655dddad92df48f46ba19c"
+      },
+      {
+        "frame": 38,
+        "file": "blender-reserved-reveal.png",
+        "sha256": "f8fac1f20e4edfbe580620593d6a2d74ea397b7561a5dfea6fa8e89ec9cab6f8"
+      }
+    ]
+  }
+}

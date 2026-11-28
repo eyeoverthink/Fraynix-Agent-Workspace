@@ -1,0 +1,172 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Fraynix 282 · Review Blender timing and replay the approved cut</title>
+<style>
+body {background:#101923;color:#e7f0f5;font:16px/1.55 system-ui;margin:0}
+main {max-width:68rem;margin:auto;padding:clamp(16px,5vw,45px)}
+a {color:#9be4d3} h1 {line-height:1.12;font-size:clamp(2rem,5vw,3rem)}
+nav {display:flex;gap:1rem;flex-wrap:wrap} figure {margin:1.35rem 0}
+img {max-width:100%;height:auto;border:1px solid #3b5064;border-radius:8px}
+input,select {font:inherit;max-width:100%;margin:0.3rem 0;padding:0.4rem}
+li {overflow-wrap:anywhere}
+.oracle {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,15rem),1fr));gap:.8rem}
+</style>
+<main><h1>Review Blender timing and replay the approved cut</h1>
+<p>Review Blender timing changes, approve the new cut and replay it after restart.</p>
+<nav><a href="../../../README-282.md">App guide</a><a href="../281/index.html">Edition 281</a>
+<a href="../../publication282/plan.md">Reproduction</a>
+<a href="result.json" download>Download the restart and refusal results</a>
+<a href="approval.json" download>Download the timing approval receipt</a>
+<a href="blender-proof.json" download>Download Blender readback evidence</a><a href="#system">System files</a></nav>
+<figure><img src="timing-review.png" alt="The two Blender timing changes waiting for exact approval after restart"><figcaption>The two Blender timing changes waiting for exact approval after restart</figcaption></figure>
+<figure><img src="timing-replayed.png" alt="Fraynix replays the approved revision after a second restart"><figcaption>Fraynix replays the approved revision after a second restart</figcaption></figure>
+<figure><img src="blender-primary-occluded.png" alt="Blender reopens the approved cut at the primary camera occlusion"><figcaption>Blender reopens the approved cut at the primary camera occlusion</figcaption></figure>
+<figure><img src="blender-reserved-reveal.png" alt="The reserved Blender camera shows CASE A17 on the same frame"><figcaption>The reserved Blender camera shows CASE A17 on the same frame</figcaption></figure>
+<h2 id="system">System files</h2>
+<label>Module <select id="modules"><option value="">Choose a module</option></select></label>
+<p><a id="module-link" hidden>Open source</a></p>
+<label>Filter file inventory <input id="filter" type="search"></label><ul id="files"></ul>
+</main>
+<script id="system-data" type="application/json">{
+  "summary": "A Blender file supplies a bounded timing change after protected scene checks and exact approval.",
+  "modules": [
+    {
+      "title": "Timing review and exact approval",
+      "source": "workspace-engine/src/main/java/fraymus/workspace/RouteShotTiming.java",
+      "note": "docs/obsidian/290-blender-timing-roundtrip.md"
+    },
+    {
+      "title": "Protected Blender scene and key readback",
+      "source": "workspace-desktop/blender-shot-timing.py",
+      "note": "docs/obsidian/290-blender-timing-roundtrip.md"
+    },
+    {
+      "title": "Spatial timing review and restart controls",
+      "source": "workspace-desktop/renderer/route-shot.mjs",
+      "note": "docs/obsidian/290-blender-timing-roundtrip.md"
+    },
+    {
+      "title": "Native round-trip acceptance test",
+      "source": "workspace-desktop/test/route-shot-retime-integration.cjs",
+      "note": "docs/obsidian/290-blender-timing-roundtrip.md"
+    },
+    {
+      "title": "Actual Blender edits and refusal controls",
+      "source": "workspace-desktop/test/route-shot-retime-blender.py",
+      "note": "docs/obsidian/290-blender-timing-roundtrip.md"
+    }
+  ],
+  "screenshots": [
+    {
+      "title": "The two Blender timing changes waiting for exact approval after restart",
+      "path": "docs/readmes/282/timing-review.png"
+    },
+    {
+      "title": "Fraynix replays the approved revision after a second restart",
+      "path": "docs/readmes/282/timing-replayed.png"
+    },
+    {
+      "title": "Blender reopens the approved cut at the primary camera occlusion",
+      "path": "docs/readmes/282/blender-primary-occluded.png"
+    },
+    {
+      "title": "The reserved Blender camera shows CASE A17 on the same frame",
+      "path": "docs/readmes/282/blender-reserved-reveal.png"
+    }
+  ],
+  "evidence": [
+    {
+      "title": "Download the restart and refusal results",
+      "path": "docs/readmes/282/result.json"
+    },
+    {
+      "title": "Download the timing approval receipt",
+      "path": "docs/readmes/282/approval.json"
+    },
+    {
+      "title": "Download Blender readback evidence",
+      "path": "docs/readmes/282/blender-proof.json"
+    },
+    {
+      "title": "Design and reproduction",
+      "path": "docs/publication282/plan.md"
+    }
+  ]
+}</script>
+<script id="inventory-data" type="application/json">[
+  {
+    "path": "docs/obsidian/290-blender-timing-roundtrip.canvas",
+    "bytes": 827,
+    "sha256": "00b44d24ccb0c58b7365c41c04691f4372047b1f2bca69eb9faa41c9563c36fb",
+    "hashKind": "utf8-lf"
+  },
+  {
+    "path": "docs/obsidian/290-blender-timing-roundtrip.md",
+    "bytes": 310,
+    "sha256": "a789ae27d9154bf749f0d51210367240d2af20423c5ee398222c79d815704e15",
+    "hashKind": "utf8-lf"
+  },
+  {
+    "path": "docs/publication282/plan.md",
+    "bytes": 2704,
+    "sha256": "f330e9d9048f8ad47c27e9d9f1480dc8013a146b428bb2a1176d4e0c310900c8",
+    "hashKind": "utf8-lf"
+  },
+  {
+    "path": "workspace-desktop/blender-shot-timing.py",
+    "bytes": 12007,
+    "sha256": "455ebdfb585c7d49d9eeb0be43060689626e83e5b8b2eb767b608d15541c5521",
+    "hashKind": "utf8-lf"
+  },
+  {
+    "path": "workspace-desktop/renderer/route-shot.mjs",
+    "bytes": 21617,
+    "sha256": "24b13c357cc19890322c27b390ed681659a03ebe0d562e5cf7ba51f85be4000a",
+    "hashKind": "utf8-lf"
+  },
+  {
+    "path": "workspace-desktop/test/route-shot-retime-blender.py",
+    "bytes": 1999,
+    "sha256": "1ca0e1730fab1feca3abec26a4b43090ad83c885a8d0bc9733f6ab62430256f8",
+    "hashKind": "utf8-lf"
+  },
+  {
+    "path": "workspace-desktop/test/route-shot-retime-integration.cjs",
+    "bytes": 12434,
+    "sha256": "e468daa888a531e9495a8a07f798b09e1ac8ffbb303d4cfd36bffc6c7544a92c",
+    "hashKind": "utf8-lf"
+  },
+  {
+    "path": "workspace-engine/src/main/java/fraymus/workspace/RouteShotTiming.java",
+    "bytes": 8360,
+    "sha256": "a10a8086832831964f6f24a743a7fc1ed701be135d14e23b64fd015eef8c1b18",
+    "hashKind": "utf8-lf"
+  }
+]</script>
+<script>
+const system = JSON.parse(document.querySelector('#system-data').textContent);
+const inventory = JSON.parse(document.querySelector('#inventory-data').textContent);
+const select = document.querySelector('#modules');
+const link = document.querySelector('#module-link');
+const filter = document.querySelector('#filter');
+for (const item of system.modules) select.add(new Option(item.title,item.source));
+select.addEventListener('change',() => {
+  link.hidden=!select.value;
+  if(select.value) link.href='../../../'+select.value;
+});
+function render() {
+  const match=filter.value.toLowerCase();
+  const rows=inventory.filter(row=>row.path.toLowerCase().includes(match)).map(row=>{
+    const item=document.createElement('li');
+    const file=document.createElement('a');
+    file.href='../../../'+row.path;
+    file.textContent=row.path;
+    item.append(file);
+    return item;
+  });
+  document.querySelector('#files').replaceChildren(...rows);
+}
+filter.addEventListener('input',render);
+render();
+</script></html>

@@ -1,3 +1,7 @@
+## Edition 282 — Review Blender timing and replay the approved cut
+
+2026-11-28. A Blender timing-only edit changed two label intervals. The exact pending review reopened offline, then approval rendered a separate revision with the original camera, route and 144 clean frames. A second restart replayed both takes. Three actual Blender controls refused changed camera keys, a changed shelf vertex and conflicting reserved timing. Blender 5.3.0 rechecked both exported scenes. See [README-282](../README-282.md) and [the implementation plan](publication282/plan.md).
+
 ## Edition 281 — Replay timed 3D labels in Blender
 
 2026-11-28. Java rendered multiple timed labels on the moving and spare crates. A clean recipient retimed both labels and rebuilt the same package after restart. The reserved camera passed 59.7° minimum separation and revealed the shelf-hidden label in 77 frames. Blender 5.3.0 reopened both editable views, evaluated both timelines and checked 248 rays. See [README-281](../README-281.md) and [the implementation plan](publication281/plan.md).
