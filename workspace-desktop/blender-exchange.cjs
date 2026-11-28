@@ -30,7 +30,8 @@ async function findBlender() {
 
 async function runBlender(inputs, mode, source, output) {
     const executable = await findBlender();
-    const script = mode==='export-shot'?path.join(__dirname,'blender-route-shot.py'):adapter;
+    const scripts={'export-shot':'blender-route-shot.py','import-shot-timing':'blender-shot-timing.py'};
+    const script = scripts[mode]?path.join(__dirname,scripts[mode]):adapter;
     try {
         await execute(executable, ['--background', '--factory-startup', '--disable-autoexec', ...inputs,
             '--python-exit-code', '20', '--python', script, '--', mode, source, output],
@@ -53,7 +54,7 @@ async function job(action) {
     }
 }
 
-async function readBlend(input, mode, maxJsonBytes, read) {
+async function readBlend(input, mode, maxJsonBytes, read, expectedText) {
     if (path.extname(input).toLowerCase() !== '.blend') throw Error('Choose a .blend file.');
     const file = await fs.stat(input);
     if (!file.isFile() || file.size < 1 || file.size > maxBlendBytes) throw Error('Choose a Blender file up to 32 MiB.');
@@ -64,7 +65,9 @@ async function readBlend(input, mode, maxJsonBytes, read) {
         const staged = path.join(folder, 'original.blend');
         const output = path.join(folder, 'scene.json');
         await fs.writeFile(staged, original);
-        await runBlender([staged], mode, staged, output);
+        const source = expectedText===undefined?staged:path.join(folder,'expected.json');
+        if (expectedText!==undefined) await fs.writeFile(source,expectedText,'utf8');
+        await runBlender([staged], mode, source, output);
         if ((await fs.stat(output)).size > maxJsonBytes) throw Error('Blender data exceeds the exchange size limit.');
         return read(JSON.parse(await fs.readFile(output, 'utf8')), sha256);
     });
@@ -97,4 +100,8 @@ async function exportBlend(text, destination, mode = 'export') {
     });
 }
 
-module.exports = {findBlender, importBlend, importGameLayout, exportBlend};
+function importShotTiming(input,expected) {
+    return readBlend(input,'import-shot-timing',12000,(read,sha256)=>({...read,blenderSha256:sha256}),JSON.stringify(expected));
+}
+
+module.exports = {findBlender, importBlend, importGameLayout, importShotTiming, exportBlend};

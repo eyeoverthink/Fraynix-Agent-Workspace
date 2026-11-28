@@ -53,6 +53,7 @@ public final class WorkspaceServer implements AutoCloseable {
     private final CourierRecoveryEvidence courierRecovery;
     private final LoadingAisleMission loadingAisle;
     private final RouteShotStore routeShots;
+    private final RouteShotTiming shotTiming;
     private final AvatarLevelMission avatarLevels;
     private final MapStore maps;
     private final PerceptionStore perception;
@@ -134,6 +135,7 @@ public final class WorkspaceServer implements AutoCloseable {
         try{agentRuntime=new AgentRuntime042(project,brain,this::agentFacts042,this::detachHost042,persistentHost);agency=new Agency043(project,store,learning,request->{String id=request.getString("requestId");durableRequests043.add(id);try{return plan(request,true);}finally{durableRequests043.remove(id);}},id->{var c=requests.get(id);if(c!=null)c.cancel();},(kind,evidence)->agentRuntime.record043(kind,evidence),this::sharedBusy043,true);var domain=new Domain044(this::call044,store);agency.install044(domain);agency.installRelayArchive(domain::relayArchive);agency.installArchive112(task->{var bound=task.getJSONObject("completion044").getJSONObject("javaWorkflow");String id=task.getJSONObject("context044").getString("ownedWorkflowId");if(!id.equals(bound.getString("id")))throw new IllegalStateException("Original chat/workflow owner changed");var proof=workflows.verifyArchive110(id);var current=workflows.read(id);for(String k:List.of("status","audit","report","savedSkill","dataBinding"))if(bound.has(k)&&(!current.has(k)||!new JSONObject().put("v",bound.get(k)).similar(new JSONObject().put("v",current.get(k)))))throw new IllegalStateException("Original chat workflow completion changed: "+k);proof.remove("verificationNanos");return proof;});agency.installRampArchive(rampMission::historyEvidence);creation044=new CreationPlanner044(project,goals,request->{String id=request.getString("requestId");durableRequests043.add(id);try{return plan(request,true);}finally{durableRequests043.remove(id);}},id->{var c=requests.get(id);if(c!=null)c.cancel();});}catch(Exception e){close();throw new IOException("Java agent state needs attention; originals retained",e);}
         motionMedia = new MotionMedia(project,scenes);
         routeShots = new RouteShotStore(project,spatial,loadingAisle);
+        shotTiming = new RouteShotTiming(project,routeShots);
         mediaEdit = new MediaEditStore(project,motionMedia,routeShots);
         creativeProjects = new CreativeProjects(project, mediaEdit);
         colliderRouting = new ColliderRouting(project,this::proposeExperiment,spatial);
@@ -673,6 +675,12 @@ public final class WorkspaceServer implements AutoCloseable {
                         result = route.endsWith("read") ? loadingAisle.read(spatial,id) : loadingAisle.export(spatial,id);
                     }
                     case "/api/spatial/shot-build" -> result = routeShots.build(input);
+                    case "/api/spatial/shot-timing-review" -> result = shotTiming.review(input);
+                    case "/api/spatial/shot-timing-latest" -> {
+                        SpatialScene.keys(input);
+                        result = shotTiming.latest();
+                    }
+                    case "/api/spatial/shot-timing-apply" -> result = shotTiming.apply(input);
                     case "/api/spatial/shot-label-targets", "/api/spatial/shot-angle", "/api/spatial/shot-blender-source" -> {
                         SpatialScene.keys(input,"id");
                         String id = input.getString("id");

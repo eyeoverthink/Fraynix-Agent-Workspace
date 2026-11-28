@@ -40,6 +40,12 @@ final class RouteShotStore {
     }
 
     synchronized JSONObject build(JSONObject input) throws Exception {
+        var record = prepare(input);
+        remember(record.getString("id"));
+        return record;
+    }
+
+    synchronized JSONObject prepare(JSONObject input) throws Exception {
         SpatialScene.keys(input,"routeId","cameraKeys","overlays");
         String routeId = input.getString("routeId");
         var bound = source(routeId,false);
@@ -47,9 +53,7 @@ final class RouteShotStore {
         JSONArray keys = input.has("cameraKeys")?input.getJSONArray("cameraKeys"):RouteShot.defaultKeys(review);
         var definition = definition(bound.mission(),keys,readOverlays(input));
         String id = WorldFrames.hash(definition);
-        JSONObject record = Files.exists(file(id,"shot"))?open(id):create(id,definition);
-        remember(id);
-        return record;
+        return Files.exists(file(id,"shot"))?open(id):create(id,definition);
     }
 
     private JSONObject create(String id,JSONObject definition) throws Exception {
@@ -59,7 +63,7 @@ final class RouteShotStore {
         return open(id);
     }
 
-    private void remember(String id) throws IOException {
+    synchronized void remember(String id) throws IOException {
         AgentFiles042.saveChecked(root.resolve("latest.json"),new JSONObject().put("id",id));
     }
 

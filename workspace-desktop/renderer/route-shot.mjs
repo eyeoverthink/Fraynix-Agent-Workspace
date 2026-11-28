@@ -18,9 +18,19 @@ export class RouteShotPanel {
                 <button id="shot-build" class="primary">Render approved route</button>
                 <button id="shot-latest">Resume saved shot</button>
                 <label class="spatial-file">Import portable shot<input id="shot-import" type="file" accept=".json,application/json" aria-label="Import portable shot"></label>
+                <button id="shot-timing-resume">Resume Blender timing review</button>
                 <button id="shot-replay" disabled>Recheck route and both takes</button>
             </div>
             <p id="shot-status" class="spatial-note" role="status">Approve a multi-segment Loading Aisle move to use it as a shot.</p>
+            <details id="shot-timing-review" class="spatial-detail" hidden>
+                <summary>Blender label timing review</summary>
+                <p class="spatial-note" id="shot-timing-binding"></p>
+                <ul id="shot-timing-changes"></ul>
+                <div class="spatial-task">
+                    <button id="shot-timing-approve" class="primary">Approve timing and render</button>
+                    <button id="shot-timing-open" hidden>Open verified timing revision</button>
+                </div>
+            </details>
             <div id="shot-editor" hidden>
                 <div class="route-shot-viewport">
                     <img id="shot-preview" alt="Verified loading-bay shot frame" width="640" height="360">
@@ -61,6 +71,7 @@ export class RouteShotPanel {
                     <button id="shot-export-bundle">Export portable shot</button>
                     <button id="shot-check-angle">Verify reserved camera</button>
                     <button id="shot-export-blender">Export Blender shot</button>
+                    <button id="shot-import-blender-timing">Review Blender timing</button>
                 </div>
                 <figure id="shot-angle-proof" class="route-shot-viewport" hidden>
                     <img id="shot-angle-image" width="640" height="360" alt="Rendered reserved camera">
@@ -85,6 +96,32 @@ export class RouteShotPanel {
             this.find('angle-proof').hidden=false;
             this.status('Verified the reserved camera across '+proof.frameCount+' frames.');
             this.find('angle-proof').scrollIntoView({block:'center'});
+        });
+        this.find('import-blender-timing').onclick=()=>this.handle(async()=>{
+            this.stop();
+            this.status('Checking the Blender file against the retained shot…');
+            const review=await parent.call('shot-import-blender-timing',{id:this.record.id});
+            if (!review) {
+                this.status('Timing review cancelled.');
+                return;
+            }
+            this.showTiming(review);
+        });
+        this.find('timing-resume').onclick=()=>this.handle(async()=>{
+            const review=await parent.call('shot-timing-latest');
+            if (!review.id) throw Error('There is no saved Blender timing review.');
+            this.showTiming(review);
+        });
+        this.find('timing-approve').onclick=()=>this.handle(async()=>{
+            const id=this.timingReview.id;
+            this.status('Applying approved timing and reverifying the two takes…');
+            const review=await parent.call('shot-timing-apply',{id,approvalSha256:id});
+            await this.present(review.result);
+            this.showTiming(review);
+        });
+        this.find('timing-open').onclick=()=>this.handle(async()=>{
+            await this.present(this.timingReview.result);
+            this.status('Opened the verified Blender timing revision.');
         });
         this.find('export-blender').onclick=()=>this.handle(async()=>{
             this.stop();
@@ -197,6 +234,28 @@ export class RouteShotPanel {
         });
     }
 
+    showTiming(record) {
+        this.timingReview=record;
+        const {review}=record;
+        this.find('timing-binding').textContent='Blender '+review.blenderVersion+' · Source shot '+review.baseId.slice(0,12)+
+            ' · File SHA-256 '+review.blenderSha256;
+        const lines=review.preview.map(change=>{
+            const item=document.createElement('li');
+            item.textContent=change.text+' · ['+change.oldFirstFrame+', '+change.oldEndExclusive+
+                ') → ['+change.firstFrame+', '+change.endExclusive+')';
+            return item;
+        });
+        this.find('timing-changes').replaceChildren(...lines);
+        const applied=record.status==='applied';
+        this.find('timing-approve').hidden=applied;
+        this.find('timing-open').hidden=!applied;
+        const panel=this.find('timing-review');
+        panel.hidden=false;
+        panel.open=true;
+        panel.scrollIntoView({block:'start'});
+        this.status(applied?'Verified the approved timing revision and original clean take.':'Blender timing changes are ready for approval.');
+    }
+
     async build(id,cameraKeys,overlays) {
         this.stop();
         this.status('Checking the route and rendering both 144-frame takes…');
@@ -233,6 +292,7 @@ export class RouteShotPanel {
         this.find('export-bundle').disabled=!definition.overlays;
         this.find('check-angle').disabled=!timed;
         this.find('export-blender').disabled=!timed;
+        this.find('import-blender-timing').disabled=!timed;
         this.find('angle-proof').hidden=true;
         await this.preview(0);
         this.root.scrollIntoView({block:'start'});

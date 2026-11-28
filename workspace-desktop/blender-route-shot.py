@@ -192,8 +192,9 @@ def bake(data, output):
         scene.frame_set(1)
     bpy.context.window.scene=first
     first.frame_set(1+data["reserved"]["witnessFrame"] if data["reserved"]["witnessFrame"]>=0 else 1)
-    bpy.context.preferences.filepaths.save_version=0
-    bpy.ops.wm.save_as_mainfile(filepath=str(output),compress=True)
+    if output is not None:
+        bpy.context.preferences.filepaths.save_version=0
+        bpy.ops.wm.save_as_mainfile(filepath=str(output),compress=True)
 
 
 if __name__=="__main__":
