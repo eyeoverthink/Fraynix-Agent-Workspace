@@ -678,6 +678,7 @@ public final class WorkspaceServer implements AutoCloseable {
                     }
                     case "/api/spatial/shot-build" -> result = routeShots.build(input);
                     case "/api/spatial/shot-camera-review" -> result = shotCameraReview.review(input);
+                    case "/api/spatial/shot-camera-retime" -> result = shotCameraReview.retime(input);
                     case "/api/spatial/shot-camera-latest" -> {
                         SpatialScene.keys(input);
                         result = shotCameraReview.latest();

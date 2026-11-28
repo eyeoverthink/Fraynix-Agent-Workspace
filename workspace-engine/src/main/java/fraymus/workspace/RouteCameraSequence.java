@@ -50,6 +50,26 @@ record RouteCameraSequence(JSONObject definition, RouteCameraTrack track, List<S
         return bind(bound,markers,clips);
     }
 
+    static JSONObject retime(JSONObject sequence, JSONArray blenderFrames) {
+        var cuts = sequence.getJSONArray("cuts");
+        if (blenderFrames.length() != cuts.length()-1)
+            throw new IllegalArgumentException("Provide one frame for each existing camera switch.");
+        var markers = new JSONArray().put(cuts.getJSONObject(0));
+        int previous = 1; // The initial binding stays on Blender frame 1.
+        for (int i=0; i<blenderFrames.length(); i++) {
+            Object raw = blenderFrames.get(i);
+            if (!(raw instanceof Number number))
+                throw new IllegalArgumentException("Use numeric Blender frames for the camera switches.");
+            double frame = number.doubleValue();
+            if (!Double.isFinite(frame) || frame != Math.rint(frame) || frame <= previous || frame > RouteShot.FRAMES)
+                throw new IllegalArgumentException("Use distinct, increasing whole Blender frames from 2 through "+RouteShot.FRAMES+".");
+            previous = (int)frame;
+            markers.put(new JSONObject().put("frame",previous-1).put("angle",cuts.getJSONObject(i+1).getString("angle")));
+        }
+        if (cuts.similar(markers)) throw new IllegalArgumentException("Move at least one camera switch before verifying.");
+        return new JSONObject().put("angles",sequence.getJSONArray("angles")).put("cuts",markers);
+    }
+
     private static RouteCameraSequence bind(JSONArray angles,JSONArray cuts,Map<String,RouteCameraTrack> tracks) {
         var frameAngles=new ArrayList<String>(RouteShot.FRAMES);
         var effective=new ArrayList<RouteCameraTrack.Sample>(RouteShot.FRAMES);

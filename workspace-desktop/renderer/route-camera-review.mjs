@@ -11,8 +11,17 @@ export class RouteCameraReviewPanel {
             <summary>Blender camera review</summary>
             <p id="shot-camera-evidence" class="spatial-note"></p>
             <p id="shot-camera-source" class="spatial-note"></p>
+            <form id="shot-sequence-editor" class="shot-sequence-editor" hidden>
+                <fieldset id="shot-sequence-fields">
+                    <legend>Adjust cut frames</legend>
+                    <p>Use Blender frame numbers. The first angle starts on frame 1.</p>
+                    <div id="shot-sequence-inputs" class="shot-sequence-inputs"></div>
+                    <button id="shot-sequence-verify" type="submit" disabled>Verify cut changes</button>
+                    <p id="shot-sequence-edit-status" role="status"></p>
+                </fieldset>
+            </form>
             <div class="shot-camera-comparison">
-              <figure class="route-shot-viewport"><img id="shot-camera-before" width="640" height="360" alt="Original shot at the review frame"><figcaption>Original shot</figcaption></figure>
+              <figure class="route-shot-viewport"><img id="shot-camera-before" width="640" height="360" alt="Original shot at the review frame"><figcaption id="shot-camera-before-caption">Original shot</figcaption></figure>
               <figure class="route-shot-viewport"><img id="shot-camera-after" width="640" height="360" alt="Proposed camera at the same frame"><figcaption>Proposed camera</figcaption></figure>
             </div>
             <ul id="shot-camera-labels"></ul>
@@ -42,12 +51,38 @@ export class RouteCameraReviewPanel {
             if (!record.id) throw Error('There is no saved Blender camera review.');
             this.show(record);
         });
+        const editor=owner.find('sequence-editor');
+        editor.addEventListener('input',()=>this.updateEditor());
+        editor.onsubmit=event=>{
+            event.preventDefault();
+            if (owner.find('sequence-verify').disabled) return;
+            return owner.handle(async()=>{
+                const blenderFrames=this.readFrames();
+                owner.stop();
+                this.verifying=true;
+                this.updateEditor();
+                owner.status('Measuring label visibility and replaying the native route for the adjusted cuts…');
+                try {
+                    this.show(await owner.parent.call('shot-camera-retime',{id:this.record.id,blenderFrames}));
+                } finally {
+                    this.verifying=false;
+                    this.updateEditor();
+                }
+            });
+        };
         owner.find('camera-approve').onclick=()=>owner.handle(async()=>{
+            if (owner.find('camera-approve').disabled) return;
+            owner.find('camera-approve').disabled=true;
+            owner.find('sequence-fields').disabled=true;
             const id=this.record.id;
             owner.status('Replaying the candidate route and both takes before approval…');
-            const result=await owner.parent.call('shot-camera-apply',{id,approvalSha256:id});
-            await owner.present(result.result);
-            this.show(result);
+            try {
+                const result=await owner.parent.call('shot-camera-apply',{id,approvalSha256:id});
+                await owner.present(result.result);
+                this.show(result);
+            } finally {
+                this.updateEditor();
+            }
         });
         owner.find('camera-open').onclick=()=>owner.handle(async()=>{
             await owner.present(this.record.result);
@@ -55,14 +90,36 @@ export class RouteCameraReviewPanel {
         });
     }
 
+    readFrames() {
+        return Array.from(this.owner.find('sequence-inputs').querySelectorAll('input'),input=>input.valueAsNumber);
+    }
+
+    updateEditor() {
+        const owner=this.owner;
+        const cuts=this.record?.review.comparison.cuts||[];
+        const frames=this.readFrames();
+        const dirty=frames.some((frame,i)=>frame!==cuts[i].blenderFrame);
+        const valid=frames.every((frame,i)=>Number.isInteger(frame)&&frame>(frames[i-1]??1)&&
+            frame<=this.record.review.comparison.frames);
+        owner.find('sequence-fields').disabled=Boolean(this.verifying);
+        owner.find('sequence-verify').disabled=Boolean(this.verifying||!dirty||!valid);
+        owner.find('camera-approve').disabled=Boolean(this.verifying||dirty);
+        owner.find('sequence-edit-status').textContent=dirty
+            ? (valid?'Verify these changes to refresh the comparison.':'Enter increasing, distinct whole frames within the shot.')
+            : '';
+    }
+
     show(record) {
         this.record=record;
         const owner=this.owner, {review}=record, {comparison,reserved}=review, route=reserved.routeProof;
         owner.find('camera-evidence').textContent=route.legs+' route legs verified · '+route.aisleWidthM+' m aisle · '+
             route.shelves+' protected shelves · Reserved angle '+reserved.minimumAngleDeg.toFixed(1)+'°';
-        owner.find('camera-source').textContent='Blender '+review.blenderVersion+' · '+comparison.cameraFramesChanged+
-            ' camera frames changed · Comparison frame '+comparison.witnessFrame+' · Source shot '+review.baseId.slice(0,12)+
-            ' · File SHA-256 '+review.blenderSha256;
+        const edited=Boolean(review.previousReviewId);
+        owner.find('camera-source').textContent=(edited?'Edited in Fraynix · Compared with preceding cut · ':'')+
+            'Blender '+review.blenderVersion+' · '+comparison.cameraFramesChanged+
+            ' camera frames changed · Comparison at Blender frame '+(comparison.witnessFrame+1)+
+            ' · Baseline shot '+review.baseId.slice(0,12)+' · File SHA-256 '+review.blenderSha256;
+        owner.find('camera-before-caption').textContent=edited?'Previous cut':'Original shot';
         owner.find('camera-before').src=JPEG+record.beforeJpeg;
         owner.find('camera-after').src=JPEG+record.afterJpeg;
         owner.find('camera-labels').replaceChildren(...comparison.labels.map(label=>{
@@ -73,6 +130,20 @@ export class RouteCameraReviewPanel {
         }));
         const sequence=owner.find('sequence-proof');
         sequence.hidden=!comparison.cuts;
+        owner.find('sequence-editor').hidden=sequence.hidden;
+        owner.find('sequence-inputs').replaceChildren(...(comparison.cuts||[]).map((cut,i)=>{
+            const label=document.createElement('label');
+            const input=document.createElement('input');
+            input.type='number';
+            input.min=2;
+            input.max=comparison.frames;
+            input.step=1;
+            input.required=true;
+            input.value=cut.blenderFrame;
+            label.append('Cut '+(i+1)+' · '+cut.from.toUpperCase()+' → '+cut.to.toUpperCase(),input);
+            return label;
+        }));
+        this.updateEditor();
         if (comparison.cuts) {
             sequence.open=true;
             owner.find('sequence-continuity').textContent='Crate motion matched the approved route on all '+
@@ -94,7 +165,9 @@ export class RouteCameraReviewPanel {
         owner.find('camera-open').hidden=!applied;
         this.root.hidden=false;
         this.root.open=true;
-        owner.status(applied?'Verified the approved Blender camera cut.':'Camera and route verified. Review the cut before approval.');
+        owner.status(applied?'Verified the approved Blender camera cut.':edited
+            ? 'Cut changes verified. Compare visibility and route before approval.'
+            : 'Camera and route verified. Review the cut before approval.');
         this.root.scrollIntoView({block:'start'});
     }
 }

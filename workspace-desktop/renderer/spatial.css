@@ -282,4 +282,9 @@
 .shot-camera-comparison { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; margin:8px 12px; }
 .shot-camera-comparison figure { margin:0; }
 .shot-camera-comparison figcaption { padding:6px 8px; }
+.shot-sequence-editor fieldset { margin:8px 12px; border:1px solid #385055; border-radius:8px; }
+.shot-sequence-inputs { display:flex; flex-wrap:wrap; gap:8px 16px; margin-bottom:8px; }
+.shot-sequence-inputs label { display:grid; gap:4px; }
+.shot-sequence-inputs input { width:6rem; }
+#shot-sequence-edit-status:empty { display:none; }
 @media (max-width:760px) { .shot-camera-comparison { grid-template-columns:1fr; } }

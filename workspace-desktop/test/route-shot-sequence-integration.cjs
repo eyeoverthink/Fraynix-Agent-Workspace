@@ -13,6 +13,9 @@ const execute=promisify(execFile);
 const sha=bytes=>createHash('sha256').update(bytes).digest('hex');
 const json=value=>JSON.stringify(value,null,2)+'\n';
 const switches=[{frame:0,angle:'a'},{frame:48,angle:'b'},{frame:104,angle:'a'}];
+const adjustedBlenderFrames=[41,113];
+const adjustedSwitches=[switches[0],...adjustedBlenderFrames.map((frame,i)=>({frame:frame-1,angle:switches[i+1].angle}))];
+const compared='Cut changes verified. Compare visibility and route before approval.';
 const cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];
 const unit=v=>v.map(x=>x/Math.hypot(...v));
 
@@ -156,19 +159,81 @@ async function main() {
         await page.waitForFunction(()=>['shot-sequence-before','shot-sequence-after']
             .every(id=>document.getElementById(id).naturalWidth===640));
         assert.equal(await page.locator('#shot-sequence-cuts li').count(),2);
-        await capture('sequence-review','#route-shot-panel > summary');
-        await capture('sequence-switches','#shot-sequence-proof');
+        const frameInputs=page.locator('#shot-sequence-inputs input');
+        const verify=page.locator('#shot-sequence-verify');
+        const approve=page.locator('#shot-camera-approve');
+        assert.deepEqual(await frameInputs.evaluateAll(nodes=>nodes.map(node=>node.valueAsNumber)),[49,105]);
+        assert.equal(await verify.isDisabled(),true);
+        for (const [frames,reason] of [
+            [[49,105],/Move at least one/],
+            [[1,105],/distinct, increasing whole Blender frames/],
+            [[49.5,105],/distinct, increasing whole Blender frames/],
+            [[105,105],/distinct, increasing whole Blender frames/],
+            [[105,49],/distinct, increasing whole Blender frames/],
+            [[105,145],/distinct, increasing whole Blender frames/],
+            [[49],/one frame for each/],
+            [['49',105],/numeric Blender frames/],
+        ]) {
+            await assert.rejects(shot('camera-retime',{id,blenderFrames:frames}),reason);
+        }
+        assert.deepEqual(await shot('camera-latest'),pending);
+        await frameInputs.nth(0).fill('105');
+        assert.equal(await verify.isDisabled(),true);
+        assert.equal(await approve.isDisabled(),true);
+        await frameInputs.nth(0).fill(String(adjustedBlenderFrames[0]));
+        await frameInputs.nth(1).fill(String(adjustedBlenderFrames[1]));
+        assert.equal(await verify.isEnabled(),true);
+        assert.equal(await approve.isDisabled(),true);
+        await capture('cut-editor','#shot-camera-review');
+        await verify.click();
+        await status(compared);
+        const adjusted=await shot('camera-latest');
+        const editId=adjusted.id, editReview=adjusted.review;
+        assert.notEqual(editId,id);
+        assert.equal(editReview.previousReviewId,id);
+        assert.equal(editReview.baseId,review.candidateId);
+        assert.equal(editReview.blenderSha256,sourceSha);
+        assert.equal(editReview.comparison.routeContinuousFrames,144);
+        assert.deepEqual(editReview.reserved.routeProof,review.reserved.routeProof);
+        assert.deepEqual(editReview.comparison.cuts.map(cut=>[cut.frame,cut.blenderFrame,cut.from,cut.to]),
+            [[40,41,'a','b'],[112,113,'b','a']]);
+        assert.equal(editReview.comparison.cameraFramesChanged,16);
+        const imported=await shot('open',{id:review.candidateId});
+        const candidate=await shot('open',{id:editReview.candidateId});
+        assert.deepEqual(candidate.definition.cameraSequence.angles,imported.definition.cameraSequence.angles);
+        assert.deepEqual(candidate.definition.overlays,imported.definition.overlays);
+        assert.deepEqual(candidate.audit.frames.map(row=>row.cratePositionM),imported.audit.frames.map(row=>row.cratePositionM));
+        const flags=rows=>rows.map(row=>row.labels[0].centerVisible);
+        const previous=flags(imported.audit.frames), next=flags(candidate.audit.frames);
+        const label=editReview.comparison.labels[0];
+        assert.deepEqual([label.before,label.after,label.gained,label.lost],[
+            previous.filter(Boolean).length,next.filter(Boolean).length,
+            next.filter((visible,i)=>visible&&!previous[i]).length,previous.filter((visible,i)=>visible&&!next[i]).length]);
+        assert(label.gained+label.lost>0,'The timing fixture should change measured visibility.');
+        await assert.rejects(shot('camera-apply',{id:editId,approvalSha256:id}),/exact camera-review digest/);
+        await assert.rejects(shot('camera-apply',{id,approvalSha256:id}),/Resume the latest camera review/);
+        await assert.rejects(shot('camera-retime',{id,blenderFrames:[45,110]}),/Resume the latest camera review/);
+        assert.deepEqual(await shot('latest'),original);
+        await capture('cut-comparison','#shot-camera-review');
+        await capture('cut-continuity','#shot-sequence-proof');
+        await close();
+
+        await open();
+        await page.locator('#shot-camera-resume').click();
+        await status(compared);
+        assert.deepEqual(await shot('camera-latest'),adjusted);
+        assert.deepEqual(await page.locator('#shot-sequence-inputs input').evaluateAll(nodes=>nodes.map(node=>node.valueAsNumber)),adjustedBlenderFrames);
         await page.locator('#shot-camera-approve').click();
         await status('Verified the approved Blender camera cut.');
         const applied=await shot('camera-latest'),result=applied.result;
         assert.equal(applied.status,'applied');
-        assert.equal(result.id,review.candidateId);
+        assert.equal(result.id,editReview.candidateId);
         assert.equal(result.definition.format,'fraynix.loading-route-shot-v5');
-        assert.deepEqual(result.definition.cameraSequence.cuts,switches);
+        assert.deepEqual(result.definition.cameraSequence.cuts,adjustedSwitches);
         assert.deepEqual(result.definition.cameraSequence.angles.map(angle=>angle.name),['Primary camera','Shelf camera']);
         assert.deepEqual(result.definition.overlays,original.definition.overlays);
         for (const frame of result.audit.frames) {
-            const angle=frame.frame>=48&&frame.frame<104?1:0;
+            const angle=frame.frame>=40&&frame.frame<112?1:0;
             assert.equal(frame.angleId,angle?'b':'a');
             assert.deepEqual(frame.cameraPositionM,result.definition.cameraSequence.angles[angle].poses[frame.frame].positionM);
             assert.deepEqual(frame.cratePositionM,original.audit.frames[frame.frame].cratePositionM);
@@ -198,9 +263,9 @@ async function main() {
             await runBlender(exported,'route-shot-blender.py',exchangeFile,output);
             blenderProof=JSON.parse(await fs.readFile(path.join(output,'blender-proof.json'),'utf8'));
             assert.equal(blenderProof.shotId,result.id);
-            assert.deepEqual(blenderProof.views.find(view=>view.role==='primary').cutFrames,[48,104]);
+            assert.deepEqual(blenderProof.views.find(view=>view.role==='primary').cutFrames,[40,112]);
             assert(blenderProof.views.every(view=>view.frames===144));
-            assert.deepEqual(blenderProof.renders.slice(-2).map(row=>row.frame),[47,48]);
+            assert.deepEqual(blenderProof.renders.slice(-2).map(row=>row.frame),[39,40]);
             blendSha256=sha(await fs.readFile(exported));
         }
         await page.locator('#shot-export-bundle').click();
@@ -212,10 +277,11 @@ async function main() {
         assert.deepEqual(await shot('import',{bundle:reopened}),result);
         assert.deepEqual(errors,[]);
         await fs.writeFile(path.join(output,'approved-sequence.fraynix-shot.json'),outputBytes);
-        await fs.writeFile(path.join(output,'sequence-approval.json'),json({id,status:applied.status,review,takes:result.takes}));
+        await fs.writeFile(path.join(output,'sequence-approval.json'),json({id:editId,status:applied.status,review:editReview,takes:result.takes}));
         const summary={passed:true,nativeBlender:native,platform:process.platform,baseId:original.id,approvedId:result.id,
-            reviewId:id,nativeSourceSha256:sourceSha,controls,comparison:review.comparison,route:review.reserved.routeProof,
-            wrongApprovalRefused:true,restarts:2,portableReimportMatched:true,packageSha256:sha(outputBytes),blendSha256,blenderProof};
+            reviewId:editId,importReviewId:id,nativeSourceSha256:sourceSha,controls,importComparison:review.comparison,
+            comparison:editReview.comparison,route:editReview.reserved.routeProof,invalidEditRefusals:8,staleApprovalRefused:true,
+            wrongApprovalRefused:true,restarts:3,portableReimportMatched:true,packageSha256:sha(outputBytes),blendSha256,blenderProof};
         await fs.writeFile(path.join(output,'result.json'),json(summary));
         console.log(json(summary));
     } catch(error) {

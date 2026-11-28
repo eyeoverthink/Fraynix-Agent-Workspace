@@ -33,14 +33,34 @@ final class RouteShotCameraReview {
                 .put("overlays",def.getJSONObject("overlays"));
         if (input.has("cameraSequence")) build.put("cameraSequence",input.getJSONObject("cameraSequence"));
         else build.put("cameraSamples",input.getJSONArray("cameraSamples"));
-        var candidate=shots.prepare(build);
-        var comparison=compare(base,candidate);
+        return save(base,shots.prepare(build),fileHash,version,null);
+    }
+
+    synchronized JSONObject retime(JSONObject input) throws Exception {
+        SpatialScene.keys(input,"id","blenderFrames");
+        String id=input.getString("id");
+        requireCurrent(id);
+        var parent=read(id).getJSONObject("review");
+        var baseline=shots.open(parent.getString("candidateId"));
+        var definition=baseline.getJSONObject("definition");
+        var sequence=definition.optJSONObject("cameraSequence");
+        if (sequence==null) throw new IllegalArgumentException("Review a two-camera sequence before adjusting cuts.");
+        var retimed=RouteCameraSequence.retime(sequence,input.getJSONArray("blenderFrames"));
+        var build=new JSONObject().put("routeId",definition.getString("routeId"))
+                .put("cameraKeys",definition.getJSONArray("cameraKeys")).put("overlays",definition.getJSONObject("overlays"))
+                .put("cameraSequence",retimed);
+        return save(baseline,shots.prepare(build),parent.getString("blenderSha256"),parent.getString("blenderVersion"),id);
+    }
+
+    private JSONObject save(JSONObject base, JSONObject candidate, String fileHash, String version, String parent) throws Exception {
+        var comparison=compare(base,candidate,parent!=null);
         // This replays the native route and verifies the unchanged reserved view before review.
         var reserved=shots.angle(candidate.getString("id"),false);
         reserved.remove("previewJpeg");
         var body=new JSONObject().put("format","fraynix.blender-camera-review-v1").put("baseId",base.getString("id"))
                 .put("candidateId",candidate.getString("id")).put("blenderSha256",fileHash).put("blenderVersion",version)
                 .put("comparison",comparison).put("reserved",reserved);
+        if (parent!=null) body.put("previousReviewId",parent);
         String id=WorldFrames.hash(body);
         if (!Files.exists(file(id,"review"))) AgentFiles042.saveChecked(file(id,"review"),body);
         AgentFiles042.saveChecked(root.resolve("latest.json"),new JSONObject().put("id",id));
@@ -59,6 +79,7 @@ final class RouteShotCameraReview {
             throw new IllegalArgumentException("Approve the exact camera-review digest.");
         var record=read(id);
         if (record.has("result")) return record;
+        requireCurrent(id);
         String candidate=record.getJSONObject("review").getString("candidateId");
         shots.replay(candidate);
         AgentFiles042.saveChecked(file(id,"applied"),new JSONObject().put("reviewSha256",id).put("shotId",candidate));
@@ -66,14 +87,21 @@ final class RouteShotCameraReview {
         return read(id);
     }
 
+    private void requireCurrent(String id) throws Exception {
+        var pointer=root.resolve("latest.json");
+        if (!Files.exists(pointer) || !id.equals(AgentFiles042.loadChecked(pointer).getString("id")))
+            throw new IllegalStateException("Resume the latest camera review before editing or approving.");
+    }
+
     private JSONObject read(String id) throws Exception {
         var body=AgentFiles042.loadChecked(file(id,"review"));
         var base=shots.open(body.getString("baseId"));
         var candidate=shots.open(body.getString("candidateId"));
-        if (!id.equals(WorldFrames.hash(body)) || !compare(base,candidate).similar(body.getJSONObject("comparison")) ||
+        if (!id.equals(WorldFrames.hash(body)) || !compare(base,candidate,body.has("previousReviewId")).similar(body.getJSONObject("comparison")) ||
                 !candidate.getJSONObject("definition").getString("routeEvidenceSha256").equals(body
                         .getJSONObject("reserved").getJSONObject("routeProof").getString("routeEvidenceSha256")))
             throw new IllegalStateException("The camera review or its source evidence changed.");
+        if (body.has("previousReviewId")) verifyRetime(body,base,candidate);
         var result=new JSONObject().put("id",id).put("review",body).put("status","review");
         int frame=body.getJSONObject("comparison").getInt("witnessFrame");
         result.put("beforeJpeg",preview(base,frame)).put("afterJpeg",preview(candidate,frame));
@@ -89,12 +117,26 @@ final class RouteShotCameraReview {
         return result.put("status","applied").put("result",candidate);
     }
 
+    private void verifyRetime(JSONObject body, JSONObject base, JSONObject candidate) throws Exception {
+        String parentId=body.getString("previousReviewId");
+        var parent=AgentFiles042.loadChecked(file(parentId,"review"));
+        var sequence=candidate.getJSONObject("definition").getJSONObject("cameraSequence");
+        var frames=new JSONArray();
+        var cuts=sequence.getJSONArray("cuts");
+        for (int i=1; i<cuts.length(); i++) frames.put(cuts.getJSONObject(i).getInt("frame")+1);
+        var expected=RouteCameraSequence.retime(base.getJSONObject("definition").getJSONObject("cameraSequence"),frames);
+        if (!parentId.equals(WorldFrames.hash(parent)) || !base.getString("id").equals(parent.getString("candidateId")) ||
+                !body.getString("blenderSha256").equals(parent.getString("blenderSha256")) ||
+                !body.getString("blenderVersion").equals(parent.getString("blenderVersion")) || !expected.similar(sequence))
+            throw new IllegalStateException("The cut edit changed its source review or camera tracks.");
+    }
+
     private String preview(JSONObject shot,int frame) throws Exception {
         return shots.frame(new JSONObject().put("id",shot.getString("id")).put("take","annotated").put("frame",frame))
                 .getString("base64");
     }
 
-    private static JSONObject compare(JSONObject base,JSONObject candidate) {
+    private static JSONObject compare(JSONObject base,JSONObject candidate,boolean retimed) {
         var oldDef=WorldFrames.copy(base.getJSONObject("definition"));
         var newDef=WorldFrames.copy(candidate.getJSONObject("definition"));
         oldDef.remove("cameraSamples");
@@ -108,13 +150,16 @@ final class RouteShotCameraReview {
         var newFrames=candidate.getJSONObject("audit").getJSONArray("frames");
         var labels=oldDef.getJSONObject("overlays").getJSONArray("labels");
         int[][] counts=new int[labels.length()][4]; // old visible, new visible, gained, lost
-        int changed=0, first=-1, visibility=-1, bestCoverage=-1;
+        int changed=0, first=-1, visibility=-1, loss=-1, bestCoverage=-1;
         for (int frame=0;frame<RouteShot.FRAMES;frame++) {
             var before=oldFrames.getJSONObject(frame);
             var after=newFrames.getJSONObject(frame);
             if (!before.getJSONArray("cratePositionM").similar(after.getJSONArray("cratePositionM")))
                 throw new IllegalStateException("The camera cut changed the verified crate motion.");
-            if (poseChanged(before,after)) {
+            boolean cameraChanged=retimed
+                    ? !before.getString("angleId").equals(after.getString("angleId"))
+                    : poseChanged(before,after);
+            if (cameraChanged) {
                 changed++;
                 if (first<0) first=frame;
             }
@@ -135,7 +180,10 @@ final class RouteShotCameraReview {
                         visibility=frame;
                     }
                 }
-                if (x && !y) counts[i][3]++;
+                if (x && !y) {
+                    counts[i][3]++;
+                    if (loss<0) loss=frame;
+                }
             }
         }
         if (changed==0) throw new IllegalArgumentException("The Blender file contains no material camera change.");
@@ -149,8 +197,9 @@ final class RouteShotCameraReview {
             rows.put(new JSONObject().put("id",cue.getString("id")).put("text",text)
                     .put("before",c[0]).put("after",c[1]).put("gained",c[2]).put("lost",c[3]));
         }
+        int witness=visibility>=0?visibility:retimed&&loss>=0?loss:first;
         var comparison=new JSONObject().put("frames",RouteShot.FRAMES).put("cameraFramesChanged",changed)
-                .put("witnessFrame",visibility>=0?visibility:first).put("labels",rows);
+                .put("witnessFrame",witness).put("labels",rows);
         var sequence=candidate.getJSONObject("definition").optJSONObject("cameraSequence");
         if (sequence!=null) comparison.put("routeContinuousFrames",RouteShot.FRAMES).put("cuts",verifyCuts(sequence,newFrames));
         return comparison;
