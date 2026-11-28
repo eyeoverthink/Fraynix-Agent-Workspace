@@ -30,7 +30,7 @@ async function findBlender() {
 
 async function runBlender(inputs, mode, source, output) {
     const executable = await findBlender();
-    const scripts={'export-shot':'blender-route-shot.py','import-shot-timing':'blender-shot-timing.py'};
+    const scripts={'export-shot':'blender-route-shot.py','import-shot-timing':'blender-shot-timing.py','import-shot-camera':'blender-shot-camera.py'};
     const script = scripts[mode]?path.join(__dirname,scripts[mode]):adapter;
     try {
         await execute(executable, ['--background', '--factory-startup', '--disable-autoexec', ...inputs,
@@ -104,4 +104,8 @@ function importShotTiming(input,expected) {
     return readBlend(input,'import-shot-timing',12000,(read,sha256)=>({...read,blenderSha256:sha256}),JSON.stringify(expected));
 }
 
-module.exports = {findBlender, importBlend, importGameLayout, importShotTiming, exportBlend};
+function importShotCamera(input,expected) {
+    return readBlend(input,'import-shot-camera',160000,(read,sha256)=>({...read,blenderSha256:sha256}),JSON.stringify(expected));
+}
+
+module.exports = {findBlender, importBlend, importGameLayout, importShotTiming, importShotCamera, exportBlend};

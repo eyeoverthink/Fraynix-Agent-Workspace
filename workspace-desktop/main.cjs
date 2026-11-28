@@ -4,7 +4,7 @@ const {app,BrowserWindow,dialog,ipcMain,Menu,shell}=require('electron');
 const {spawn}=require('node:child_process');
 const fs=require('node:fs');const fsp=require('node:fs/promises');const path=require('node:path');const {createHash,randomBytes,randomUUID}=require('node:crypto');const readline=require('node:readline');
 const {Surface}=require('./surfaces.cjs');
-const {exportBlend,importBlend,importGameLayout,importShotTiming}=require('./blender-exchange.cjs');
+const {exportBlend,importBlend,importGameLayout,importShotTiming,importShotCamera}=require('./blender-exchange.cjs');
 const {characterRigs}=require('./character-rigs.cjs');
 const {observeRamp, rampPath, rampRequest, localWorkflowRequest}=require('./ramp-mission.cjs');const {catalog,command,planTools}=require('./policy.cjs');
 const {failureClass,performControlled,observeProgress,trainController}=require('./controller.cjs');
@@ -1219,7 +1219,7 @@ ipcMain.handle('workspace:request',async(event,input)=>{
         if(!currentSpatial)throw Error('Select the intended dynamic crate in Spatial first.');
         return api('/api/spatial/aisle-review',{request:input.args.request,...currentSpatial});
       }
-      if(['shot-build','shot-latest','shot-open','shot-frame','shot-playback','shot-replay','shot-overlay-defaults','shot-label-targets','shot-angle','shot-timing-latest','shot-timing-apply'].includes(input.command))
+      if(['shot-build','shot-latest','shot-open','shot-frame','shot-playback','shot-replay','shot-overlay-defaults','shot-label-targets','shot-angle','shot-timing-latest','shot-timing-apply','shot-camera-latest','shot-camera-apply'].includes(input.command))
         return api('/api/spatial/'+input.command,input.args||{});
       if(input.command==='shot-import'){
         const text=input.args?.text;
@@ -1227,13 +1227,14 @@ ipcMain.handle('workspace:request',async(event,input)=>{
           throw Error('Choose a portable shot no larger than 10 MB.');
         return api('/api/spatial/shot-import',{bundle:JSON.parse(text)});
       }
-      if(input.command==='shot-import-blender-timing'){
+      if(['shot-import-blender-timing','shot-import-blender-camera'].includes(input.command)){
+        const isCamera=input.command.endsWith('camera');
         const picked=await dialog.showOpenDialog(window,{properties:['openFile'],filters:[{name:'Blender scene',extensions:['blend']}]});
         if(picked.canceled)return null;
         const expected=await api('/api/spatial/shot-blender-source',{id:input.args.id});
-        const timing=await importShotTiming(picked.filePaths[0],expected);
-        if(timing.baseId!==input.args.id)throw Error('The Blender file is bound to another shot.');
-        return api('/api/spatial/shot-timing-review',timing);
+        const source=await (isCamera?importShotCamera:importShotTiming)(picked.filePaths[0],expected);
+        if(source.baseId!==input.args.id)throw Error('The Blender file is bound to another shot.');
+        return api(isCamera?'/api/spatial/shot-camera-review':'/api/spatial/shot-timing-review',source);
       }
       if(input.command==='shot-export-blender') {
         const picked=await dialog.showSaveDialog(window,{defaultPath:'fraynix-route-shot.blend',

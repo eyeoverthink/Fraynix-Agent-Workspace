@@ -278,3 +278,8 @@
 #shot-label-tracks input[type="checkbox"] { width:auto; align-self:flex-start; }
 #shot-label-tracks input[type="color"] { width:54px; min-height:30px; padding:2px; }
 #shot-angle-proof figcaption { padding-block:7px; }
+
+.shot-camera-comparison { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; margin:8px 12px; }
+.shot-camera-comparison figure { margin:0; }
+.shot-camera-comparison figcaption { padding:6px 8px; }
+@media (max-width:760px) { .shot-camera-comparison { grid-template-columns:1fr; } }

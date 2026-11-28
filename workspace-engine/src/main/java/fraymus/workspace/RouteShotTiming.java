@@ -7,6 +7,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.HashMap;
 import java.util.Map;
+import java.util.Set;
 
 /** A reviewed Blender timing delta can create a new take, using the original route and camera. */
 final class RouteShotTiming {
@@ -42,8 +43,10 @@ final class RouteShotTiming {
         var body=record.getJSONObject("review");
         var base=shots.open(body.getString("baseId"));
         var candidate=revision(base,body.getJSONArray("changes"));
-        var result=shots.prepare(new JSONObject().put("routeId",candidate.getString("routeId"))
-                .put("cameraKeys",candidate.getJSONArray("cameraKeys")).put("overlays",candidate.getJSONObject("overlays")));
+        var inputForShot=new JSONObject().put("routeId",candidate.getString("routeId"))
+                .put("cameraKeys",candidate.getJSONArray("cameraKeys")).put("overlays",candidate.getJSONObject("overlays"));
+        if (candidate.has("cameraSamples")) inputForShot.put("cameraSamples",candidate.getJSONArray("cameraSamples"));
+        var result=shots.prepare(inputForShot);
         var receipt=new JSONObject().put("reviewSha256",id).put("revisionId",result.getString("id"));
         checkResult(body,base,result,receipt);
         AgentFiles042.saveChecked(file(id,"applied"),receipt);
@@ -74,7 +77,7 @@ final class RouteShotTiming {
         String version=SpatialScene.text(input,"blenderVersion",80);
         var base=shots.open(id);
         var definition=base.getJSONObject("definition");
-        if (!RouteShot.TIMED_FORMAT.equals(definition.getString("format")))
+        if (!Set.of(RouteShot.TIMED_FORMAT,RouteShot.CAMERA_FORMAT).contains(definition.getString("format")))
             throw new IllegalArgumentException("Open the timed shot exported to Blender first.");
         var labels=definition.getJSONObject("overlays").getJSONArray("labels");
         var changes=normalized(input.getJSONArray("changes"),labels);

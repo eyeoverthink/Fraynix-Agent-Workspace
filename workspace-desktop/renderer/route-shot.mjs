@@ -1,5 +1,6 @@
 import {RouteOverlayEditor} from './route-overlay-editor.mjs';
 import {RouteLabelTracks} from './route-label-tracks.mjs';
+import {RouteCameraReviewPanel} from './route-camera-review.mjs';
 
 export const isRouteShotRequest = text => /^(?:please\s+)?(?:make|create|render|film)\b(?=[\s\S]*\b(?:shot|video|clip)\b)(?=[\s\S]*\b(?:approved|verified)\s+(?:[a-z]+(?:[- ][a-z]+){0,3}\s+)?route\b)/i.test(text.trim());
 
@@ -19,6 +20,7 @@ export class RouteShotPanel {
                 <button id="shot-latest">Resume saved shot</button>
                 <label class="spatial-file">Import portable shot<input id="shot-import" type="file" accept=".json,application/json" aria-label="Import portable shot"></label>
                 <button id="shot-timing-resume">Resume Blender timing review</button>
+                <button id="shot-camera-resume">Resume Blender camera review</button>
                 <button id="shot-replay" disabled>Recheck route and both takes</button>
             </div>
             <p id="shot-status" class="spatial-note" role="status">Approve a multi-segment Loading Aisle move to use it as a shot.</p>
@@ -47,7 +49,8 @@ export class RouteShotPanel {
                     <button id="shot-return">Visible again</button>
                 </div>
                 <p class="spatial-note" id="shot-evidence"></p>
-                <details class="spatial-detail">
+                <p class="spatial-note" id="shot-sampled-note" hidden>Blender camera track · 144 sampled poses. Edit the camera in Blender and review a new cut.</p>
+                <details class="spatial-detail" id="shot-camera-keys">
                     <summary>Edit camera keyframes</summary>
                     <form id="shot-keys">
                         <p class="spatial-note">Camera offsets are relative to the crate in the loading bay. The shot follows the approved waypoints at a steady rate.</p>
@@ -72,6 +75,7 @@ export class RouteShotPanel {
                     <button id="shot-check-angle">Verify reserved camera</button>
                     <button id="shot-export-blender">Export Blender shot</button>
                     <button id="shot-import-blender-timing">Review Blender timing</button>
+                    <button id="shot-import-blender-camera">Review Blender camera cut</button>
                 </div>
                 <figure id="shot-angle-proof" class="route-shot-viewport" hidden>
                     <img id="shot-angle-image" width="640" height="360" alt="Rendered reserved camera">
@@ -79,13 +83,14 @@ export class RouteShotPanel {
                 </figure>
             </div>`;
         stage.before(this.root);
+        this.cameraReview = new RouteCameraReviewPanel(this);
         this.overlayEditor = new RouteOverlayEditor(this.find('exports'),overlays=>this.handle(()=>{
             const current=this.record.definition;
             const saved=current.overlays?.labels?{labels:current.overlays.labels,routeLine:overlays.routeLine}:overlays;
-            return this.build(current.routeId,current.cameraKeys,saved);
+            return this.build(current.routeId,current.cameraKeys,saved,current.cameraSamples);
         }));
         this.labelTracks = new RouteLabelTracks(this.find('exports'),labels=>this.handle(()=>
-            this.build(this.record.definition.routeId,this.record.definition.cameraKeys,{labels,routeLine:this.overlayEditor.read().routeLine})));
+            this.build(this.record.definition.routeId,this.record.definition.cameraKeys,{labels,routeLine:this.overlayEditor.read().routeLine},this.record.definition.cameraSamples)));
         this.find('check-angle').onclick=()=>this.handle(async()=>{
             this.stop();
             this.status('Replaying the native route at the reserved angle…');
@@ -256,10 +261,10 @@ export class RouteShotPanel {
         this.status(applied?'Verified the approved timing revision and original clean take.':'Blender timing changes are ready for approval.');
     }
 
-    async build(id,cameraKeys,overlays) {
+    async build(id,cameraKeys,overlays,cameraSamples) {
         this.stop();
         this.status('Checking the route and rendering both 144-frame takes…');
-        const input = {routeId:id,...(cameraKeys?{cameraKeys}:{}),...(overlays?{overlays}:{})};
+        const input = {routeId:id,...(cameraKeys?{cameraKeys}:{}),...(overlays?{overlays}:{}),...(cameraSamples?{cameraSamples}:{})};
         await this.present(await this.parent.call('shot-build',input));
         this.status('Verified both six-second takes. '+this.summary());
     }
@@ -293,6 +298,9 @@ export class RouteShotPanel {
         this.find('check-angle').disabled=!timed;
         this.find('export-blender').disabled=!timed;
         this.find('import-blender-timing').disabled=!timed;
+        this.find('import-blender-camera').disabled=!timed;
+        this.find('camera-keys').hidden=Boolean(definition.cameraSamples);
+        this.find('sampled-note').hidden=!definition.cameraSamples;
         this.find('angle-proof').hidden=true;
         await this.preview(0);
         this.root.scrollIntoView({block:'start'});

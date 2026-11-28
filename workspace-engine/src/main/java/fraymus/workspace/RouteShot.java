@@ -26,6 +26,7 @@ final class RouteShot {
     static final String FORMAT = "fraynix.loading-route-shot-v1";
     static final String EDITABLE_FORMAT = "fraynix.loading-route-shot-v2";
     static final String TIMED_FORMAT = "fraynix.loading-route-shot-v3";
+    static final String CAMERA_FORMAT = "fraynix.loading-route-shot-v4";
     private static final double NEAR = .05;
     private static final double[] UP = {0,1,0};
     private static final int[][] FACES = {
@@ -63,12 +64,14 @@ final class RouteShot {
     private final double[][] path;
     private final double[] distance;
     private final List<Key> keys;
+    private final RouteCameraTrack track;
     private final BufferedImage label;
     private final JSONArray crateRotation;
     private final RouteShotOverlays overlays;
     private final List<BufferedImage> cueTextures;
 
-    RouteShot(JSONObject scene, JSONObject review, JSONArray cameraKeys,RouteShotOverlays overlays) {
+    RouteShot(JSONObject scene, JSONObject review, JSONArray cameraKeys,RouteShotOverlays overlays,RouteCameraTrack track) {
+        this.track = track;
         if (scene.has("visualMeshes"))
             throw new IllegalArgumentException("The route shot supports box-geometry bays.");
         boxes = scene.getJSONArray("objects");
@@ -158,6 +161,13 @@ final class RouteShot {
     }
 
     private Camera camera(int frame, double[] target) {
+        if (track!=null) {
+            var sample=track.frames().get(frame);
+            if (sample.position()[1]<floor+.05 || norm(sub(sample.position(),target))>18)
+                throw new IllegalArgumentException("The sampled camera leaves the bounded loading bay.");
+            double focal=HEIGHT/2.0/Math.tan(Math.toRadians(sample.fov())/2);
+            return new Camera(sample.position(),sample.forward(),sample.right(),sample.up(),focal,sample.fov());
+        }
         int end = 1;
         while (end<keys.size()-1 && keys.get(end).frame<frame) end++;
         var a = keys.get(end-1);

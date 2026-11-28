@@ -54,6 +54,7 @@ public final class WorkspaceServer implements AutoCloseable {
     private final LoadingAisleMission loadingAisle;
     private final RouteShotStore routeShots;
     private final RouteShotTiming shotTiming;
+    private final RouteShotCameraReview shotCameraReview;
     private final AvatarLevelMission avatarLevels;
     private final MapStore maps;
     private final PerceptionStore perception;
@@ -136,6 +137,7 @@ public final class WorkspaceServer implements AutoCloseable {
         motionMedia = new MotionMedia(project,scenes);
         routeShots = new RouteShotStore(project,spatial,loadingAisle);
         shotTiming = new RouteShotTiming(project,routeShots);
+        shotCameraReview = new RouteShotCameraReview(project,routeShots);
         mediaEdit = new MediaEditStore(project,motionMedia,routeShots);
         creativeProjects = new CreativeProjects(project, mediaEdit);
         colliderRouting = new ColliderRouting(project,this::proposeExperiment,spatial);
@@ -675,6 +677,12 @@ public final class WorkspaceServer implements AutoCloseable {
                         result = route.endsWith("read") ? loadingAisle.read(spatial,id) : loadingAisle.export(spatial,id);
                     }
                     case "/api/spatial/shot-build" -> result = routeShots.build(input);
+                    case "/api/spatial/shot-camera-review" -> result = shotCameraReview.review(input);
+                    case "/api/spatial/shot-camera-latest" -> {
+                        SpatialScene.keys(input);
+                        result = shotCameraReview.latest();
+                    }
+                    case "/api/spatial/shot-camera-apply" -> result = shotCameraReview.apply(input);
                     case "/api/spatial/shot-timing-review" -> result = shotTiming.review(input);
                     case "/api/spatial/shot-timing-latest" -> {
                         SpatialScene.keys(input);

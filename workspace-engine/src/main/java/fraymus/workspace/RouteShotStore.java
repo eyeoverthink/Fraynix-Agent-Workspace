@@ -46,12 +46,13 @@ final class RouteShotStore {
     }
 
     synchronized JSONObject prepare(JSONObject input) throws Exception {
-        SpatialScene.keys(input,"routeId","cameraKeys","overlays");
+        SpatialScene.keys(input,"routeId","cameraKeys","overlays","cameraSamples");
         String routeId = input.getString("routeId");
         var bound = source(routeId,false);
         JSONObject review = bound.mission().getJSONObject("review");
         JSONArray keys = input.has("cameraKeys")?input.getJSONArray("cameraKeys"):RouteShot.defaultKeys(review);
-        var definition = definition(bound.mission(),keys,readOverlays(input));
+        var samples=input.has("cameraSamples")?input.getJSONArray("cameraSamples"):null;
+        var definition = definition(bound.mission(),keys,readOverlays(input),samples);
         String id = WorldFrames.hash(definition);
         return Files.exists(file(id,"shot"))?open(id):create(id,definition);
     }
@@ -165,7 +166,7 @@ final class RouteShotStore {
         return value.has("overlays")?RouteShotOverlays.parse(value.getJSONObject("overlays")):null;
     }
 
-    private static JSONObject definition(JSONObject bound,JSONArray keys,RouteShotOverlays overlays) {
+    private static JSONObject definition(JSONObject bound,JSONArray keys,RouteShotOverlays overlays,JSONArray samples) {
         RouteShot.readKeys(keys);
         var review = bound.getJSONObject("review");
         String format = overlays==null?RouteShot.FORMAT:overlays.timed()?RouteShot.TIMED_FORMAT:RouteShot.EDITABLE_FORMAT;
@@ -176,12 +177,17 @@ final class RouteShotStore {
                 .put("cameraKeys",keys).put("fps",RouteShot.FPS).put("frameCount",RouteShot.FRAMES)
                 .put("width",RouteShot.WIDTH).put("height",RouteShot.HEIGHT);
         if (overlays!=null) definition.put("overlays",overlays.json());
+        if (samples!=null) {
+            if (overlays==null || !overlays.timed()) throw new IllegalArgumentException("A sampled camera requires timed labels.");
+            definition.put("format",RouteShot.CAMERA_FORMAT).put("cameraSamples",RouteCameraTrack.portable(samples));
+        }
         return definition;
     }
 
     private static RouteShot renderer(JSONObject definition,LoadingAisleMission.ShotSource bound) {
         return new RouteShot(bound.parent(),bound.mission().getJSONObject("review"),
-                definition.getJSONArray("cameraKeys"),readOverlays(definition));
+                definition.getJSONArray("cameraKeys"),readOverlays(definition),
+                RouteCameraTrack.read(definition.optJSONArray("cameraSamples")));
     }
 
     synchronized JSONObject overlayDefaults(String id) throws Exception {
@@ -193,7 +199,7 @@ final class RouteShotStore {
     private static void checkIdentity(String id,JSONObject record,LoadingAisleMission.ShotSource bound) {
         var definition = record.getJSONObject("definition");
         if (!id.equals(record.getString("id")) || !id.equals(WorldFrames.hash(definition)) ||
-                !definition.similar(definition(bound.mission(),definition.getJSONArray("cameraKeys"),readOverlays(definition))))
+                !definition.similar(definition(bound.mission(),definition.getJSONArray("cameraKeys"),readOverlays(definition),definition.optJSONArray("cameraSamples"))))
             throw new IllegalStateException("The source scene, route or shot definition changed.");
     }
 
@@ -270,7 +276,7 @@ final class RouteShotStore {
     }
 
     private static boolean editable(JSONObject definition) {
-        return Set.of(RouteShot.EDITABLE_FORMAT,RouteShot.TIMED_FORMAT).contains(definition.getString("format"));
+        return Set.of(RouteShot.EDITABLE_FORMAT,RouteShot.TIMED_FORMAT,RouteShot.CAMERA_FORMAT).contains(definition.getString("format"));
     }
 
     synchronized JSONObject labelTargets(String id) throws Exception {
@@ -288,12 +294,12 @@ final class RouteShotStore {
     synchronized JSONObject angle(String id,boolean exchange) throws Exception {
         var record = open(id);
         var def = record.getJSONObject("definition");
-        if (!RouteShot.TIMED_FORMAT.equals(def.getString("format")))
+        if (!Set.of(RouteShot.TIMED_FORMAT,RouteShot.CAMERA_FORMAT).contains(def.getString("format")))
             throw new IllegalArgumentException("Save a timed-label revision before checking the reserved camera.");
         var bound = source(def.getString("routeId"),true);
         var review = bound.mission().getJSONObject("review");
         var keys = RouteShot.reservedKeys(review);
-        var camera = new RouteShot(bound.parent(),review,keys,readOverlays(def));
+        var camera = new RouteShot(bound.parent(),review,keys,readOverlays(def),null);
         var primary = record.getJSONObject("audit").getJSONArray("frames");
         var frames = new JSONArray();
         byte[] preview = null;
@@ -323,7 +329,11 @@ final class RouteShotStore {
         if (exchange) return new JSONObject().put("format","fraynix.blender-route-shot-v1")
                 .put("shot",record).put("reserved",proof).put("sceneObjects",bound.parent().getJSONArray("objects"))
                 .put("floorY",review.getJSONObject("aisle").getDouble("floorY"));
-        return new JSONObject().put("id",id).put("minimumAngleDeg",minAngle).put("shelfRevealFrames",recovered)
+        var measured=bound.mission().getJSONObject("proof").getJSONObject("measurements");
+        var routeProof=new JSONObject().put("routeEvidenceSha256",def.getString("routeEvidenceSha256"))
+                .put("legs",measured.getJSONObject("route").getInt("segmentCount"))
+                .put("aisleWidthM",measured.getDouble("widthM")).put("shelves",measured.getInt("shelvesPreserved"));
+        return new JSONObject().put("id",id).put("routeProof",routeProof).put("minimumAngleDeg",minAngle).put("shelfRevealFrames",recovered)
                 .put("witnessFrame",witnessFrame).put("frameCount",RouteShot.FRAMES)
                 .put("reservedSha256",WorldFrames.hash(proof)).put("previewJpeg",Base64.getEncoder().encodeToString(preview));
     }
