@@ -1,3 +1,7 @@
+## Edition 290 maintenance — Give the portable suite time to finish
+
+2026-11-29. In the original Edition 290 CI run, Windows (95.5%) and Apple Silicon (94.2%) failed the bracket comparison. Linux and Intel Mac passed the bracket comparison and then reached the 22-minute matrix job timeout during later work. The next portable run allows up to 40 minutes per job and checks the corrected browser fixture immediately after setup. It runs the same test commands, retains platform evidence and still fails on an assertion. Windows also passed the local browser reconstruction, offline desk recording and cited briefing checks. [Original run](https://github.com/eyeoverthink/Fraynix-Agent-Workspace/actions/runs/46312750185)
+
 ## Edition 290 maintenance — Make the bracket trace fixture resolution-stable
 
 2026-11-29. The doorway approval test passed the four portable platforms. A later browser trace test reported 94.2% for the known-grid bracket on Apple Silicon, below its 98% acceptance requirement. Windows reproduced 95.2% by rendering the old fixture into a 73 px square. The test now fits the authored 20-cell SVG lattice using whole CSS pixel cells. At 120 px and at 60 px inside the 73 px limit, both browser traces measured 100% locally. The test keeps the 98% gate, reopens both traces offline and still refuses a changed stored capture. It saves the real PNG, pixel dimensions and fit scores before checking overlap. [Initial hosted run](https://github.com/eyeoverthink/Fraynix-Agent-Workspace/actions/runs/46312750185)
