@@ -321,54 +321,90 @@ public final class SpatialStore implements AutoCloseable {
     }
 
     synchronized JSONObject stageHumanScaleRevision(JSONObject input) throws Exception {
-        SpatialScene.keys(input,"id","text");
-        var source=read(input.getString("id"));
-        var proposal=HumanScaleRevision.parse(input.getString("text"));
-        var review=replayHumanScaleRevision(source,proposal);
-        var status=revisionStatus(review);
-        AgentFiles042.saveChecked(revisionReviewFile(source.getString("id")),proposal);
-        return status;
+        SpatialScene.keys(input, "id", "text");
+        var source = read(input.getString("id"));
+        var proposal = HumanScaleRevision.parse(input.getString("text"));
+        var handoff = senderHandoff(source);
+        var proposals = doorwayProposals(source);
+        var digest = proposal.getString("sha256");
+        boolean duplicate = proposals.containsKey(digest);
+        if (!duplicate && proposals.size() >= HumanScaleRevisionLedger.LIMIT)
+            throw new IllegalStateException("This doorway already has 32 retained proposals.");
+        proposals.putIfAbsent(digest, proposal);
+        var report = replayDoorwayProposals(source, handoff, proposals.values(), null);
+        if (!duplicate)
+            HumanScaleRevisionLedger.save(revisionReviewFile(source.getString("id")), proposals.values());
+        return report.put("duplicate", duplicate);
     }
 
-    synchronized JSONObject reviewHumanScaleRevision(JSONObject input,boolean approval) throws Exception {
-        if (approval) SpatialScene.keys(input,"id","sha256");
-        else SpatialScene.keys(input,"id");
-        var source=read(input.getString("id"));
-        var path=revisionReviewFile(source.getString("id"));
-        if (!Files.exists(path)) {
+    synchronized JSONObject reviewHumanScaleRevision(JSONObject input, boolean approval) throws Exception {
+        if (approval) SpatialScene.keys(input, "id", "sha256");
+        else SpatialScene.keys(input, "id");
+        var source = read(input.getString("id"));
+        var proposals = doorwayProposals(source);
+        if (proposals.isEmpty()) {
             if (approval) throw new IllegalArgumentException("Import and review a doorway proposal first.");
-            return new JSONObject().put("status","empty");
+            return new JSONObject().put("status", "empty").put("proposals", new JSONArray());
         }
-        var proposal=AgentFiles042.loadChecked(path);
-        HumanScaleRevision.check(proposal);
-        if (approval && !proposal.getString("sha256").equals(input.getString("sha256")))
-            throw new IllegalArgumentException("Approve the exact current doorway proposal.");
-        var review=replayHumanScaleRevision(source,proposal);
-        String candidateId=review.candidate().getString("id");
-        if (approval && !scenes.containsKey(candidateId)) {
+        String selected = approval ? input.getString("sha256") : null;
+        if (approval && !proposals.containsKey(selected))
+            throw new IllegalArgumentException("Approve an exact retained doorway proposal.");
+        return replayDoorwayProposals(source, senderHandoff(source), proposals.values(), selected);
+    }
+
+    private Map<String, JSONObject> doorwayProposals(JSONObject source) throws Exception {
+        String sourceId = source.getString("id");
+        var proposals = HumanScaleRevisionLedger.load(revisionReviewFile(sourceId));
+        // A committed scene is the durable approval. Include older approvals even if a
+        // single-proposal checkpoint written by Edition 290 was later replaced.
+        for (var scene : scenes.values()) {
+            var approved = scene.optJSONObject("humanScaleRevision");
+            if (approved == null || !sourceId.equals(approved.optString("sourceSceneId"))) continue;
+            validate(scene);
+            proposals.putIfAbsent(approved.getString("sha256"), approved);
+        }
+        return proposals;
+    }
+
+    private JSONObject replayDoorwayProposals(JSONObject source, JSONObject handoff, Collection<JSONObject> proposals,
+                                             String selected) throws Exception {
+        var reviews = new ArrayList<HumanScaleRevision.Review>();
+        HumanScaleRevision.Review choice = null;
+        boolean hasApproval = false;
+        for (var proposal : proposals) {
+            HumanScaleRevision.bind(handoff, proposal);
+            var replay = HumanScaleRevision.replay(source, handoff, HumanScaleRevision.width(proposal), nativeDir);
+            HumanScaleRevision.compare(replay, proposal);
+            reviews.add(replay);
+            if (proposal.getString("sha256").equals(selected)) choice = replay;
+            hasApproval |= approvedDoorwayScene(replay) != null;
+        }
+        if (choice != null && approvedDoorwayScene(choice) == null) {
+            if (hasApproval) throw new IllegalStateException("This source already has an approved doorway revision.");
             available();
-            if (scenes.size()>=32) throw new IllegalStateException("Spatial import history limit reached (32)");
-            retainScene(review.candidate().put("humanScaleRevision",proposal).put("importedAt",Instant.now().toString()));
+            if (scenes.size() >= 32) throw new IllegalStateException("Spatial import history limit reached (32)");
+            retainScene(choice.candidate().put("humanScaleRevision", choice.proposal()).put("importedAt", Instant.now().toString()));
+            hasApproval = true;
         }
-        return revisionStatus(review);
+        var rows = new JSONArray();
+        for (var review : reviews) {
+            String sceneId = approvedDoorwayScene(review);
+            var row = new JSONObject().put("proposal", review.proposal()).put("after", review.after())
+                    .put("status", sceneId != null ? "approved" : hasApproval ? "not-chosen" : "pending");
+            if (sceneId != null) row.put("sceneId", sceneId);
+            rows.put(row);
+        }
+        return new JSONObject().put("status", hasApproval ? "approved" : "pending")
+                .put("before", handoff.getJSONObject("expected")).put("proposals", rows);
     }
 
-    private HumanScaleRevision.Review replayHumanScaleRevision(JSONObject source, JSONObject proposal) throws Exception {
-        var bundle=senderHandoff(source);
-        HumanScaleRevision.bind(bundle,proposal);
-        var replay=HumanScaleRevision.replay(source,bundle,HumanScaleRevision.width(proposal),nativeDir);
-        HumanScaleRevision.compare(replay,proposal);
-        return replay;
-    }
-
-    private JSONObject revisionStatus(HumanScaleRevision.Review review) {
-        var id=review.candidate().getString("id");
-        var existing=scenes.get(id);
-        if (existing==null) return review.summary().put("status","pending");
-        validate(existing);
-        if (!review.proposal().similar(existing.getJSONObject("humanScaleRevision")))
+    private String approvedDoorwayScene(HumanScaleRevision.Review review) {
+        String id = review.candidate().getString("id");
+        var existing = scenes.get(id);
+        if (existing == null) return null;
+        if (!review.proposal().similar(existing.optJSONObject("humanScaleRevision")))
             throw new IllegalStateException("The existing doorway revision differs from the reviewed proposal.");
-        return review.summary().put("status","approved").put("sceneId",id);
+        return id;
     }
 
     private void validateHumanScaleRevision(JSONObject scene) {
