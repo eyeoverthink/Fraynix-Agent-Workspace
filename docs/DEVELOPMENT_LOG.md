@@ -1,3 +1,7 @@
+## Edition 290 — Review and approve a returned doorway revision
+
+2026-11-29. The recipient now sends one measured width proposal. The sender rebuilds it from the original and approves the exact digest before saving a separate scene. The 0.88 m route was blocked, 1.70 m still blocked, and 2.00 m cleared by 12 cm on each side. Windows verified both offline restarts, ten refusals, repeat approval, the unavailable-viewport path and the existing Blender exchange. See [README-290](../README-290.md) and [the implementation plan](publication290/plan.md).
+
 ## Edition 289 — Verify returned human-scale receipts on the sender
 
 2026-11-29. The sender now imports the recipient’s existing receipt format, reruns the source geometry and native sweep, then saves matching evidence in a separate checked record. Two receipts survived an offline sender restart. Six misbound or altered returns refused, and modified stored measurements refused after rehashing the checkpoint. The Windows fallback and Blender regression passed. See [README-289](../README-289.md) and [the implementation plan](publication289/plan.md).

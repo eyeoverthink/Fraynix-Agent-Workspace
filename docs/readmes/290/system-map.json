@@ -1,0 +1,74 @@
+{
+  "summary": "Review a measured doorway edit, approve the exact proposal and save a separate scene.",
+  "modules": [
+    {
+      "title": "Doorway revision and measurement replay",
+      "source": "workspace-engine/src/main/java/fraymus/workspace/HumanScaleRevision.java",
+      "note": "docs/obsidian/298-doorway-revision.md"
+    },
+    {
+      "title": "Checked review, approval and saved scenes",
+      "source": "workspace-engine/src/main/java/fraymus/workspace/SpatialStore.java",
+      "note": "docs/obsidian/298-doorway-revision.md"
+    },
+    {
+      "title": "Native doorway runner",
+      "source": "workspace-engine/src/main/java/fraymus/workspace/SpatialHumanScale.java",
+      "note": "docs/obsidian/298-doorway-revision.md"
+    },
+    {
+      "title": "Recipient and sender review controls",
+      "source": "workspace-desktop/renderer/human-scale-revision.mjs",
+      "note": "docs/obsidian/298-doorway-revision.md"
+    },
+    {
+      "title": "Revision acceptance and restart test",
+      "source": "workspace-desktop/test/human-scale-integration.cjs",
+      "note": "docs/obsidian/298-doorway-revision.md"
+    }
+  ],
+  "screenshots": [
+    {
+      "title": "The sender compares original and proposed clearances before approving",
+      "path": "docs/readmes/290/sender-revision-pending.png"
+    },
+    {
+      "title": "The sender approves the checked proposal and can open the separate scene",
+      "path": "docs/readmes/290/sender-revision-approved.png"
+    },
+    {
+      "title": "The approved two-metre doorway opens and rechecks as clear in Spatial",
+      "path": "docs/readmes/290/sender-revision-scene.png"
+    },
+    {
+      "title": "The pending proposal rechecks with the 3D preview unavailable",
+      "path": "docs/readmes/290/sender-no-preview.png"
+    }
+  ],
+  "evidence": [
+    {
+      "title": "Download the sender handoff",
+      "path": "docs/readmes/290/sender.fraynix-human-scale.json"
+    },
+    {
+      "title": "Download the recipient doorway proposal",
+      "path": "docs/readmes/290/recipient-doorway-proposal.json"
+    },
+    {
+      "title": "Download the approved sender review",
+      "path": "docs/readmes/290/approved-doorway-review.json"
+    },
+    {
+      "title": "Download the local acceptance result",
+      "path": "docs/readmes/290/result.json"
+    },
+    {
+      "title": "Download the test without a 3D preview",
+      "path": "docs/readmes/290/no-preview-result.json"
+    },
+    {
+      "title": "Design and reproduction",
+      "path": "docs/publication290/plan.md"
+    }
+  ]
+}

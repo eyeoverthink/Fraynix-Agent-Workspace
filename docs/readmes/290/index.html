@@ -1,0 +1,188 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Fraynix 290 · Review and approve a returned doorway revision</title>
+<style>
+body {background:#101923;color:#e7f0f5;font:16px/1.55 system-ui;margin:0}
+main {max-width:68rem;margin:auto;padding:clamp(16px,5vw,45px)}
+a {color:#9be4d3} h1 {line-height:1.12;font-size:clamp(2rem,5vw,3rem)}
+nav {display:flex;gap:1rem;flex-wrap:wrap} figure {margin:1.35rem 0}
+img {max-width:100%;height:auto;border:1px solid #3b5064;border-radius:8px}
+input,select {font:inherit;max-width:100%;margin:0.3rem 0;padding:0.4rem}
+li {overflow-wrap:anywhere}
+.oracle {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,15rem),1fr));gap:.8rem}
+figure img {display:block}
+.gallery {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,24rem),1fr));gap:1.25rem}
+.gallery figure {margin:0;min-width:0}
+fieldset {border:1px solid #3b5064;border-radius:8px}
+#tool-list {max-height:22rem;overflow:auto}
+#tool-list strong {display:block;color:#9be4d3}
+</style>
+<main><h1>Review and approve a returned doorway revision</h1>
+<p>Rebuild a collaborator’s proposed doorway on the sender and reopen a separate approved scene offline.</p>
+<nav><a href="../../../README-290.md">App guide</a><a href="../289/index.html">Edition 289</a>
+<a href="../../publication290/plan.md">Reproduction</a>
+<a href="sender.fraynix-human-scale.json" download>Download the sender handoff</a>
+<a href="recipient-doorway-proposal.json" download>Download the recipient doorway proposal</a>
+<a href="approved-doorway-review.json" download>Download the approved sender review</a>
+<a href="result.json" download>Download the local acceptance result</a>
+<a href="no-preview-result.json" download>Download the test without a 3D preview</a><a href="#system">System files</a></nav>
+<figure><img src="sender-revision-pending.png" alt="The sender compares original and proposed clearances before approving"><figcaption>The sender compares original and proposed clearances before approving</figcaption></figure>
+<figure><img src="sender-revision-approved.png" alt="The sender approves the checked proposal and can open the separate scene"><figcaption>The sender approves the checked proposal and can open the separate scene</figcaption></figure>
+<figure><img src="sender-revision-scene.png" alt="The approved two-metre doorway opens and rechecks as clear in Spatial"><figcaption>The approved two-metre doorway opens and rechecks as clear in Spatial</figcaption></figure>
+<figure><img src="sender-no-preview.png" alt="The pending proposal rechecks with the 3D preview unavailable"><figcaption>The pending proposal rechecks with the 3D preview unavailable</figcaption></figure>
+<h2 id="system">System files</h2>
+<label>Module <select id="modules"><option value="">Choose a module</option></select></label>
+<p><a id="module-link" hidden>Open source</a></p>
+<label>Filter file inventory <input id="filter" type="search"></label><ul id="files"></ul>
+</main>
+<script id="system-data" type="application/json">{
+  "summary": "Review a measured doorway edit, approve the exact proposal and save a separate scene.",
+  "modules": [
+    {
+      "title": "Doorway revision and measurement replay",
+      "source": "workspace-engine/src/main/java/fraymus/workspace/HumanScaleRevision.java",
+      "note": "docs/obsidian/298-doorway-revision.md"
+    },
+    {
+      "title": "Checked review, approval and saved scenes",
+      "source": "workspace-engine/src/main/java/fraymus/workspace/SpatialStore.java",
+      "note": "docs/obsidian/298-doorway-revision.md"
+    },
+    {
+      "title": "Native doorway runner",
+      "source": "workspace-engine/src/main/java/fraymus/workspace/SpatialHumanScale.java",
+      "note": "docs/obsidian/298-doorway-revision.md"
+    },
+    {
+      "title": "Recipient and sender review controls",
+      "source": "workspace-desktop/renderer/human-scale-revision.mjs",
+      "note": "docs/obsidian/298-doorway-revision.md"
+    },
+    {
+      "title": "Revision acceptance and restart test",
+      "source": "workspace-desktop/test/human-scale-integration.cjs",
+      "note": "docs/obsidian/298-doorway-revision.md"
+    }
+  ],
+  "screenshots": [
+    {
+      "title": "The sender compares original and proposed clearances before approving",
+      "path": "docs/readmes/290/sender-revision-pending.png"
+    },
+    {
+      "title": "The sender approves the checked proposal and can open the separate scene",
+      "path": "docs/readmes/290/sender-revision-approved.png"
+    },
+    {
+      "title": "The approved two-metre doorway opens and rechecks as clear in Spatial",
+      "path": "docs/readmes/290/sender-revision-scene.png"
+    },
+    {
+      "title": "The pending proposal rechecks with the 3D preview unavailable",
+      "path": "docs/readmes/290/sender-no-preview.png"
+    }
+  ],
+  "evidence": [
+    {
+      "title": "Download the sender handoff",
+      "path": "docs/readmes/290/sender.fraynix-human-scale.json"
+    },
+    {
+      "title": "Download the recipient doorway proposal",
+      "path": "docs/readmes/290/recipient-doorway-proposal.json"
+    },
+    {
+      "title": "Download the approved sender review",
+      "path": "docs/readmes/290/approved-doorway-review.json"
+    },
+    {
+      "title": "Download the local acceptance result",
+      "path": "docs/readmes/290/result.json"
+    },
+    {
+      "title": "Download the test without a 3D preview",
+      "path": "docs/readmes/290/no-preview-result.json"
+    },
+    {
+      "title": "Design and reproduction",
+      "path": "docs/publication290/plan.md"
+    }
+  ]
+}</script>
+<script id="inventory-data" type="application/json">[
+  {
+    "path": "docs/obsidian/298-doorway-revision.canvas",
+    "bytes": 837,
+    "sha256": "137f0b8601a367e6092a78f0d33674b1ed01315fb5d1375e49443205781844e8",
+    "hashKind": "utf8-lf"
+  },
+  {
+    "path": "docs/obsidian/298-doorway-revision.md",
+    "bytes": 381,
+    "sha256": "6f010cc6cf1c0d4040a85e00dbc86953de4f634641882dcd20b0cbd55cc8cd08",
+    "hashKind": "utf8-lf"
+  },
+  {
+    "path": "docs/publication290/plan.md",
+    "bytes": 2655,
+    "sha256": "1569512107f2dee3c752dfaefd1cbe574baa7043ad0b0e269555577c270e673c",
+    "hashKind": "utf8-lf"
+  },
+  {
+    "path": "workspace-desktop/renderer/human-scale-revision.mjs",
+    "bytes": 5128,
+    "sha256": "ddd5ddd9f453159d9fd8afdddae5ff5cae59de88646762c9504c367e89f615df",
+    "hashKind": "utf8-lf"
+  },
+  {
+    "path": "workspace-desktop/test/human-scale-integration.cjs",
+    "bytes": 33960,
+    "sha256": "fd7c9423a4a4e64eba9690cfc69a76ef4ffeec24817416f7fdfa46c49d4a2e09",
+    "hashKind": "utf8-lf"
+  },
+  {
+    "path": "workspace-engine/src/main/java/fraymus/workspace/HumanScaleRevision.java",
+    "bytes": 6346,
+    "sha256": "458112b340bfdb40e31d263a2d0fe8cf2ebe796ce6553c8be7450889c75a308e",
+    "hashKind": "utf8-lf"
+  },
+  {
+    "path": "workspace-engine/src/main/java/fraymus/workspace/SpatialHumanScale.java",
+    "bytes": 14765,
+    "sha256": "b719956cded43cb08f2f48922d5a28933d1a8cf711ecc60d35b53212e4f1d005",
+    "hashKind": "utf8-lf"
+  },
+  {
+    "path": "workspace-engine/src/main/java/fraymus/workspace/SpatialStore.java",
+    "bytes": 91178,
+    "sha256": "c9d8d9f86bfd319ea1c6245ca75ff51c724eb5e7c16f89a192254dbddba0b7c0",
+    "hashKind": "utf8-lf"
+  }
+]</script>
+<script>
+const system = JSON.parse(document.querySelector('#system-data').textContent);
+const inventory = JSON.parse(document.querySelector('#inventory-data').textContent);
+const select = document.querySelector('#modules');
+const link = document.querySelector('#module-link');
+const filter = document.querySelector('#filter');
+for (const item of system.modules) select.add(new Option(item.title,item.source));
+select.addEventListener('change',() => {
+  link.hidden=!select.value;
+  if(select.value) link.href='../../../'+select.value;
+});
+function render() {
+  const match=filter.value.toLowerCase();
+  const rows=inventory.filter(row=>row.path.toLowerCase().includes(match)).map(row=>{
+    const item=document.createElement('li');
+    const file=document.createElement('a');
+    file.href='../../../'+row.path;
+    file.textContent=row.path;
+    item.append(file);
+    return item;
+  });
+  document.querySelector('#files').replaceChildren(...rows);
+}
+filter.addEventListener('input',render);
+render();
+</script></html>

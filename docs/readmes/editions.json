@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "latest": 289,
+  "latest": 290,
   "canonicalization": "UTF-8 without BOM; CRLF normalized to LF for text",
   "editions": [
     {
@@ -272402,6 +272402,85 @@
         {
           "path": "docs/readmes/289/system-map.json",
           "sha256": "7ef6b1ebb19da2bb8fa1c86aed90cfb34405c1054ba9f6dc289880943a39abd4",
+          "kind": "text"
+        }
+      ]
+    },
+    {
+      "number": 290,
+      "date": "2026-11-29",
+      "title": "Review and approve a returned doorway revision",
+      "status": "published",
+      "markdown": "README-290.md",
+      "markdownSha256": "386c62c6962a7e9541ca0a6c377b813ac4bd4a5a45b7e68d3183f789459d3783",
+      "snapshotDirectory": "docs/readmes/290",
+      "companion": "docs/readmes/290/index.html",
+      "tag": "readme-290",
+      "sourceBaseline": "20c05ec062acc8987f35378b6159591019b80f82",
+      "snapshotFiles": [
+        {
+          "path": "docs/readmes/290/approved-doorway-review.json",
+          "sha256": "c6ebe5374e4af29eeb8f7ae8f1b82badf65a5be6b1eec703e5964137c219e153",
+          "kind": "text"
+        },
+        {
+          "path": "docs/readmes/290/file-inventory.json",
+          "sha256": "aebef9996fce68a5e51de41cd77687c229558a1f47c87318ef2088eca60b9d39",
+          "kind": "text"
+        },
+        {
+          "path": "docs/readmes/290/FILE_TREE.md",
+          "sha256": "cb0e0ed619deed0d4d9a8468b6e79e0c797d3fb889be90b473eb7c783ab39d74",
+          "kind": "text"
+        },
+        {
+          "path": "docs/readmes/290/index.html",
+          "sha256": "ac3c3bd7161d6b97f31c8b444f27e05cc850132b967ecfe6b3d4df7fe6576eca",
+          "kind": "text"
+        },
+        {
+          "path": "docs/readmes/290/no-preview-result.json",
+          "sha256": "4951da63c4e4b7c238673e8b450c0637344c7e331035cb854bd3b5805373de76",
+          "kind": "text"
+        },
+        {
+          "path": "docs/readmes/290/recipient-doorway-proposal.json",
+          "sha256": "e0dd9e1c57f8e4e74915f6b8e33b16bed9e97f397027f190cf58d9e0b1e2d393",
+          "kind": "text"
+        },
+        {
+          "path": "docs/readmes/290/result.json",
+          "sha256": "38fc36949d98d27bd79a7e4cdafa5029105401ddec52ee6e37bbda11e5b6416a",
+          "kind": "text"
+        },
+        {
+          "path": "docs/readmes/290/sender-no-preview.png",
+          "sha256": "1e62e87f942dea0725a092af4c0dd0054b20959e2b81e1ae678bf7b2802a8d34",
+          "kind": "binary"
+        },
+        {
+          "path": "docs/readmes/290/sender-revision-approved.png",
+          "sha256": "8cb59abf1a72e37c8f12f732a52bf61f40470e61e98aefccd85e576e7480889b",
+          "kind": "binary"
+        },
+        {
+          "path": "docs/readmes/290/sender-revision-pending.png",
+          "sha256": "b4785e1062c720429195321a47a7de843a9ec2f8aad0ac0de4c3adaa6181b06c",
+          "kind": "binary"
+        },
+        {
+          "path": "docs/readmes/290/sender-revision-scene.png",
+          "sha256": "f7a4c3662c3f243b88c5c50d6417d5cdb0999be55d217000e5b111ad65238dbb",
+          "kind": "binary"
+        },
+        {
+          "path": "docs/readmes/290/sender.fraynix-human-scale.json",
+          "sha256": "922b67943f8f9e14cc48d503b9d2edffb6403428122ecf059cc0ebecd02cd833",
+          "kind": "text"
+        },
+        {
+          "path": "docs/readmes/290/system-map.json",
+          "sha256": "46ec4a670d71d2e1c02633b3a8994dc497120598f665d82af9e2654d9c80707e",
           "kind": "text"
         }
       ]
