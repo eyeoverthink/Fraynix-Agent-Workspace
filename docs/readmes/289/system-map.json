@@ -1,0 +1,74 @@
+{
+  "summary": "Verify returned human-scale receipts against a fresh sender replay and keep the result with the project.",
+  "modules": [
+    {
+      "title": "Sender return history and storage",
+      "source": "workspace-engine/src/main/java/fraymus/workspace/HumanScaleReturns.java",
+      "note": "docs/obsidian/297-human-scale-returns.md"
+    },
+    {
+      "title": "Portable receipt validation",
+      "source": "workspace-engine/src/main/java/fraymus/workspace/HumanScaleHandoff.java",
+      "note": "docs/obsidian/297-human-scale-returns.md"
+    },
+    {
+      "title": "Native doorway runner",
+      "source": "workspace-engine/src/main/java/fraymus/workspace/SpatialHumanScale.java",
+      "note": "docs/obsidian/297-human-scale-returns.md"
+    },
+    {
+      "title": "Sender panels and controls",
+      "source": "workspace-desktop/renderer/human-scale.mjs",
+      "note": "docs/obsidian/297-human-scale-returns.md"
+    },
+    {
+      "title": "Return acceptance and restart test",
+      "source": "workspace-desktop/test/human-scale-integration.cjs",
+      "note": "docs/obsidian/297-human-scale-returns.md"
+    }
+  ],
+  "screenshots": [
+    {
+      "title": "The receiving project runs the route and matches the original handoff",
+      "path": "docs/readmes/289/recipient-replay.png"
+    },
+    {
+      "title": "The original sender scene verifies and saves the returned receipt",
+      "path": "docs/readmes/289/sender-first-return.png"
+    },
+    {
+      "title": "Two retained receipts recheck on the sender after an offline restart",
+      "path": "docs/readmes/289/sender-returns-restart.png"
+    },
+    {
+      "title": "The return history rechecks with the 3D preview unavailable",
+      "path": "docs/readmes/289/sender-no-preview.png"
+    }
+  ],
+  "evidence": [
+    {
+      "title": "Download the sender handoff",
+      "path": "docs/readmes/289/sender.fraynix-human-scale.json"
+    },
+    {
+      "title": "Download the recipient replay receipt",
+      "path": "docs/readmes/289/recipient.fraynix-human-replay.json"
+    },
+    {
+      "title": "Download the sender return history",
+      "path": "docs/readmes/289/sender-return-history.json"
+    },
+    {
+      "title": "Download the local acceptance result",
+      "path": "docs/readmes/289/result.json"
+    },
+    {
+      "title": "Download the test without a 3D preview",
+      "path": "docs/readmes/289/no-preview-result.json"
+    },
+    {
+      "title": "Design and reproduction",
+      "path": "docs/publication289/plan.md"
+    }
+  ]
+}

@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "latest": 288,
+  "latest": 289,
   "canonicalization": "UTF-8 without BOM; CRLF normalized to LF for text",
   "editions": [
     {
@@ -272323,6 +272323,85 @@
         {
           "path": "docs/readmes/288/system-map.json",
           "sha256": "f670fe8483d29a3e45c3a1ba56bf395f85ce3d91f289cb0ff9fc2e3b8ae6dcac",
+          "kind": "text"
+        }
+      ]
+    },
+    {
+      "number": 289,
+      "date": "2026-11-29",
+      "title": "Verify returned human-scale receipts on the sender",
+      "status": "published",
+      "markdown": "README-289.md",
+      "markdownSha256": "e045a1d218e66e5af1b08acf9fb247f1bf2571ff7a810dbfe5f2765942efc594",
+      "snapshotDirectory": "docs/readmes/289",
+      "companion": "docs/readmes/289/index.html",
+      "tag": "readme-289",
+      "sourceBaseline": "5d27e92e0a0f256e9f9ac389dad963bdfc52b903",
+      "snapshotFiles": [
+        {
+          "path": "docs/readmes/289/file-inventory.json",
+          "sha256": "b417e1779bdaf050b90fea1d35f98ceee2763394775030700acf111fd99879b8",
+          "kind": "text"
+        },
+        {
+          "path": "docs/readmes/289/FILE_TREE.md",
+          "sha256": "cfdfc7dd728bae090076f50e69896fd1b17efcce79d38319c17723120d9de788",
+          "kind": "text"
+        },
+        {
+          "path": "docs/readmes/289/index.html",
+          "sha256": "08a55a13061b7e18c7cbff2b59467630c19dee3436a0e47bafd9f4014a89df10",
+          "kind": "text"
+        },
+        {
+          "path": "docs/readmes/289/no-preview-result.json",
+          "sha256": "939561d76a420dafd94b676dcf422e1c657c9bac46416b24865dbeaf5afa996a",
+          "kind": "text"
+        },
+        {
+          "path": "docs/readmes/289/recipient-replay.png",
+          "sha256": "f290dbdf173571b37d3a515e1201b671ebc5ed65267b05464a2094144d0612eb",
+          "kind": "binary"
+        },
+        {
+          "path": "docs/readmes/289/recipient.fraynix-human-replay.json",
+          "sha256": "bfad8a7be4d086f2c10c08e4b279faa11788cab43a726b27a473e97fa95ac924",
+          "kind": "text"
+        },
+        {
+          "path": "docs/readmes/289/result.json",
+          "sha256": "aa1b1c8eb01bbd176b01d129716d077c719294ce7edce9d6969fcb9242c40a83",
+          "kind": "text"
+        },
+        {
+          "path": "docs/readmes/289/sender-first-return.png",
+          "sha256": "ae55cd363eff93899adaef102d081be152a16d2e563ad41ae5dd8fe4f268532d",
+          "kind": "binary"
+        },
+        {
+          "path": "docs/readmes/289/sender-no-preview.png",
+          "sha256": "e898ef12c9885abb125d7dbdc0f06fe24b4d5b54b4d689efbb96be3aa88d7387",
+          "kind": "binary"
+        },
+        {
+          "path": "docs/readmes/289/sender-return-history.json",
+          "sha256": "c1f608e06afeca9f203ee5d03b4666c44791c16efd94695fdf36174b96c0e0a7",
+          "kind": "text"
+        },
+        {
+          "path": "docs/readmes/289/sender-returns-restart.png",
+          "sha256": "80bc51844d5cc87766c31487ff2fccd1afda9f638d4d50529f77b4fdc20a259d",
+          "kind": "binary"
+        },
+        {
+          "path": "docs/readmes/289/sender.fraynix-human-scale.json",
+          "sha256": "4155d66d87ff66c9e579fd15e2cd1d9056069fc417dacc419d00b7e36573c4d8",
+          "kind": "text"
+        },
+        {
+          "path": "docs/readmes/289/system-map.json",
+          "sha256": "7ef6b1ebb19da2bb8fa1c86aed90cfb34405c1054ba9f6dc289880943a39abd4",
           "kind": "text"
         }
       ]

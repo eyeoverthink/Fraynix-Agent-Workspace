@@ -1,3 +1,7 @@
+## Edition 289 — Verify returned human-scale receipts on the sender
+
+2026-11-29. The sender now imports the recipient’s existing receipt format, reruns the source geometry and native sweep, then saves matching evidence in a separate checked record. Two receipts survived an offline sender restart. Six misbound or altered returns refused, and modified stored measurements refused after rehashing the checkpoint. The Windows fallback and Blender regression passed. See [README-289](../README-289.md) and [the implementation plan](publication289/plan.md).
+
 ## Edition 288 — Send a human-scale scene and replay its evidence
 
 2026-11-29. A portable human-scale scene and exact clearances replayed in a clean Windows recipient project and reopened offline. Repeat import reused the scene. Six altered packages refused. A test with WebGL unavailable still completed native checks and receipt export. Hosted runners use one fixed Windows sender fixture. See [README-288](../README-288.md) and [the implementation plan](publication288/plan.md).

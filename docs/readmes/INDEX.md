@@ -1,5 +1,7 @@
 [Edition166 — guarded domain and archive rehearsal](../../README-166.md) | [Offline guide](166/index.html)
 
+[Edition 289 — Verify returned human-scale receipts on the sender](../../README-289.md) · [Walkthrough](289/index.html)
+
 [Edition 288 — Send a human-scale scene and replay its evidence](../../README-288.md) · [Walkthrough](288/index.html)
 
 [Edition 287 — Fraynix capabilities and fresh-computer review](../../README-287.md) · [Walkthrough](287/index.html)
