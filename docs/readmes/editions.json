@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "latest": 291,
+  "latest": 292,
   "canonicalization": "UTF-8 without BOM; CRLF normalized to LF for text",
   "editions": [
     {
@@ -272576,6 +272576,100 @@
           "path": "docs/readmes/291/system-map.json",
           "sha256": "2bb1c3653a91009e6605cfb366aad5ac20e62f2f0f4990901f6e50d35193c0a9",
           "kind": "text"
+        }
+      ]
+    },
+    {
+      "number": 292,
+      "date": "2026-11-29",
+      "title": "Test doorway proposals against a worktop",
+      "status": "published",
+      "markdown": "README-292.md",
+      "markdownSha256": "9168586b91610ef37098ceb9738a955f930870e040871a98b1ea9df13eac45bc",
+      "snapshotDirectory": "docs/readmes/292",
+      "companion": "docs/readmes/292/index.html",
+      "tag": "readme-292",
+      "sourceBaseline": "b164d2f5cd6d4fec39a42be82f0c8c6ed5aaa9c6",
+      "snapshotFiles": [
+        {
+          "path": "docs/readmes/292/blocked-2.00m-proposal.json",
+          "sha256": "4f889f935694d49213647a6255a3d4884effd449867a2a7a3ce73023ec59af02",
+          "kind": "text"
+        },
+        {
+          "path": "docs/readmes/292/blocked-2.35m-proposal.json",
+          "sha256": "a15814b9d34017d3028ee40746142b9ceb96362f8f0f7f6defc5c5fdf90d3419",
+          "kind": "text"
+        },
+        {
+          "path": "docs/readmes/292/clear-2.00m-proposal.json",
+          "sha256": "16ac9bb4589b1bd1a1f2b2812776ae51f39e6073762c1679502d97e46f5721df",
+          "kind": "text"
+        },
+        {
+          "path": "docs/readmes/292/clear-approval.png",
+          "sha256": "0bb75e025c99f51b3e5097c52e6c3687b09e6653d62705ae9041b0af7e043aeb",
+          "kind": "binary"
+        },
+        {
+          "path": "docs/readmes/292/clear-approved-review.json",
+          "sha256": "28617d1ddb659faa7f6420c60982bb623965275356843cad325b50c58c4273d1",
+          "kind": "text"
+        },
+        {
+          "path": "docs/readmes/292/file-inventory.json",
+          "sha256": "3beecea862f23cdda0a112226fd2b4205e4331bd02920e9cbfbdc3000b2798b4",
+          "kind": "text"
+        },
+        {
+          "path": "docs/readmes/292/FILE_TREE.md",
+          "sha256": "129e7507c8e3f62d93176fd86a7a0cc2eac740685839db4450d0c88d2e0dad7d",
+          "kind": "text"
+        },
+        {
+          "path": "docs/readmes/292/index.html",
+          "sha256": "d2eaf0710fadc0a52e7dba8e84fb833b5b13b76db74aa1d4cdafc55ff0bf5fc9",
+          "kind": "text"
+        },
+        {
+          "path": "docs/readmes/292/no-preview-result.json",
+          "sha256": "7030aa25dd0c5911eb1933fac1405c90dcad066a9c34ff2909b4f368df057b17",
+          "kind": "text"
+        },
+        {
+          "path": "docs/readmes/292/system-map.json",
+          "sha256": "7f1701f3774dd6d9b7c5bd5ab1d0a6595b44540af75b65e763f6823b7ca18d28",
+          "kind": "text"
+        },
+        {
+          "path": "docs/readmes/292/worktop-after-restart.png",
+          "sha256": "01a7ea6d7458d1672f1a09ee4b7d8b389e08454f9acaa3f9c1c0d299eb3f493a",
+          "kind": "binary"
+        },
+        {
+          "path": "docs/readmes/292/worktop-handoff.json",
+          "sha256": "a79274cf3bf1660587e9f6b94f878d225c1ed2331c4e79f64606bc239d598c77",
+          "kind": "text"
+        },
+        {
+          "path": "docs/readmes/292/worktop-no-preview.png",
+          "sha256": "ad9fc56ba6e243924c4354e4a38913d617d2189f321e89c79acb84c8142ee9ac",
+          "kind": "binary"
+        },
+        {
+          "path": "docs/readmes/292/worktop-result.json",
+          "sha256": "ce360a90cf1e4f5eb196a3718c3dae4d6ec50c234e101dfa0c49ca8e11924a5c",
+          "kind": "text"
+        },
+        {
+          "path": "docs/readmes/292/worktop-review.json",
+          "sha256": "eeb8403d93ed2b2000fbba32252b6e2ab4c45a86619f397e4f1a8f063057e8a4",
+          "kind": "text"
+        },
+        {
+          "path": "docs/readmes/292/worktop-scene.png",
+          "sha256": "d983ba5fe81b40be459549b4a939e00b1f6fdc4457c8f115ea63796e165ddeab",
+          "kind": "binary"
         }
       ]
     }

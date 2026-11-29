@@ -2,6 +2,6 @@
 
 [Download and run on Mac, Linux or Windows](docs/INSTALL.md) · [Capability guide](README-287.md)
 
-[Edition 291 — Compare and approve competing doorway proposals](README-291.md) · [Previous edition](README-290.md) · [Offline guide](docs/readmes/291/index.html) · [Full history](docs/readmes/INDEX.md)
+[Edition 292 — Test doorway proposals against a worktop](README-292.md) · [Previous edition](README-291.md) · [Offline guide](docs/readmes/292/index.html) · [Full history](docs/readmes/INDEX.md)
 
-Compare several verified doorway edits against one original. Approve an exact proposal and reopen the chosen revision offline.
+Replay wider doorway proposals against the full path. Compare a retained worktop obstruction with a clear control and keep the exact approval offline.

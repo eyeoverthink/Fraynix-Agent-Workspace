@@ -1,3 +1,7 @@
+## Edition 292 — Test doorway proposals against a worktop
+
+2026-11-29. The native sweep kept both 2.00 and 2.35 m widths blocked by the worktop despite positive side and head clearance. The matched 2.00 m clear-path control was the only approved scene. Two offline restarts, a rehashed false clearance, the unavailable-preview path and the preceding proposal and Blender regression passed locally. The CI repair also checks compact floor plans and sprite captures and runs the same portable tests in two groups per platform. See [README-292](../README-292.md) and [the implementation plan](publication292/plan.md).
+
 ## Edition 291 — Compare and approve competing doorway proposals
 
 2026-11-29. Three checked doorway proposals now reopen together. The 1.70 m width remained blocked, 1.90 m cleared by 7 cm per side, and the approved 2.00 m width cleared by 12 cm per side. A prior single-proposal checkpoint migrated, repeat imports deduplicated, fourteen refusal controls passed, and restart recovered one exact approval. The viewport-disabled case and existing Blender exchange passed. CI maintenance also exercises the current Send button for collider approval after the earlier Linux selector failure. See [README-291](../README-291.md) and [the implementation plan](publication291/plan.md).

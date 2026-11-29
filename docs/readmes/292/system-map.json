@@ -1,0 +1,86 @@
+{
+  "summary": "Test doorway width and actual passage with a worktop in the path.",
+  "modules": [
+    {
+      "title": "Human scale scene and native worktop sweep",
+      "source": "workspace-engine/src/main/java/fraymus/workspace/SpatialHumanScale.java",
+      "note": "docs/obsidian/300-doorway-worktop.md"
+    },
+    {
+      "title": "Checked review, approval and saved scenes",
+      "source": "workspace-engine/src/main/java/fraymus/workspace/SpatialStore.java",
+      "note": "docs/obsidian/300-doorway-worktop.md"
+    },
+    {
+      "title": "Native doorway runner",
+      "source": "workspace-engine/src/main/java/fraymus/workspace/SpatialHumanScale.java",
+      "note": "docs/obsidian/300-doorway-worktop.md"
+    },
+    {
+      "title": "Recipient and sender review controls",
+      "source": "workspace-desktop/renderer/human-scale-revision.mjs",
+      "note": "docs/obsidian/300-doorway-worktop.md"
+    },
+    {
+      "title": "Worktop obstruction and offline restart test",
+      "source": "workspace-desktop/test/human-scale-worktop-integration.cjs",
+      "note": "docs/obsidian/300-doorway-worktop.md"
+    }
+  ],
+  "screenshots": [
+    {
+      "title": "The original authored scene places the worktop in the tested path",
+      "path": "docs/readmes/292/worktop-scene.png"
+    },
+    {
+      "title": "Both wider proposals still show the worktop as the only blocker after offline restart",
+      "path": "docs/readmes/292/worktop-after-restart.png"
+    },
+    {
+      "title": "The matched 2.00 m clear-path proposal receives exact approval and can open as a separate scene",
+      "path": "docs/readmes/292/clear-approval.png"
+    },
+    {
+      "title": "The native obstruction comparison works with the 3D preview disabled",
+      "path": "docs/readmes/292/worktop-no-preview.png"
+    }
+  ],
+  "evidence": [
+    {
+      "title": "Download the obstructed handoff",
+      "path": "docs/readmes/292/worktop-handoff.json"
+    },
+    {
+      "title": "Download the worktop comparison",
+      "path": "docs/readmes/292/worktop-review.json"
+    },
+    {
+      "title": "Download the clear-path approval",
+      "path": "docs/readmes/292/clear-approved-review.json"
+    },
+    {
+      "title": "Download the local acceptance result",
+      "path": "docs/readmes/292/worktop-result.json"
+    },
+    {
+      "title": "Download the test without a 3D preview",
+      "path": "docs/readmes/292/no-preview-result.json"
+    },
+    {
+      "title": "Download the 2.00 m blocked proposal",
+      "path": "docs/readmes/292/blocked-2.00m-proposal.json"
+    },
+    {
+      "title": "Download the 2.35 m blocked proposal",
+      "path": "docs/readmes/292/blocked-2.35m-proposal.json"
+    },
+    {
+      "title": "Download the 2.00 m clear proposal",
+      "path": "docs/readmes/292/clear-2.00m-proposal.json"
+    },
+    {
+      "title": "Design and reproduction",
+      "path": "docs/publication292/plan.md"
+    }
+  ]
+}
