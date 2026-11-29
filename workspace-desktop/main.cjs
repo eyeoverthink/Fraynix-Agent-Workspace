@@ -1382,9 +1382,15 @@ ipcMain.handle('workspace:request',async(event,input)=>{
       if(input.command==='start')return goalBridge.execute('spatial.start',input.args||{});
       if(input.command==='select'){const s=await api('/api/spatial/read',{id:input.args.sceneId});const o=s.objects.find(o=>o.id===input.args.objectId);if(!o)throw Error('Select an actual spatial object');currentSpatial=o.massKg>0?{sceneId:s.id,objectId:o.id}:null;currentPushPusher=currentSpatial?s.objects.find(b=>b.massKg>0&&b.id!==o.id)?.id||null:null;return currentSpatial;}
       if(input.command==='export'){const kind=input.args.kind;let bytes;if(kind==='scene'){const s=await api('/api/spatial/read',{id:input.args.id});bytes=s.sourceText;}else if(kind==='run')bytes=JSON.stringify(await api('/api/spatial/run',{id:input.args.id}),null,2)+'\n';else throw Error('Choose scene or run export');return nativeExports.save('spatial-'+kind,'json',bytes,{id:input.args.id,kind});}
-      if(input.command==='human-scale'||input.command==='human-scale-recheck'){
+      if(input.command==='human-scale-export'||input.command==='human-scale-receipt'){
+        const data=await api('/api/spatial/'+input.command,input.args);
+        const extension=input.command==='human-scale-export'?'fraynix-human-scale.json':'fraynix-human-replay.json';
+        return nativeExports.save(input.command,extension,data.text,
+          {sceneId:input.args.id,recordSha256:data.recordSha256},data.fileSha256);
+      }
+      if(['human-scale','human-scale-recheck','human-scale-import'].includes(input.command)){
         const result=await api('/api/spatial/'+input.command,input.args||{});
-        if(input.command==='human-scale'){currentSpatial=null;await refresh();}
+        if(input.command!=='human-scale-recheck'){currentSpatial=null;await refresh();}
         return result;
       }
       if(!['example','import','read','list','snapshot','preview','observe','run','animation-preview','mesh-preview'].includes(input.command))throw Error('Unknown spatial command');const result=await api('/api/spatial/'+input.command,input.args||{});if(input.command==='import'){currentSpatial=null;await refresh();}return result;

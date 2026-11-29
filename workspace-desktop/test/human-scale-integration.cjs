@@ -1,6 +1,7 @@
 'use strict';
 
 const assert=require('node:assert/strict');
+const {createHash}=require('node:crypto');
 const {execFile}=require('node:child_process');
 const fs=require('node:fs/promises');
 const os=require('node:os');
@@ -10,6 +11,12 @@ const {findBlender}=require('../blender-exchange.cjs');
 const {launch}=require('./calibration-integration.cjs');
 
 const execute=promisify(execFile);
+const sha=value=>createHash('sha256').update(value).digest('hex');
+const canonical=value=>Array.isArray(value)?'['+value.map(canonical).join(',')+']':
+    value && typeof value==='object'?'{' + Object.keys(value).sort()
+        .map(key=>JSON.stringify(key)+':'+canonical(value[key])).join(',')+'}':JSON.stringify(value);
+const resave=value=>JSON.stringify({...value,sha256:sha(canonical(
+    Object.fromEntries(Object.entries(value).filter(([key])=>key!=='sha256'))))});
 const design={heightM:1.76,shouldersM:.40,armSpanM:1.76,pose:'standing',
     openingWidthM:.88,openingHeightM:2.05,worktopHeightM:.90};
 const close=(actual,expected,tolerance=.00001)=>{
@@ -24,17 +31,30 @@ async function main() {
     const native=process.env.FRAYNIX_HUMAN_SCALE_BLENDER==='1';
     const output=path.resolve(process.argv[2]||'build/human-scale');
     const project=await fs.mkdtemp(path.join(os.tmpdir(),'Fraynix human scale '));
+    const recipient=await fs.mkdtemp(path.join(os.tmpdir(),'Fraynix handoff recipient '));
     await fs.mkdir(output,{recursive:true});
     const flags=process.platform==='linux'?['--no-sandbox','--disable-dev-shm-usage']:[];
+    const noPreview=process.env.FRAYNIX_HUMAN_SCALE_NO_PREVIEW==='1';
     const errors=[];
     let app,page;
+    let previewAvailable;
     const api=(route,args={})=>app.evaluate((_,value)=>global.workspaceTest.api('/api/spatial/'+value.route,value.args),
         {route,args});
     const report=()=>page.locator('#human-scale-report');
     const check=async text=>report().filter({hasText:text}).waitFor({timeout:20000});
 
-    async function open() {
-        ({app,page}=await launch(project,flags));
+    async function open(directory=project) {
+        ({app,page}=await launch(directory,flags));
+        if (noPreview) {
+            await page.addInitScript(()=>{
+                const getContext=HTMLCanvasElement.prototype.getContext;
+                HTMLCanvasElement.prototype.getContext=function(context,...args) {
+                    if (context==='webgl'||context==='webgl2'||context==='experimental-webgl') return null;
+                    return getContext.call(this,context,...args);
+                };
+            });
+            await page.reload();
+        }
         page.on('pageerror',error=>errors.push(error.message));
         assert.equal((await app.evaluate(()=>global.workspaceTest.network())).enabled,true);
         await page.locator('#goal').fill('Open Spatial.');
@@ -44,7 +64,12 @@ async function main() {
 
     async function capture(name) {
         await page.locator('#human-scale-panel').evaluate(node=>node.scrollIntoView({block:'start'}));
-        await page.locator('#spatial-stage canvas').waitFor();
+        const canvas=page.locator('#spatial-stage canvas');
+        const fallback=page.locator('#spatial-stage').getByText(
+            'The 3D preview is unavailable on this display. Spatial scenes, measurements and exports are available.',
+            {exact:true});
+        await canvas.or(fallback).waitFor();
+        previewAvailable=await canvas.isVisible();
         await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));
         const png=Buffer.from(await app.evaluate(()=>global.workspaceTest.capture()),'base64');
         await fs.writeFile(path.join(output,name+'.png'),png);
@@ -132,6 +157,20 @@ async function main() {
         await select(arms.scene.id);
         await check('Passage blocked');
         assert.deepEqual(await api('human-scale-recheck',{id:arms.scene.id}),arms.proof);
+        const bundleFile=path.join(output,'sender.fraynix-human-scale.json');
+        const sendStatus=page.locator('#human-scale-handoff-status');
+        await capture('sender-handoff');
+        await page.locator('#human-scale-export').click();
+        const savedPrefix='Saved scene and measurements to ';
+        await sendStatus.filter({hasText:savedPrefix}).waitFor();
+        const exportedBytes=await fs.readFile((await sendStatus.textContent()).slice(savedPrefix.length));
+        const bundle=JSON.parse(exportedBytes);
+        assert.equal(bundle.sourceSceneId,arms.scene.id);
+        assert.equal(bundle.sourceSha256,sha(bundle.sceneText));
+        assert.equal(bundle.sceneText,arms.scene.sourceText);
+        assert.equal(bundle.expected.status,'blocked');
+        assert.equal(sha(canonical(Object.fromEntries(Object.entries(bundle).filter(([key])=>key!=='sha256')))),bundle.sha256);
+        await fs.writeFile(bundleFile,exportedBytes);
 
         let roundtrip=null, blenderProof=null;
         if (native) {
@@ -170,8 +209,83 @@ async function main() {
             await capture('blender-widened');
         }
 
+        await app.close();
+        app=null;
+        await open(recipient);
+        assert.deepEqual((await api('list')).scenes,[]);
+        const fileInput=page.locator('#human-scale-import');
+        const status=page.locator('#human-scale-handoff-status');
+        const attempt=text=>api('human-scale-import',{text});
+        await assert.rejects(attempt(JSON.stringify({...bundle,sceneText:bundle.sceneText+' '})),/checksum differs/);
+        await assert.rejects(attempt(JSON.stringify({...bundle,expected:{...bundle.expected,status:'clear'}})),/checksum differs/);
+        await assert.rejects(attempt(resave({...bundle,expected:{...bundle.expected,nativeBlockers:[]}})),/native replay differs/i);
+        await assert.rejects(attempt(resave({...bundle,expected:{...bundle.expected,headClearanceM:.09}})),/native replay differs/i);
+        const widenedSource=JSON.parse(bundle.sceneText);
+        object(widenedSource,'human-study-left').position[0]=-1.2;
+        object(widenedSource,'human-study-right').position[0]=1.2;
+        object(widenedSource,'human-study-header').size[0]=2.8;
+        const widenedText=JSON.stringify(widenedSource);
+        await assert.rejects(attempt(resave({...bundle,sceneText:widenedText,sourceSha256:sha(widenedText)})),
+            /native replay differs/i);
+        const unbounded=JSON.stringify(bundle).replace(/"sideClearanceM":-?[0-9.]+/,'"sideClearanceM":1e-41');
+        await assert.rejects(attempt(unbounded),/invalid measurement number/);
+        assert.deepEqual((await api('list')).scenes,[]);
+        await fileInput.setInputFiles(bundleFile);
+        await status.filter({hasText:'Native replay matched the handoff'}).waitFor();
+        const recipientId=await page.locator('#spatial-scenes').inputValue();
+        assert.notEqual(recipientId,bundle.sourceSceneId);
+        const read=await api('read',{id:recipientId});
+        assert.equal(read.sourceText,bundle.sceneText);
+        assert.equal(read.humanScaleHandoff.sha256,bundle.sha256);
+        assert.deepEqual(summary(await api('human-scale-recheck',{id:recipientId})),summary(arms.proof));
+        assert.equal((await attempt(exportedBytes.toString('utf8'))).sceneId,recipientId);
+        assert.equal((await api('list')).scenes.length,1);
+        await capture('recipient-replay');
+
+        const published=path.join(__dirname,'fixtures','human-scale-windows.fraynix-human-scale.json');
+        const fixture=await fs.readFile(published,'utf8');
+        const windows=JSON.parse(fixture);
+        const checked=await attempt(fixture);
+        assert.equal(checked.report.status,'blocked');
+        assert.deepEqual(checked.report.nativeBlockers,['human-study-left','human-study-right']);
+        close(checked.report.sideClearanceM,-.44);
+        const windowsFixtureReplay={handoffSha256:windows.sha256,recipientSceneId:checked.sceneId};
+
+        await app.close();
+        app=null;
+        await open(recipient);
+        const previous=page.locator('#spatial-scenes');
+        if (await previous.inputValue()!==recipientId) await select(recipientId);
+        else await page.locator('#human-scale-recheck').click();
+        await page.locator('#human-scale-handoff-status').filter({hasText:'Native replay matched the handoff'}).waitFor();
+        await check('Passage blocked');
+        const stable=await api('read',{id:recipientId});
+        assert.equal(stable.humanScaleHandoff.sha256,bundle.sha256);
+        assert.deepEqual(summary(await api('human-scale-recheck',{id:recipientId})),summary(arms.proof));
+        await capture('recipient-restart');
+        await page.locator('#human-scale-receipt').click();
+        const receiptPrefix='Saved replay receipt to ';
+        const receiptStatus=page.locator('#human-scale-handoff-status');
+        await receiptStatus.filter({hasText:receiptPrefix}).waitFor();
+        const receiptBytes=await fs.readFile((await receiptStatus.textContent()).slice(receiptPrefix.length));
+        const receipt=JSON.parse(receiptBytes);
+        assert.equal(receipt.handoffSha256,bundle.sha256);
+        assert.equal(receipt.recipientSceneId,recipientId);
+        assert.equal(receipt.sourceSceneId,bundle.sourceSceneId);
+        assert.equal(receipt.sourceSha256,bundle.sourceSha256);
+        assert.deepEqual(receipt.measured,bundle.expected);
+        assert.equal(sha(canonical(Object.fromEntries(Object.entries(receipt).filter(([key])=>key!=='sha256')))),receipt.sha256);
+        assert.deepEqual(await api('human-scale-export',{id:recipientId}),{
+            text:exportedBytes.toString('utf8'),fileSha256:sha(exportedBytes),recordSha256:bundle.sha256
+        });
+        await fs.writeFile(path.join(output,'recipient.fraynix-human-replay.json'),receiptBytes);
+
         assert.deepEqual(errors,[]);
-        const result={passed:true,platform:process.platform,offlineRestart:true,
+        if (noPreview) assert.equal(previewAvailable,false);
+        const handoff={senderSceneId:bundle.sourceSceneId,recipientSceneId:recipientId,
+            handoffSha256:bundle.sha256,proofSha256:receipt.sha256,portableBytesSha256:sha(exportedBytes),
+            replayReceiptBytesSha256:sha(receiptBytes),refusals:6,reopenedOffline:true,duplicateUsesSameScene:true,windowsFixtureReplay};
+        const result={passed:true,platform:process.platform,offlineRestart:true,previewAvailable,handoff,
             standing:summary(standing.proof),armsOut:summary(arms.proof),tall:summary(tall.report),tight:summary(tight.report),
             wide:summary(wide.report),obstruction:summary(obstruction),boundMismatchRefused:true,rotatedGeometryRefused:true,implausibleInputRefused:true,
             blenderProof,roundtrip};
@@ -183,6 +297,7 @@ async function main() {
     } finally {
         if(app) await app.close();
         await fs.rm(project,{recursive:true,force:true});
+        await fs.rm(recipient,{recursive:true,force:true});
     }
 
     async function importBlender(filename) {

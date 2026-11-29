@@ -230,10 +230,10 @@ jobs:
         env:
           LIBGL_ALWAYS_SOFTWARE: '1'
         run: xvfb-run -a node workspace-desktop/test/route-shot-sequence-integration.cjs build/portable-smoke/blender-sequence build/portable-smoke/blender-camera
-      - name: Verify offline human-scale scene and doorway clearance
+      - name: Verify human-scale handoff and replay of the Windows fixture
         if: runner.os != 'Linux'
         run: node workspace-desktop/test/human-scale-integration.cjs build/portable-smoke/human-scale
-      - name: Verify offline human-scale scene and doorway clearance on Linux
+      - name: Verify human-scale handoff and replay of the Windows fixture on Linux
         if: runner.os == 'Linux'
         env:
           LIBGL_ALWAYS_SOFTWARE: '1'

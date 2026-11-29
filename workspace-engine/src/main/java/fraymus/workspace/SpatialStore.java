@@ -55,6 +55,7 @@ public final class SpatialStore implements AutoCloseable {
     private void validate(JSONObject scene) {
         validateDefinition(scene);
         if (scene.has("imageAssembly")) validateImageAssembly(scene);
+        if (scene.has("humanScaleHandoff")) HumanScaleHandoff.checkBinding(scene,scene.getJSONObject("humanScaleHandoff"));
         if (scene.has("reconstruction")) {
             try {
                 var proof=scene.getJSONObject("reconstruction");
@@ -257,7 +258,35 @@ public final class SpatialStore implements AutoCloseable {
 
     synchronized JSONObject recheckHumanScale(JSONObject input) throws Exception {
         SpatialScene.keys(input,"id");
-        return SpatialHumanScale.measure(read(input.getString("id")),nativeDir);
+        return HumanScaleHandoff.replay(read(input.getString("id")),nativeDir);
+    }
+
+    synchronized JSONObject importHumanScaleHandoff(JSONObject input) throws Exception {
+        available();
+        SpatialScene.keys(input,"text");
+        var bundle=HumanScaleHandoff.parse(input.getString("text"));
+        String id=HumanScaleHandoff.sceneId(bundle);
+        var scene=scenes.containsKey(id)?read(id):
+                SpatialScene.parse(bundle.getString("sceneText"),id).put("humanScaleHandoff",bundle)
+                        .put("importedAt",Instant.now().toString());
+        HumanScaleHandoff.checkBinding(scene,scene.getJSONObject("humanScaleHandoff"));
+        var report=HumanScaleHandoff.replay(scene,nativeDir);
+        if (!scenes.containsKey(id)) {
+            if (scenes.size()>=32) throw new IllegalStateException("Spatial import history limit reached (32)");
+            retainScene(scene);
+        }
+        return new JSONObject().put("sceneId",id).put("report",report);
+    }
+
+    synchronized JSONObject exportHumanScaleHandoff(JSONObject input,boolean receipt) throws Exception {
+        SpatialScene.keys(input,"id");
+        var scene=read(input.getString("id"));
+        var original=scene.optJSONObject("humanScaleHandoff");
+        if (receipt && original==null) throw new IllegalArgumentException("Import and replay a handoff before exporting a receipt.");
+        var report=HumanScaleHandoff.replay(scene,nativeDir);
+        var value=receipt?HumanScaleHandoff.receipt(scene,report):
+                original==null?HumanScaleHandoff.issue(scene,report):original;
+        return HumanScaleHandoff.download(value);
     }
 
     synchronized void retainAisleEdit(JSONObject candidate, JSONObject binding) throws Exception {

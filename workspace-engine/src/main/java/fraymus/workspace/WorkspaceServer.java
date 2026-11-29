@@ -186,6 +186,7 @@ public final class WorkspaceServer implements AutoCloseable {
                     case "/api/agency043/frame" -> 8_100_000;
                     case "/api/spatial/image-assembly" -> 2_900_000;
                     case "/api/spatial/shot-import" -> 10_010_000;
+                    case "/api/spatial/human-scale-import" -> 525_000;
                     default -> 2_100_000;
                 };
                 byte[] body = exchange.getRequestBody().readNBytes(bodyLimit+1);
@@ -837,10 +838,17 @@ public final class WorkspaceServer implements AutoCloseable {
                             throw new IllegalStateException("Finish active work before testing an image scene.");
                         result = route.endsWith("replay") ? spatial.replayImageAssembly(input) : spatial.createImageAssembly(input);
                     }
-                    case "/api/spatial/human-scale", "/api/spatial/human-scale-recheck" -> {
+                    case "/api/spatial/human-scale", "/api/spatial/human-scale-recheck", "/api/spatial/human-scale-import",
+                         "/api/spatial/human-scale-export", "/api/spatial/human-scale-receipt" -> {
                         if (agency.busy() || sharedBusy043() || goals.workflowReserved() || goals.ownsSpatial())
                             throw new IllegalStateException("Finish active work before running the human scale check.");
-                        result=route.endsWith("recheck")?spatial.recheckHumanScale(input):spatial.createHumanScale(input);
+                        result=switch(route) {
+                            case "/api/spatial/human-scale-recheck" -> spatial.recheckHumanScale(input);
+                            case "/api/spatial/human-scale-import" -> spatial.importHumanScaleHandoff(input);
+                            case "/api/spatial/human-scale-export" -> spatial.exportHumanScaleHandoff(input,false);
+                            case "/api/spatial/human-scale-receipt" -> spatial.exportHumanScaleHandoff(input,true);
+                            default -> spatial.createHumanScale(input);
+                        };
                     }
                     case "/api/spatial/blueprint" -> {
                         SpatialScene.keys(input, "referenceId", "cellSizeM");

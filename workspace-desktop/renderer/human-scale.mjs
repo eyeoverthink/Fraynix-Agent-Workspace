@@ -28,11 +28,35 @@ export class HumanScalePanel {
                 </div>
             </form>
             <p class="spatial-note">The check moves an upright collision box straight through the doorway. Measurements use the authored scene and figure.</p>
-            <div id="human-scale-report" class="spatial-note" role="status" aria-live="polite"></div>`;
+            <div id="human-scale-report" class="spatial-note" role="status" aria-live="polite"></div>
+            <div class="spatial-task">
+                <button id="human-scale-export" type="button" disabled>Export scene and measurements</button>
+                <label class="spatial-file">Import and replay handoff<input id="human-scale-import" type="file"
+                    accept=".json,application/json" aria-label="Import and replay human-scale handoff"></label>
+                <button id="human-scale-receipt" type="button" disabled>Export replay receipt</button>
+            </div>
+            <p id="human-scale-handoff-status" class="spatial-note" role="status"></p>`;
         stage.before(this.root);
         const form=this.root.querySelector('form');
         this.report=this.root.querySelector('#human-scale-report');
         this.recheck=this.root.querySelector('#human-scale-recheck');
+        this.bundleButton=this.root.querySelector('#human-scale-export');
+        this.receiptButton=this.root.querySelector('#human-scale-receipt');
+        this.handoffStatus=this.root.querySelector('#human-scale-handoff-status');
+        const upload=this.root.querySelector('#human-scale-import');
+        upload.onchange=()=>{
+            const file=upload.files[0];
+            upload.value='';
+            if (!file) return;
+            return this.handoffAction(async()=>{
+                if (file.size>262144) throw Error('Choose a human-scale handoff up to 256 KiB.');
+                const result=await owner.call('human-scale-import',{text:await file.text()});
+                await owner.open(result.sceneId);
+                this.show(result.report);
+            });
+        };
+        this.bundleButton.onclick=()=>this.save('human-scale-export','Saved scene and measurements to ');
+        this.receiptButton.onclick=()=>this.save('human-scale-receipt','Saved replay receipt to ');
         const create=form.querySelector('[type=submit]');
         form.onsubmit=event=>{
             event.preventDefault();
@@ -63,9 +87,33 @@ export class HumanScalePanel {
         });
     }
 
+    handoffAction(work) {
+        return this.owner.action(async()=>{
+            try {
+                await work();
+            } catch (error) {
+                this.handoffStatus.textContent=error.message;
+                throw error;
+            }
+        });
+    }
+
+    save(command,prefix) {
+        const id=this.sceneId;
+        if (!id) return;
+        return this.handoffAction(async()=>{
+            const saved=await this.owner.call(command,{id});
+            this.handoffStatus.textContent=prefix+saved.path;
+        });
+    }
+
     bind(scene) {
         this.sceneId=scene?.objects?.some(item=>item.sourceId==='human-reference')?scene.id:null;
+        this.handoff=scene?.humanScaleHandoff;
         this.recheck.disabled=!this.sceneId;
+        this.bundleButton.disabled=!this.sceneId;
+        this.receiptButton.disabled=!this.handoff;
+        this.handoffStatus.textContent=this.handoff?'Saved handoff · '+this.handoff.sha256.slice(0,12):'';
         this.report.textContent=this.sceneId?'Recheck the open scene to measure its current figure and doorway.':'';
     }
 
@@ -84,5 +132,7 @@ export class HumanScalePanel {
             ? 'Physics sweep hit '+report.nativeBlockers.map(key=>names[key]||key).join(', ')+'.'
             : 'Physics sweep found no obstruction.';
         this.report.append(headline,detail,native);
+        if (this.handoff)
+            this.handoffStatus.textContent='Native replay matched the handoff · '+this.handoff.sha256.slice(0,12);
     }
 }
