@@ -10,9 +10,13 @@ const { execFile } = require('node:child_process');
 const { promisify } = require('node:util');
 const { launch } = require('./calibration-integration.cjs');
 
-const markup = '<!doctype html><title>Workshop bracket graphic</title><style>body{margin:0;background:white}body{overflow:hidden}svg{display:block;width:min(120px,100vw,100vh);height:auto}</style>' +
-  '<svg id="bracket-graphic" width="120" height="120" viewBox="0 0 160 160">' +
-  '<path fill="#173d6a" fill-rule="evenodd" d="M32 24H120V48H136V128H56V112H24V56H32Z M64 64H96V96H64Z"/></svg>';
+// The SVG edges lie on a 20-cell grid. Fit complete grid cells into the
+// browser viewport so CSS resizing cannot move those edges between pixels.
+const markup = maxWidth => `<!doctype html><title>Workshop bracket graphic</title>
+  <style>body{margin:0;background:white;overflow:hidden}
+  svg{display:block;width:round(down,min(${maxWidth}px,100vw,100vh),20px);height:auto}</style>
+  <svg id="bracket-graphic" width="120" height="120" viewBox="0 0 160 160">
+  <path fill="#173d6a" fill-rule="evenodd" d="M32 24H120V48H136V128H56V112H24V56H32Z M64 64H96V96H64Z"/></svg>`;
 const closeTo = (actual, expected) => assert(Math.abs(actual - expected) < 2e-6, [actual, expected]);
 
 function meshOf(scene) {
@@ -31,12 +35,12 @@ async function main() {
   const project = await fs.mkdtemp(path.join(os.tmpdir(), 'Fraynix component edits '));
   const out = path.resolve(process.argv[2] || 'build/visual-components226');
   await fs.mkdir(out, { recursive: true });
-  const server = http.createServer((_, response) => {
+  const server = http.createServer((request, response) => {
     response.setHeader('Content-Type', 'text/html; charset=utf-8');
-    response.end(markup);
+    response.end(markup(request.url === '/graphic-narrow' ? 73 : 120));
   });
   await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
-  const url = 'http://127.0.0.1:' + server.address().port + '/graphic';
+  const origin = 'http://127.0.0.1:' + server.address().port;
   const extra = process.platform === 'linux' ? ['--no-sandbox', '--disable-dev-shm-usage'] : [];
   let { app, page } = await launch(project, extra);
   const api = (method, args = {}) => app.evaluate((_, value) =>
@@ -137,53 +141,87 @@ async function main() {
     closeTo(rotatedCopy.translationAnimation.tracks.surface[1].positionM[0],-.005);
     closeTo(rotatedCopy.translationAnimation.tracks.surface[1].positionM[2],.1);
 
-    await app.evaluate((_, url) => global.workspaceTest.execute('browser.navigate', { url }), url);
-    await app.evaluate(async({webContents})=>{
-      const {browser:browserId}=global.workspaceTest.surfaces();
-      const browser=webContents.fromId(browserId);
-      for(let i=0;i<40;i++){
-        const ready=await browser.executeJavaScript('(()=>{const svg=document.querySelector("#bracket-graphic");if(!svg)return false;const r=svg.getBoundingClientRect();return r.width>=16&&r.height>=16&&Math.ceil(r.right)<=innerWidth&&Math.ceil(r.bottom)<=innerHeight;})()');
-        if(ready)return;
-        await new Promise(resolve=>setTimeout(resolve,50));
-      }
-      throw Error('The bracket fixture did not fit in the browser viewport.');
-    });
+    async function navigateToGraphic(url, maximum) {
+      await app.evaluate((_, url) => global.workspaceTest.execute('browser.navigate', { url }), url);
+      const viewport = await app.evaluate(async ({ webContents }) => {
+        const { browser: browserId } = global.workspaceTest.surfaces();
+        const browser = webContents.fromId(browserId);
+        for (let attempt = 0; attempt < 40; attempt++) {
+          const frame = await browser.executeJavaScript(`(() => {
+            const svg = document.querySelector('#bracket-graphic');
+            if (!svg) return null;
+            const { width, height, right, bottom } = svg.getBoundingClientRect();
+            if (width < 40 || height < 40 || right > innerWidth || bottom > innerHeight) return null;
+            return { width, height, viewportWidth: innerWidth, viewportHeight: innerHeight, pixelRatio: devicePixelRatio };
+          })()`);
+          if (frame) return frame;
+          await new Promise(resolve => setTimeout(resolve, 50));
+        }
+        throw Error('The 40 px minimum bracket did not fit in the browser viewport.');
+      });
+      const fittedWidth = Math.floor(Math.min(maximum, viewport.viewportWidth, viewport.viewportHeight) / 20) * 20;
+      assert.equal(viewport.width, fittedWidth, JSON.stringify(viewport));
+      assert.equal(viewport.height, fittedWidth, JSON.stringify(viewport));
+      return viewport;
+    }
+    async function traceGraphic(url, viewport, label) {
+      const previous = await page.locator('#spatial-scenes').inputValue();
+      await page.locator('#spatial-trace-selector').fill('#bracket-graphic');
+      await page.locator('#spatial-trace-build').click();
+      await status('spatial-trace-status', 'silhouette overlap');
+      await page.waitForFunction(id => {
+        const current = document.getElementById('spatial-scenes')?.value;
+        return current && current !== id;
+      }, previous);
+      await status('spatial-source', 'one captured view');
+      const scene = await read();
+      const proof = scene.reconstruction;
+      assert.equal(proof.sourceUrl, url);
+      assert.equal(proof.selector, '#bracket-graphic');
+      const captured = path.join(project, 'spatial', 'reconstruction-sources', scene.id + '.json');
+      const { png } = JSON.parse(await fs.readFile(captured, 'utf8'));
+      const image = Buffer.from(png, 'base64');
+      const frame = { ...viewport, pngWidth: image.readUInt32BE(16), pngHeight: image.readUInt32BE(20) };
+      await fs.writeFile(path.join(out, `browser-graphic${label}.png`), image);
+      await fs.writeFile(path.join(out, `browser-fit${label}.json`), JSON.stringify({ frame, proof }, null, 2) + '\n');
+      assert(proof.foregroundIou > .98, JSON.stringify({ frame, fits: proof.candidateFits }));
+      assert.equal(proof.candidateFits.length, 3);
+      assert(proof.foregroundIou > proof.candidateFits[0].foregroundIou);
+      return { scene, proof, captured, frame };
+    }
+
+    const url = origin + '/graphic';
+    const viewport = await navigateToGraphic(url, 120);
     await page.locator('#spatial-mesh-edit summary').click();
     await page.locator('#spatial-browser-trace summary').click();
     await page.locator('#spatial-trace-selector').fill('#missing');
     await page.locator('#spatial-trace-build').click();
     await status('spatial-trace-status', 'Select exactly one');
-    await page.locator('#spatial-trace-selector').fill('#bracket-graphic');
-    await page.locator('#spatial-trace-build').click();
-    await status('spatial-trace-status', 'silhouette overlap');
-    await status('spatial-source', 'one captured view');
-    const traced = await read();
-    const proof = traced.reconstruction;
-    assert.equal(proof.sourceUrl, url);
-    assert.equal(proof.selector, '#bracket-graphic');
-    assert(proof.foregroundIou > .98);
-    assert.equal(proof.candidateFits.length, 3);
-    assert(proof.foregroundIou > proof.candidateFits[0].foregroundIou);
+    const { scene: traced, proof, captured, frame } = await traceGraphic(url, viewport, '');
     await page.locator('#spatial-trace-export').click();
     await page.getByText('Checked GLB saved to', { exact: false }).last().waitFor();
     const glb = await api('export-glb', { id: traced.id });
     await fs.writeFile(path.join(out, 'browser-trace.glb'), Buffer.from(glb.base64, 'base64'));
     await capture('#spatial-browser-trace', 'browser-trace.png');
+    const narrowUrl = origin + '/graphic-narrow';
+    const narrowViewport = await navigateToGraphic(narrowUrl, 73);
+    const narrow = await traceGraphic(narrowUrl, narrowViewport, '-narrow');
+
     await app.close();
     ({ app, page } = await launch(project, extra));
     assert.deepEqual(await api('read', { id: traced.id }), traced);
+    assert.deepEqual(await api('read', { id: narrow.scene.id }), narrow.scene);
     assert.equal((await api('mesh-undo', { id: fitted.id })).id, components.at(-1));
     assert.deepEqual(await api('read', { id: original.id }), original);
-    const captured = path.join(project, 'spatial', 'reconstruction-sources', traced.id + '.json');
-    const packageFile = JSON.parse(await fs.readFile(captured, 'utf8'));
-    await fs.writeFile(path.join(out, 'browser-graphic.png'), Buffer.from(packageFile.png, 'base64'));
+
     await fs.appendFile(captured, ' ');
     await assert.rejects(api('export-glb', { id: traced.id }), /original visual reconstruction/);
     await fs.writeFile(path.join(out, 'component-trace-evidence.json'), JSON.stringify({
       componentCounts: [1, 2, 3], colliderSizeM: fittedMesh.body.size, colliderCenterM: fittedMesh.body.position,
-      blender: blenderProof, browser: proof, glbSha256: glb.sha256, collapsedFaceRefused: true, rotatedAnimationRebased: true, undoAfterRestart: true, alteredCaptureRefused: true
+      blender: blenderProof, browser: proof, browserFrame: frame, narrowBrowser: narrow.proof, narrowBrowserFrame: narrow.frame,
+      glbSha256: glb.sha256, collapsedFaceRefused: true, rotatedAnimationRebased: true, undoAfterRestart: true, alteredCaptureRefused: true
     }, null, 2) + '\n');
-    console.log(JSON.stringify({ components: [1, 2, 3], blenderProof, overlap: proof.foregroundIou, fits: proof.candidateFits }));
+    console.log(JSON.stringify({ components: [1, 2, 3], blenderProof, overlap: proof.foregroundIou, fits: proof.candidateFits, narrowOverlap: narrow.proof.foregroundIou, frame, narrowFrame: narrow.frame }));
   } catch(error) {
     console.error(await page.locator("#spatial-trace-status").textContent().catch(()=>null));
     throw error;

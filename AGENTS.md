@@ -1,3 +1,7 @@
+## Edition 290 maintenance — Make the bracket trace fixture resolution-stable
+
+2026-11-29. The doorway approval test passed the four portable platforms. A later browser trace test reported 94.2% for the known-grid bracket on Apple Silicon, below its 98% acceptance requirement. Windows reproduced 95.2% by rendering the old fixture into a 73 px square. The test now fits the authored 20-cell SVG lattice using whole CSS pixel cells. At 120 px and at 60 px inside the 73 px limit, both browser traces measured 100% locally. The test keeps the 98% gate, reopens both traces offline and still refuses a changed stored capture. It saves the real PNG, pixel dimensions and fit scores before checking overlap. [Initial hosted run](https://github.com/eyeoverthink/Fraynix-Agent-Workspace/actions/runs/46312750185)
+
 ## Edition 290 — Review and approve a returned doorway revision
 
 2026-11-29. The recipient now sends one measured width proposal. The sender rebuilds it from the original and approves the exact digest before saving a separate scene. The 0.88 m route was blocked, 1.70 m still blocked, and 2.00 m cleared by 12 cm on each side. Windows verified both offline restarts, ten refusals, repeat approval, the unavailable-viewport path and the existing Blender exchange. See [README-290](README-290.md) and [the implementation plan](docs/publication290/plan.md).
