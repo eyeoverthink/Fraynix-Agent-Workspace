@@ -244,6 +244,22 @@ public final class SpatialStore implements AutoCloseable {
         if (scenes.size()>=32) throw new IllegalStateException("Spatial import history limit reached (32)");
         return retainScene(SpatialScene.parse(text,UUID.randomUUID().toString()).put("importedAt",Instant.now().toString()));
     }
+    synchronized JSONObject createHumanScale(JSONObject input) throws Exception {
+        available();
+        if (scenes.size()>=32) throw new IllegalStateException("Spatial import history limit reached (32)");
+        var definition=SpatialHumanScale.design(input);
+        var scene=SpatialScene.parse(definition.toString(),UUID.randomUUID().toString())
+                .put("importedAt",Instant.now().toString());
+        var report=SpatialHumanScale.measure(scene,nativeDir);
+        retainScene(scene);
+        return new JSONObject().put("sceneId",scene.getString("id")).put("report",report);
+    }
+
+    synchronized JSONObject recheckHumanScale(JSONObject input) throws Exception {
+        SpatialScene.keys(input,"id");
+        return SpatialHumanScale.measure(read(input.getString("id")),nativeDir);
+    }
+
     synchronized void retainAisleEdit(JSONObject candidate, JSONObject binding) throws Exception {
         available();
         String id = candidate.getString("id");

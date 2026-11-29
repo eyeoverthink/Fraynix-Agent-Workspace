@@ -837,6 +837,11 @@ public final class WorkspaceServer implements AutoCloseable {
                             throw new IllegalStateException("Finish active work before testing an image scene.");
                         result = route.endsWith("replay") ? spatial.replayImageAssembly(input) : spatial.createImageAssembly(input);
                     }
+                    case "/api/spatial/human-scale", "/api/spatial/human-scale-recheck" -> {
+                        if (agency.busy() || sharedBusy043() || goals.workflowReserved() || goals.ownsSpatial())
+                            throw new IllegalStateException("Finish active work before running the human scale check.");
+                        result=route.endsWith("recheck")?spatial.recheckHumanScale(input):spatial.createHumanScale(input);
+                    }
                     case "/api/spatial/blueprint" -> {
                         SpatialScene.keys(input, "referenceId", "cellSizeM");
                         if (agency.busy() || sharedBusy043()) throw new IllegalStateException("Finish active work before building a scene.");
