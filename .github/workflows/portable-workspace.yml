@@ -386,6 +386,7 @@ jobs:
         if: matrix.suite == 'workflows' && runner.os == 'Linux'
         env:
           FRAYNIX_WORKSPACE_CI_CHROMIUM: '1'
+          LIBGL_ALWAYS_SOFTWARE: '1'
         run: xvfb-run -a node workspace-desktop/test/chart-followup-integration.cjs build/portable-smoke/chart-followup
       - name: Verify camera selection, height evidence and reviewed collider
         if: matrix.suite == 'workflows' && runner.os != 'Linux'

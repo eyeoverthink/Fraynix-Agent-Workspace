@@ -64,7 +64,15 @@ async function main() {
 
     async function capture(name) {
         await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
-        const png = Buffer.from(await app.evaluate(() => global.workspaceTest.capture()),'base64');
+        const capture = await until(async () => {
+            try { return await app.evaluate(() => global.workspaceTest.capture()); }
+            catch (error) {
+                // The virtual display can lose its compositor surface between the chart and its preview.
+                if (!String(error.message).includes('UnknownVizError')) throw error;
+                return null;
+            }
+        }, 'a real chart screenshot after the compositor is ready', 3000);
+        const png = Buffer.from(capture,'base64');
         assert(png.length > 10000);
         await fs.writeFile(path.join(output,name + '.png'),png);
         evidence.screenshots.push(name + '.png');
