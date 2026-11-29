@@ -475,10 +475,10 @@ async function openWorkspaceCapability(id) {
  if(target)document.querySelector(target)?.click();
 }
 
-function revealWorkspacePanel(details) {
+function revealWorkspacePanel(details, target = details) {
  details.open=true;
  const stage=details.parentElement;
- stage.scrollTop+=details.getBoundingClientRect().top-stage.getBoundingClientRect().top-12;
+ stage.scrollTop+=target.getBoundingClientRect().top-stage.getBoundingClientRect().top-12;
 }
 
 function workspaceContext(mode) {
@@ -515,7 +515,7 @@ async function makeWorkspaceFloorPlan(goal) {
  if(!environment.catalog){askForRoom(()=>makeWorkspaceFloorPlan(goal));return;}
  const height=goal.match(/(-?\d+(?:\.\d+)?)\s*(?:m\b|metres\b|meters\b)/i);
  const section=await environment.floorPlan.section(height?Number(height[1]):undefined);
- revealWorkspacePanel(environment.floorPlan.root);
+ revealWorkspacePanel(environment.floorPlan.root, environment.floorPlan.get('plan-preview'));
  shell.setStageStatus('Measured');
  message('I made a horizontal floor plan at '+section.heightM+' m. It has '+section.occupiedCells+
   ' filled cells and '+section.openEdges+' open edges. The diagram and export controls are open.');

@@ -214,7 +214,7 @@
 #recipient-mission-dialog details { margin-bottom: 12px; }
 @media (max-width: 540px) { #recipient-mission-dialog dl { grid-template-columns: 1fr; } }
 #environment-view[hidden] { display: none; }
-#environment-view { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; gap: 8px; padding: 12px; overflow: auto; }
+#environment-view { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; gap: 8px; padding: 12px; overflow: auto; container-type: size; }
 .environment-toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 #environment-status { margin: 0; font-size: 12px; color: #a4dcc7; overflow-wrap: anywhere; }
 .environment-layout { min-height: 370px; flex: 1 0 350px; display: grid; grid-template-columns: minmax(230px,1fr) minmax(155px,27%); gap: 9px; }
@@ -238,6 +238,7 @@
 #plan-result { color: #a4dcc7; overflow-wrap: anywhere; }
 #plan-preview[hidden] { display: none; }
 #plan-diagram, #layers-diagram { display: block; width: 100%; height: min(32vw,270px); object-fit: contain; background: #f2f6f2; border-radius: 5px; }
+#plan-diagram { height: min(32vw,270px,72cqh); }
 
 #layers-diagram { margin-top: 9px; }
 #layers-status { color: #a4dcc7; overflow-wrap: anywhere; }

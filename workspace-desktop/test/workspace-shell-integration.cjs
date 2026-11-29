@@ -72,6 +72,9 @@ async function main(){
         await waitNative(true,false);
         assert.equal(await page.evaluate(()=>document.activeElement.id),'goal');
 
+        // A short native window must still reveal the complete chat result.
+        await app.evaluate(({BrowserWindow})=>BrowserWindow.getAllWindows().find(window=>window.isVisible()).setSize(1130,680));
+        await page.waitForFunction(()=>innerWidth<=1140&&innerHeight<=680);
         const floor='Make a floor plan at 1.2 m.';
         await ask(floor);
         await page.locator('#workspace-next').waitFor();
@@ -89,7 +92,7 @@ async function main(){
         const diagram=await page.locator('#plan-diagram').boundingBox();
         const stage=await page.locator('#environment-view').boundingBox();
         assert(diagram.y>=stage.y && diagram.y+diagram.height<=stage.y+stage.height,
-            'The complete floor plan is visible when chat presents it');
+            'The complete floor plan is visible when chat presents it: '+JSON.stringify({diagram,stage}));
         assert.equal(await page.locator('#messages .user').filter({hasText:floor}).count(),1);
         assert(await page.locator('#goal').isVisible());
         await capture('workspace-floor-plan.png');

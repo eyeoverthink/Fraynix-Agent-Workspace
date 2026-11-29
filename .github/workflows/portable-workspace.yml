@@ -3,6 +3,7 @@ name: Portable workspace
 
 on:
   push:
+    branches: ['**']
     paths:
       - '.github/workflows/portable-workspace.yml'
       - 'Launch-Agent-Workspace.*'
@@ -32,12 +33,14 @@ permissions:
 
 jobs:
   launch:
-    name: ${{ matrix.target }}
+    name: ${{ matrix.target }} · ${{ matrix.suite }}
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 40
     strategy:
       fail-fast: false
       matrix:
+        target: [windows-x64, linux-x64, macos-x64, macos-arm64]
+        suite: [runtime, workflows]
         include:
           - {target: windows-x64, runner: windows-latest}
           - {target: linux-x64, runner: ubuntu-24.04}
@@ -93,10 +96,10 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y xvfb xauth libgl1-mesa-dri libgtk-3-0t64 libgbm1 libnss3 libasound2t64
       - name: Verify human-scale handoff, sender return, and competing width proposals
-        if: runner.os != 'Linux'
+        if: matrix.suite == 'runtime' && runner.os != 'Linux'
         run: node workspace-desktop/test/human-scale-integration.cjs build/portable-smoke/human-scale
       - name: Verify human-scale handoff, sender return, and competing width proposals on Linux
-        if: runner.os == 'Linux'
+        if: matrix.suite == 'runtime' && runner.os == 'Linux'
         env:
           LIBGL_ALWAYS_SOFTWARE: '1'
         run: xvfb-run -a node workspace-desktop/test/human-scale-integration.cjs build/portable-smoke/human-scale
@@ -115,574 +118,583 @@ jobs:
           Copy-Item "$mesa\x64\opengl32.dll", "$mesa\x64\libgallium_wgl.dll" "$env:JAVA_HOME\bin"
           'GALLIUM_DRIVER=llvmpipe' | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
       - name: Verify mesh components, collider refit and browser trace
-        if: runner.os != 'Linux'
+        if: matrix.suite == 'runtime' && runner.os != 'Linux'
         run: node workspace-desktop/test/spatial-components-integration.cjs build/portable-smoke/spatial-components
       - name: Verify mesh components and browser trace on virtual display
-        if: runner.os == 'Linux'
+        if: matrix.suite == 'runtime' && runner.os == 'Linux'
         env:
           LIBGL_ALWAYS_SOFTWARE: '1'
         run: xvfb-run -a node workspace-desktop/test/spatial-components-integration.cjs build/portable-smoke/spatial-components
       - name: Verify browser clicks, registered depth and held-out view
-        if: runner.os != 'Linux'
+        if: matrix.suite == 'runtime' && runner.os != 'Linux'
         run: node workspace-desktop/test/browser-views-integration.cjs build/portable-smoke/browser-views
       - name: Verify registered browser views on virtual display
-        if: runner.os == 'Linux'
+        if: matrix.suite == 'runtime' && runner.os == 'Linux'
         env:
           LIBGL_ALWAYS_SOFTWARE: '1'
         run: xvfb-run -a node workspace-desktop/test/browser-views-integration.cjs build/portable-smoke/browser-views
       - name: Verify top-view reconstruction against an elevated witness
-        if: runner.os != 'Linux'
+        if: matrix.suite == 'runtime' && runner.os != 'Linux'
         run: node workspace-desktop/test/browser-views-integration.cjs build/portable-smoke/browser-top top
       - name: Verify fitted top view on virtual display
-        if: runner.os == 'Linux'
+        if: matrix.suite == 'runtime' && runner.os == 'Linux'
         env:
           LIBGL_ALWAYS_SOFTWARE: '1'
         run: xvfb-run -a node workspace-desktop/test/browser-views-integration.cjs build/portable-smoke/browser-top top
       - name: Exercise desktop, native game and restart
-        if: runner.os != 'Linux'
+        if: matrix.suite == 'runtime' && runner.os != 'Linux'
         env:
           FRAYNIX_CI_MAC_DISPLAY: ${{ runner.os == 'macOS' && '1' || '0' }}
         run: node workspace-desktop/test/portable-smoke.cjs build/portable-smoke
       - name: Exercise desktop, native game and restart on virtual display
-        if: runner.os == 'Linux'
+        if: matrix.suite == 'runtime' && runner.os == 'Linux'
         env:
           LIBGL_ALWAYS_SOFTWARE: '1'
           FRAYNIX_WORKSPACE_CI_CHROMIUM: '1'
         run: xvfb-run -a node workspace-desktop/test/portable-smoke.cjs build/portable-smoke
       - name: Verify the offline avatar, sprite and editable project
-        if: runner.os != 'Linux'
+        if: matrix.suite == 'runtime' && runner.os != 'Linux'
         run: node workspace-desktop/test/avatar-integration.cjs build/portable-smoke/avatar
       - name: Verify the native Courier push and offline restart
-        if: runner.os != 'Linux'
+        if: matrix.suite == 'runtime' && runner.os != 'Linux'
         env:
           FRAYNIX_CI_MAC_DISPLAY: ${{ runner.os == 'macOS' && '1' || '0' }}
         run: node workspace-desktop/test/courier-crate-integration.cjs build/portable-smoke/courier-crate
       - name: Verify the Courier push on a Linux virtual display
-        if: runner.os == 'Linux'
+        if: matrix.suite == 'runtime' && runner.os == 'Linux'
         env:
           LIBGL_ALWAYS_SOFTWARE: '1'
         run: xvfb-run -a node workspace-desktop/test/courier-crate-integration.cjs build/portable-smoke/courier-crate
       - name: Verify Courier target deliveries and offline restart
-        if: runner.os != 'Linux'
+        if: matrix.suite == 'runtime' && runner.os != 'Linux'
         env:
           FRAYNIX_CI_MAC_DISPLAY: ${{ runner.os == 'macOS' && '1' || '0' }}
         run: node workspace-desktop/test/courier-target-integration.cjs build/portable-smoke/courier-target
       - name: Verify Courier target deliveries on a Linux virtual display
-        if: runner.os == 'Linux'
+        if: matrix.suite == 'runtime' && runner.os == 'Linux'
         env:
           LIBGL_ALWAYS_SOFTWARE: '1'
         run: xvfb-run -a node workspace-desktop/test/courier-target-integration.cjs build/portable-smoke/courier-target
       - name: Compare Courier recovery and replay after restart
-        if: runner.os != 'Linux'
+        if: matrix.suite == 'runtime' && runner.os != 'Linux'
         env:
           FRAYNIX_CI_MAC_DISPLAY: ${{ runner.os == 'macOS' && '1' || '0' }}
         run: node workspace-desktop/test/courier-recovery-integration.cjs build/portable-smoke/courier-recovery
       - name: Compare Courier recovery on a Linux virtual display
-        if: runner.os == 'Linux'
+        if: matrix.suite == 'runtime' && runner.os == 'Linux'
         env:
           LIBGL_ALWAYS_SOFTWARE: '1'
         run: xvfb-run -a node workspace-desktop/test/courier-recovery-integration.cjs build/portable-smoke/courier-recovery
       - name: Verify the rotated loading aisle from chat after restart
-        if: runner.os != 'Linux'
+        if: matrix.suite == 'runtime' && runner.os != 'Linux'
         run: node workspace-desktop/test/loading-aisle-integration.cjs build/portable-smoke/loading-aisle
       - name: Verify the rotated loading aisle on a Linux virtual display
-        if: runner.os == 'Linux'
+        if: matrix.suite == 'runtime' && runner.os == 'Linux'
         env:
           LIBGL_ALWAYS_SOFTWARE: '1'
         run: xvfb-run -a node workspace-desktop/test/loading-aisle-integration.cjs build/portable-smoke/loading-aisle
       - name: Clarify and replay alternate loading-bay moves
-        if: runner.os != 'Linux'
+        if: matrix.suite == 'runtime' && runner.os != 'Linux'
         run: node workspace-desktop/test/loading-aisle-alternates-integration.cjs build/portable-smoke/loading-aisle-alternates
       - name: Clarify and replay alternate loading-bay moves on a Linux virtual display
-        if: runner.os == 'Linux'
+        if: matrix.suite == 'runtime' && runner.os == 'Linux'
         env:
           LIBGL_ALWAYS_SOFTWARE: '1'
         run: xvfb-run -a node workspace-desktop/test/loading-aisle-alternates-integration.cjs build/portable-smoke/loading-aisle-alternates
       - name: Verify every segment of a loading-bay route after restart
-        if: runner.os != 'Linux'
+        if: matrix.suite == 'runtime' && runner.os != 'Linux'
         run: node workspace-desktop/test/loading-aisle-route-integration.cjs build/portable-smoke/loading-aisle-route
       - name: Verify every loading-bay route segment on a Linux virtual display
-        if: runner.os == 'Linux'
+        if: matrix.suite == 'runtime' && runner.os == 'Linux'
         env:
           LIBGL_ALWAYS_SOFTWARE: '1'
         run: xvfb-run -a node workspace-desktop/test/loading-aisle-route-integration.cjs build/portable-smoke/loading-aisle-route
       - name: Verify localized and full-fine wide-crate routes after restart
-        if: runner.os != 'Linux'
+        if: matrix.suite == 'runtime' && runner.os != 'Linux'
         run: node workspace-desktop/test/loading-aisle-resolution-integration.cjs build/portable-smoke/loading-aisle-resolution
       - name: Verify localized and full-fine wide-crate routes on a Linux virtual display
-        if: runner.os == 'Linux'
+        if: matrix.suite == 'runtime' && runner.os == 'Linux'
         env:
           LIBGL_ALWAYS_SOFTWARE: '1'
         run: xvfb-run -a node workspace-desktop/test/loading-aisle-resolution-integration.cjs build/portable-smoke/loading-aisle-resolution
       - name: Render and verify an offline shot from an approved route
-        if: runner.os != 'Linux'
+        if: matrix.suite == 'runtime' && runner.os != 'Linux'
         run: node workspace-desktop/test/route-shot-integration.cjs build/portable-smoke/route-shot
       - name: Render and verify an offline route shot on a Linux virtual display
-        if: runner.os == 'Linux'
+        if: matrix.suite == 'runtime' && runner.os == 'Linux'
         env:
           LIBGL_ALWAYS_SOFTWARE: '1'
         run: xvfb-run -a node workspace-desktop/test/route-shot-integration.cjs build/portable-smoke/route-shot
       - name: Verify editable 3D overlays in a clean offline recipient
-        if: runner.os != 'Linux'
+        if: matrix.suite == 'runtime' && runner.os != 'Linux'
         run: node workspace-desktop/test/route-shot-portable-integration.cjs build/portable-smoke/route-shot-portable
       - name: Verify editable overlays and a clean recipient on a Linux virtual display
-        if: runner.os == 'Linux'
+        if: matrix.suite == 'runtime' && runner.os == 'Linux'
         env:
           LIBGL_ALWAYS_SOFTWARE: '1'
         run: xvfb-run -a node workspace-desktop/test/route-shot-portable-integration.cjs build/portable-smoke/route-shot-portable
       - name: Verify timed spatial labels and the reserved angle after restart
-        if: runner.os != 'Linux'
+        if: matrix.suite == 'runtime' && runner.os != 'Linux'
         run: node workspace-desktop/test/route-shot-timed-integration.cjs build/portable-smoke/timed-route-shot
       - name: Verify timed labels and the reserved angle on a Linux virtual display
-        if: runner.os == 'Linux'
+        if: matrix.suite == 'runtime' && runner.os == 'Linux'
         env:
           LIBGL_ALWAYS_SOFTWARE: '1'
         run: xvfb-run -a node workspace-desktop/test/route-shot-timed-integration.cjs build/portable-smoke/timed-route-shot
       - name: Verify durable timing approval and replay offline
-        if: runner.os != 'Linux'
+        if: matrix.suite == 'runtime' && runner.os != 'Linux'
         run: node workspace-desktop/test/route-shot-retime-integration.cjs build/portable-smoke/blender-retime build/portable-smoke/timed-route-shot
       - name: Verify timing approval offline on a Linux virtual display
-        if: runner.os == 'Linux'
+        if: matrix.suite == 'runtime' && runner.os == 'Linux'
         env:
           LIBGL_ALWAYS_SOFTWARE: '1'
         run: xvfb-run -a node workspace-desktop/test/route-shot-retime-integration.cjs build/portable-smoke/blender-retime build/portable-smoke/timed-route-shot
       - name: Verify camera-cut visibility, route approval and replay
-        if: runner.os != 'Linux'
+        if: matrix.suite == 'runtime' && runner.os != 'Linux'
         run: node workspace-desktop/test/route-shot-camera-integration.cjs build/portable-smoke/blender-camera build/portable-smoke/blender-retime
       - name: Verify camera-cut approval and replay on a Linux virtual display
-        if: runner.os == 'Linux'
+        if: matrix.suite == 'runtime' && runner.os == 'Linux'
         env:
           LIBGL_ALWAYS_SOFTWARE: '1'
         run: xvfb-run -a node workspace-desktop/test/route-shot-camera-integration.cjs build/portable-smoke/blender-camera build/portable-smoke/blender-retime
       - name: Verify two-camera cut editing, approval and route continuity
-        if: runner.os != 'Linux'
+        if: matrix.suite == 'runtime' && runner.os != 'Linux'
         run: node workspace-desktop/test/route-shot-sequence-integration.cjs build/portable-smoke/blender-sequence build/portable-smoke/blender-camera
       - name: Verify two-camera cut editing and route continuity on Linux
-        if: runner.os == 'Linux'
+        if: matrix.suite == 'runtime' && runner.os == 'Linux'
         env:
           LIBGL_ALWAYS_SOFTWARE: '1'
         run: xvfb-run -a node workspace-desktop/test/route-shot-sequence-integration.cjs build/portable-smoke/blender-sequence build/portable-smoke/blender-camera
       - name: Verify the offline avatar in a virtual display
-        if: runner.os == 'Linux'
+        if: matrix.suite == 'runtime' && runner.os == 'Linux'
         env:
           LIBGL_ALWAYS_SOFTWARE: '1'
         run: xvfb-run -a node workspace-desktop/test/avatar-integration.cjs build/portable-smoke/avatar
       - name: Play the imported avatar and verified standalone level
-        if: runner.os != 'Linux'
+        if: matrix.suite == 'runtime' && runner.os != 'Linux'
         run: node workspace-desktop/test/avatar-player-integration.cjs build/portable-smoke/avatar/editable-avatar.avatar.json build/portable-smoke/avatar-player
       - name: Play the imported avatar and standalone level on a virtual display
-        if: runner.os == 'Linux'
+        if: matrix.suite == 'runtime' && runner.os == 'Linux'
         env:
           LIBGL_ALWAYS_SOFTWARE: '1'
         run: xvfb-run -a node workspace-desktop/test/avatar-player-integration.cjs build/portable-smoke/avatar/editable-avatar.avatar.json build/portable-smoke/avatar-player
       - name: Build, playtest and export a character level from chat
-        if: runner.os != 'Linux'
+        if: matrix.suite == 'runtime' && runner.os != 'Linux'
         run: node workspace-desktop/test/avatar-level-mission-integration.cjs build/portable-smoke/avatar/sample-portrait.png build/portable-smoke/avatar-level
       - name: Build and play an offline character level on a virtual display
-        if: runner.os == 'Linux'
+        if: matrix.suite == 'runtime' && runner.os == 'Linux'
         env:
           LIBGL_ALWAYS_SOFTWARE: '1'
         run: xvfb-run -a node workspace-desktop/test/avatar-level-mission-integration.cjs build/portable-smoke/avatar/sample-portrait.png build/portable-smoke/avatar-level
       - name: Diagnose and repair a generated level after restart
-        if: runner.os != 'Linux'
+        if: matrix.suite == 'runtime' && runner.os != 'Linux'
         run: node workspace-desktop/test/avatar-course-repair-integration.cjs build/portable-smoke/avatar/sample-portrait.png build/portable-smoke/avatar-repair
       - name: Diagnose and repair generated levels on a virtual display
-        if: runner.os == 'Linux'
+        if: matrix.suite == 'runtime' && runner.os == 'Linux'
         env:
           LIBGL_ALWAYS_SOFTWARE: '1'
         run: xvfb-run -a node workspace-desktop/test/avatar-course-repair-integration.cjs build/portable-smoke/avatar/sample-portrait.png build/portable-smoke/avatar-repair
       - name: Repair gap and hazard jumps after a desktop restart
-        if: runner.os != 'Linux'
+        if: matrix.suite == 'runtime' && runner.os != 'Linux'
         run: node workspace-desktop/test/avatar-traversal-integration.cjs build/portable-smoke/avatar/sample-portrait.png build/portable-smoke/avatar-traversal
       - name: Repair gap and hazard jumps on a virtual display
-        if: runner.os == 'Linux'
+        if: matrix.suite == 'runtime' && runner.os == 'Linux'
         env:
           LIBGL_ALWAYS_SOFTWARE: '1'
         run: xvfb-run -a node workspace-desktop/test/avatar-traversal-integration.cjs build/portable-smoke/avatar/sample-portrait.png build/portable-smoke/avatar-traversal
       - name: Verify a reviewed hypothesis with original Game Lab replays on Windows
-        if: runner.os == 'Windows'
+        if: matrix.suite == 'runtime' && runner.os == 'Windows'
         shell: pwsh
         run: .\gradlew.bat --console=plain :workspace-engine:test --tests '*HypothesisExperimentTest' --tests '*ColliderRoutingTest' --tests '*SpatialExchangeTest' --tests '*SpatialPropExchangeTest' --tests '*SpatialCarryTest' --tests '*MetricHeightStudyTest' --tests '*SpatialReconstructionTest' --tests '*SpatialReconstructionDepthTest' --tests '*SpatialReconstructionMultiDepthTest' --tests '*SpatialReconstructionAxisDepthTest' --tests '*TranslationTimelineTest' --tests '*SpatialFaceExtrusionTest'
       - name: Verify a reviewed hypothesis and Game Lab availability on macOS
-        if: runner.os == 'macOS'
+        if: matrix.suite == 'runtime' && runner.os == 'macOS'
         env:
           FRAYNIX_CI_MAC_DISPLAY: '1'
         run: ./gradlew --console=plain :workspace-engine:test --tests '*HypothesisExperimentTest' --tests '*ColliderRoutingTest' --tests '*SpatialExchangeTest' --tests '*SpatialPropExchangeTest' --tests '*SpatialCarryTest' --tests '*MetricHeightStudyTest' --tests '*SpatialReconstructionTest' --tests '*SpatialReconstructionDepthTest' --tests '*SpatialReconstructionMultiDepthTest' --tests '*SpatialReconstructionAxisDepthTest' --tests '*TranslationTimelineTest' --tests '*SpatialFaceExtrusionTest'
       - name: Verify a reviewed hypothesis with original Game Lab replays on Linux
-        if: runner.os == 'Linux'
+        if: matrix.suite == 'runtime' && runner.os == 'Linux'
         env:
           LIBGL_ALWAYS_SOFTWARE: '1'
         run: xvfb-run -a ./gradlew --console=plain :workspace-engine:test --tests '*HypothesisExperimentTest' --tests '*ColliderRoutingTest' --tests '*SpatialExchangeTest' --tests '*SpatialPropExchangeTest' --tests '*SpatialCarryTest' --tests '*MetricHeightStudyTest' --tests '*SpatialReconstructionTest' --tests '*SpatialReconstructionDepthTest' --tests '*SpatialReconstructionMultiDepthTest' --tests '*SpatialReconstructionAxisDepthTest' --tests '*TranslationTimelineTest' --tests '*SpatialFaceExtrusionTest'
       - name: Retain detailed prop and collider checks
+        if: matrix.suite == 'runtime'
         run: node -e "require('node:fs').copyFileSync('workspace-engine/build/test-results/test/TEST-fraymus.workspace.SpatialPropExchangeTest.xml','build/portable-smoke/spatial-prop-exchange.xml')"
       - name: Retain verified doorway checks
+        if: matrix.suite == 'runtime'
         run: node -e "require('node:fs').copyFileSync('workspace-engine/build/test-results/test/TEST-fraymus.workspace.SpatialCarryTest.xml','build/portable-smoke/spatial-doorway.xml')"
       - name: Retain calibrated camera and collider checks
+        if: matrix.suite == 'runtime'
         run: node -e "require('node:fs').copyFileSync('workspace-engine/build/test-results/test/TEST-fraymus.workspace.MetricHeightStudyTest.xml','build/portable-smoke/metric-height-study.xml')"
       - name: Retain images-to-mesh native checks
+        if: matrix.suite == 'runtime'
         run: node -e "require('node:fs').copyFileSync('workspace-engine/build/test-results/test/TEST-fraymus.workspace.SpatialReconstructionTest.xml','build/portable-smoke/spatial-reconstruction.xml')"
       - name: Retain first-hit depth geometry checks
+        if: matrix.suite == 'runtime'
         run: node -e "require('node:fs').copyFileSync('workspace-engine/build/test-results/test/TEST-fraymus.workspace.SpatialReconstructionDepthTest.xml','build/portable-smoke/spatial-depth.xml')"
       - name: Retain opposing depth geometry checks
+        if: matrix.suite == 'runtime'
         run: node -e "require('node:fs').copyFileSync('workspace-engine/build/test-results/test/TEST-fraymus.workspace.SpatialReconstructionMultiDepthTest.xml','build/portable-smoke/spatial-multidepth.xml')"
       - name: Retain perpendicular depth geometry checks
+        if: matrix.suite == 'runtime'
         run: node -e "require('node:fs').copyFileSync('workspace-engine/build/test-results/test/TEST-fraymus.workspace.SpatialReconstructionAxisDepthTest.xml','build/portable-smoke/spatial-axis-depth.xml')"
       - name: Retain native scene exchange checks
+        if: matrix.suite == 'runtime'
         run: node -e "require('node:fs').copyFileSync('workspace-engine/build/test-results/test/TEST-fraymus.workspace.SpatialExchangeTest.xml','build/portable-smoke/spatial-exchange.xml')"
       - name: Retain native hypothesis test evidence
+        if: matrix.suite == 'runtime'
         run: node -e "require('node:fs').copyFileSync('workspace-engine/build/hypothesis-experiment-ci.json','build/portable-smoke/hypothesis-experiment.json')"
+      - name: Capture, build, reopen and play a media level offline
+        if: matrix.suite == 'workflows' && runner.os != 'Linux'
+        run: node workspace-desktop/test/media-workshop-integration.cjs build/portable-smoke/media-workshop
+      - name: Play exported media on a virtual display
+        if: matrix.suite == 'workflows' && runner.os == 'Linux'
+        env:
+          LIBGL_ALWAYS_SOFTWARE: '1'
+        run: xvfb-run -a node workspace-desktop/test/media-workshop-integration.cjs build/portable-smoke/media-workshop
+      - name: Exercise the unified workspace, natural requests and native surface bounds
+        if: matrix.suite == 'workflows' && runner.os != 'Linux'
+        run: node workspace-desktop/test/workspace-shell-integration.cjs build/portable-smoke/workspace-ui
+      - name: Exercise the unified workspace on a virtual display
+        if: matrix.suite == 'workflows' && runner.os == 'Linux'
+        env:
+          LIBGL_ALWAYS_SOFTWARE: '1'
+        run: xvfb-run -a node workspace-desktop/test/workspace-shell-integration.cjs build/portable-smoke/workspace-ui
       - name: Verify comparison charts, cited briefings and explanation audits
-        if: runner.os != 'Linux'
+        if: matrix.suite == 'workflows' && runner.os != 'Linux'
         run: node workspace-desktop/test/change-story-integration.cjs build/portable-smoke/change-story
       - name: Verify comparison charts, cited briefings and explanation audits on virtual display
-        if: runner.os == 'Linux'
+        if: matrix.suite == 'workflows' && runner.os == 'Linux'
         env:
           FRAYNIX_WORKSPACE_CI_CHROMIUM: '1'
         run: xvfb-run -a node workspace-desktop/test/change-story-integration.cjs build/portable-smoke/change-story
       - name: Verify ordinary chat requests and reopen their evidence
-        if: runner.os != 'Linux'
+        if: matrix.suite == 'workflows' && runner.os != 'Linux'
         run: node workspace-desktop/test/plain-language-integration.cjs build/portable-smoke/plain-language
       - name: Verify ordinary chat requests on virtual display
-        if: runner.os == 'Linux'
+        if: matrix.suite == 'workflows' && runner.os == 'Linux'
         env:
           FRAYNIX_WORKSPACE_CI_CHROMIUM: '1'
         run: xvfb-run -a node workspace-desktop/test/plain-language-integration.cjs build/portable-smoke/plain-language
       - name: Resolve a verified chart follow-up and reopen it
-        if: runner.os != 'Linux'
+        if: matrix.suite == 'workflows' && runner.os != 'Linux'
         run: node workspace-desktop/test/chart-followup-integration.cjs build/portable-smoke/chart-followup
       - name: Resolve a verified chart follow-up on virtual display
-        if: runner.os == 'Linux'
+        if: matrix.suite == 'workflows' && runner.os == 'Linux'
         env:
           FRAYNIX_WORKSPACE_CI_CHROMIUM: '1'
         run: xvfb-run -a node workspace-desktop/test/chart-followup-integration.cjs build/portable-smoke/chart-followup
       - name: Verify camera selection, height evidence and reviewed collider
-        if: runner.os != 'Linux'
+        if: matrix.suite == 'workflows' && runner.os != 'Linux'
         run: node workspace-desktop/test/height-study-integration.cjs build/portable-smoke/height-study
       - name: Verify camera selection and reviewed collider on virtual display
-        if: runner.os == 'Linux'
+        if: matrix.suite == 'workflows' && runner.os == 'Linux'
         env:
           LIBGL_ALWAYS_SOFTWARE: '1'
           FRAYNIX_WORKSPACE_CI_CHROMIUM: '1'
         run: xvfb-run -a node workspace-desktop/test/height-study-integration.cjs build/portable-smoke/height-study
       - name: Verify depth reconstruction and the source-bound export
-        if: runner.os != 'Linux'
+        if: matrix.suite == 'workflows' && runner.os != 'Linux'
         run: node workspace-desktop/test/spatial-depth-integration.cjs build/portable-smoke/spatial-depth
       - name: Verify depth reconstruction and export on virtual display
-        if: runner.os == 'Linux'
+        if: matrix.suite == 'workflows' && runner.os == 'Linux'
         env:
           LIBGL_ALWAYS_SOFTWARE: '1'
         run: xvfb-run -a node workspace-desktop/test/spatial-depth-integration.cjs build/portable-smoke/spatial-depth
       - name: Verify opposing depth fusion and conflicting source refusal
-        if: runner.os != 'Linux'
+        if: matrix.suite == 'workflows' && runner.os != 'Linux'
         run: node workspace-desktop/test/spatial-multidepth-integration.cjs build/portable-smoke/spatial-multidepth
       - name: Verify opposing depth fusion on virtual display
-        if: runner.os == 'Linux'
+        if: matrix.suite == 'workflows' && runner.os == 'Linux'
         env:
           LIBGL_ALWAYS_SOFTWARE: '1'
         run: xvfb-run -a node workspace-desktop/test/spatial-multidepth-integration.cjs build/portable-smoke/spatial-multidepth
       - name: Verify perpendicular depth, saved export and cross-axis refusal
-        if: runner.os != 'Linux'
+        if: matrix.suite == 'workflows' && runner.os != 'Linux'
         run: node workspace-desktop/test/spatial-side-depth-integration.cjs build/portable-smoke/spatial-side-depth
       - name: Verify perpendicular depth on virtual display
-        if: runner.os == 'Linux'
+        if: matrix.suite == 'workflows' && runner.os == 'Linux'
         env:
           LIBGL_ALWAYS_SOFTWARE: '1'
         run: xvfb-run -a node workspace-desktop/test/spatial-side-depth-integration.cjs build/portable-smoke/spatial-side-depth
       - name: Verify in-app animation editing and restart
-        if: runner.os != 'Linux'
+        if: matrix.suite == 'workflows' && runner.os != 'Linux'
         run: node workspace-desktop/test/spatial-animation-integration.cjs build/portable-smoke/spatial-animation
       - name: Verify in-app animation editing on virtual display
-        if: runner.os == 'Linux'
+        if: matrix.suite == 'workflows' && runner.os == 'Linux'
         env:
           LIBGL_ALWAYS_SOFTWARE: '1'
         run: xvfb-run -a node workspace-desktop/test/spatial-animation-integration.cjs build/portable-smoke/spatial-animation
       - name: Verify mesh extrusion, metric STL export and restart
-        if: runner.os != 'Linux'
+        if: matrix.suite == 'workflows' && runner.os != 'Linux'
         run: node workspace-desktop/test/spatial-mesh-edit-integration.cjs build/portable-smoke/spatial-mesh-edit
       - name: Verify mesh extrusion and STL export on virtual display
-        if: runner.os == 'Linux'
+        if: matrix.suite == 'workflows' && runner.os == 'Linux'
         env:
           LIBGL_ALWAYS_SOFTWARE: '1'
         run: xvfb-run -a node workspace-desktop/test/spatial-mesh-edit-integration.cjs build/portable-smoke/spatial-mesh-edit
-      - name: Capture, build, reopen and play a media level offline
-        if: runner.os != 'Linux'
-        run: node workspace-desktop/test/media-workshop-integration.cjs build/portable-smoke/media-workshop
-      - name: Play exported media on a virtual display
-        if: runner.os == 'Linux'
-        env:
-          LIBGL_ALWAYS_SOFTWARE: '1'
-        run: xvfb-run -a node workspace-desktop/test/media-workshop-integration.cjs build/portable-smoke/media-workshop
       - name: Verify tile editing, shared sprites and offline export after restart
-        if: runner.os != 'Linux'
+        if: matrix.suite == 'workflows' && runner.os != 'Linux'
         run: node workspace-desktop/test/media-tile-integration.cjs build/portable-smoke/media-tiles
       - name: Verify tile editing and exported play on a virtual display
-        if: runner.os == 'Linux'
+        if: matrix.suite == 'workflows' && runner.os == 'Linux'
         env:
           LIBGL_ALWAYS_SOFTWARE: '1'
         run: xvfb-run -a node workspace-desktop/test/media-tile-integration.cjs build/portable-smoke/media-tiles
       - name: Verify local GLB environments, selection and measured rays
-        if: runner.os != 'Linux'
+        if: matrix.suite == 'workflows' && runner.os != 'Linux'
         run: node workspace-desktop/test/environment-integration.cjs build/portable-smoke/environments
       - name: Verify local GLB environments on a virtual display
-        if: runner.os == 'Linux'
+        if: matrix.suite == 'workflows' && runner.os == 'Linux'
         env:
           LIBGL_ALWAYS_SOFTWARE: '1'
         run: xvfb-run -a node workspace-desktop/test/environment-integration.cjs build/portable-smoke/environments
       - name: Round-trip a measured floor plan and 3D geometry after restart
-        if: runner.os != 'Linux'
+        if: matrix.suite == 'workflows' && runner.os != 'Linux'
         run: node workspace-desktop/test/floor-plan-integration.cjs build/portable-smoke/floor-plan
       - name: Round-trip a measured floor plan and 3D geometry on a virtual display
-        if: runner.os == 'Linux'
+        if: matrix.suite == 'workflows' && runner.os == 'Linux'
         env:
           LIBGL_ALWAYS_SOFTWARE: '1'
         run: xvfb-run -a node workspace-desktop/test/floor-plan-integration.cjs build/portable-smoke/floor-plan
       - name: Verify height layers, openings and saved comparisons
-        if: runner.os != 'Linux'
+        if: matrix.suite == 'workflows' && runner.os != 'Linux'
         run: node workspace-desktop/test/height-layers-integration.cjs build/portable-smoke/height-layers
       - name: Verify height layers, openings and saved comparisons on a virtual display
-        if: runner.os == 'Linux'
+        if: matrix.suite == 'workflows' && runner.os == 'Linux'
         env:
           LIBGL_ALWAYS_SOFTWARE: '1'
         run: xvfb-run -a node workspace-desktop/test/height-layers-integration.cjs build/portable-smoke/height-layers
-      - name: Exercise the unified workspace, natural requests and native surface bounds
-        if: runner.os != 'Linux'
-        run: node workspace-desktop/test/workspace-shell-integration.cjs build/portable-smoke/workspace-ui
-      - name: Exercise the unified workspace on a virtual display
-        if: runner.os == 'Linux'
-        env:
-          LIBGL_ALWAYS_SOFTWARE: '1'
-        run: xvfb-run -a node workspace-desktop/test/workspace-shell-integration.cjs build/portable-smoke/workspace-ui
       - name: Resume a local desk recording and calendar draft from checked evidence
-        if: runner.os != 'Linux'
+        if: matrix.suite == 'workflows' && runner.os != 'Linux'
         run: node workspace-desktop/test/desk-recording-integration.cjs build/portable-smoke/desk-recording
       - name: Resume an offline desk recording on a virtual display
-        if: runner.os == 'Linux'
+        if: matrix.suite == 'workflows' && runner.os == 'Linux'
         env:
           LIBGL_ALWAYS_SOFTWARE: '1'
         run: xvfb-run -a node workspace-desktop/test/desk-recording-integration.cjs build/portable-smoke/desk-recording
       - name: Convert Nexus designs to playable offline levels
-        if: runner.os != 'Linux'
+        if: matrix.suite == 'workflows' && runner.os != 'Linux'
         run: node workspace-desktop/test/nexus-level-integration.cjs build/portable-smoke/nexus-level
       - name: Verify imported Nexus levels on a virtual display
-        if: runner.os == 'Linux'
+        if: matrix.suite == 'workflows' && runner.os == 'Linux'
         env:
           LIBGL_ALWAYS_SOFTWARE: '1'
         run: xvfb-run -a node workspace-desktop/test/nexus-level-integration.cjs build/portable-smoke/nexus-level
       - name: Verify editable layers, scoring and tile evidence
-        if: runner.os != 'Linux'
+        if: matrix.suite == 'workflows' && runner.os != 'Linux'
         run: node workspace-desktop/test/tile-evidence-integration.cjs build/portable-smoke/tile-evidence
       - name: Verify editable layers, scoring and tile evidence on a virtual display
-        if: runner.os == 'Linux'
+        if: matrix.suite == 'workflows' && runner.os == 'Linux'
         env:
           LIBGL_ALWAYS_SOFTWARE: '1'
         run: xvfb-run -a node workspace-desktop/test/tile-evidence-integration.cjs build/portable-smoke/tile-evidence
       - name: Create and verify offline motion media across restarts
-        if: runner.os != 'Linux'
+        if: matrix.suite == 'workflows' && runner.os != 'Linux'
         run: node workspace-desktop/test/motion-media-integration.cjs build/portable-smoke/motion-media
       - name: Verify offline motion media on a virtual display
-        if: runner.os == 'Linux'
+        if: matrix.suite == 'workflows' && runner.os == 'Linux'
         env:
           LIBGL_ALWAYS_SOFTWARE: '1'
         run: xvfb-run -a node workspace-desktop/test/motion-media-integration.cjs build/portable-smoke/motion-media
       - name: Edit, verify and reopen multi-track media
-        if: runner.os != 'Linux'
+        if: matrix.suite == 'workflows' && runner.os != 'Linux'
         run: node workspace-desktop/test/timeline-editor-integration.cjs build/portable-smoke/timeline-edit
       - name: Verify the multi-track editor on a virtual display
-        if: runner.os == 'Linux'
+        if: matrix.suite == 'workflows' && runner.os == 'Linux'
         env:
           LIBGL_ALWAYS_SOFTWARE: '1'
         run: xvfb-run -a node workspace-desktop/test/timeline-editor-integration.cjs build/portable-smoke/timeline-edit
       - name: Verify creative project pacing and share approval across restarts
-        if: runner.os != 'Linux'
+        if: matrix.suite == 'workflows' && runner.os != 'Linux'
         run: node workspace-desktop/test/creative-project-integration.cjs build/portable-smoke/creative-project
       - name: Verify creative project continuity on a virtual display
-        if: runner.os == 'Linux'
+        if: matrix.suite == 'workflows' && runner.os == 'Linux'
         env:
           LIBGL_ALWAYS_SOFTWARE: '1'
         run: xvfb-run -a node workspace-desktop/test/creative-project-integration.cjs build/portable-smoke/creative-project
       - name: Verify registered library assets and held-out refusal
-        if: runner.os != 'Linux'
+        if: matrix.suite == 'workflows' && runner.os != 'Linux'
         run: node workspace-desktop/test/library-prop-integration.cjs build/portable-smoke/library-prop
       - name: Verify registered library assets on a virtual display
-        if: runner.os == 'Linux'
+        if: matrix.suite == 'workflows' && runner.os == 'Linux'
         env:
           LIBGL_ALWAYS_SOFTWARE: '1'
         run: xvfb-run -a node workspace-desktop/test/library-prop-integration.cjs build/portable-smoke/library-prop
       - name: Verify reviewed prop placement, native collision and restart
-        if: runner.os != 'Linux'
+        if: matrix.suite == 'workflows' && runner.os != 'Linux'
         run: node workspace-desktop/test/spatial-placement-integration.cjs build/portable-smoke/spatial-placement
       - name: Verify reviewed native prop placement on a virtual display
-        if: runner.os == 'Linux'
+        if: matrix.suite == 'workflows' && runner.os == 'Linux'
         env:
           LIBGL_ALWAYS_SOFTWARE: '1'
         run: xvfb-run -a node workspace-desktop/test/spatial-placement-integration.cjs build/portable-smoke/spatial-placement
       - name: Verify portable collision evidence in a fresh project
-        if: runner.os != 'Linux'
+        if: matrix.suite == 'workflows' && runner.os != 'Linux'
         run: node workspace-desktop/test/placement-exchange-integration.cjs build/portable-smoke/placement-exchange
       - name: Verify portable collision evidence on a virtual display
-        if: runner.os == 'Linux'
+        if: matrix.suite == 'workflows' && runner.os == 'Linux'
         env:
           LIBGL_ALWAYS_SOFTWARE: '1'
         run: xvfb-run -a node workspace-desktop/test/placement-exchange-integration.cjs build/portable-smoke/placement-exchange
       - name: Verify existing-level placement and offline play
-        if: runner.os != 'Linux'
+        if: matrix.suite == 'workflows' && runner.os != 'Linux'
         run: node workspace-desktop/test/spatial-level-integration.cjs build/portable-smoke/spatial-level
       - name: Verify existing-level placement and offline play on a virtual display
-        if: runner.os == 'Linux'
+        if: matrix.suite == 'workflows' && runner.os == 'Linux'
         env:
           LIBGL_ALWAYS_SOFTWARE: '1'
         run: xvfb-run -a node workspace-desktop/test/spatial-level-integration.cjs build/portable-smoke/spatial-level
       - name: Verify browser reconstruction handoff and existing-level export
-        if: runner.os != 'Linux'
+        if: matrix.suite == 'workflows' && runner.os != 'Linux'
         run: node workspace-desktop/test/browser-views-integration.cjs build/portable-smoke/browser-placement placement
       - name: Verify browser reconstruction handoff and export on a virtual display
-        if: runner.os == 'Linux'
+        if: matrix.suite == 'workflows' && runner.os == 'Linux'
         env:
           LIBGL_ALWAYS_SOFTWARE: '1'
         run: xvfb-run -a node workspace-desktop/test/browser-views-integration.cjs build/portable-smoke/browser-placement placement
       - name: Verify fresh witness qualification and placement of an edited mesh
-        if: runner.os != 'Linux'
+        if: matrix.suite == 'workflows' && runner.os != 'Linux'
         run: node workspace-desktop/test/browser-views-integration.cjs build/portable-smoke/mesh-qualification qualification
       - name: Verify mesh edit qualification and placement on a virtual display
-        if: runner.os == 'Linux'
+        if: matrix.suite == 'workflows' && runner.os == 'Linux'
         env:
           LIBGL_ALWAYS_SOFTWARE: '1'
         run: xvfb-run -a node workspace-desktop/test/browser-views-integration.cjs build/portable-smoke/mesh-qualification qualification
       - name: Assemble two checked image models and replay floor contacts
-        if: runner.os != 'Linux'
+        if: matrix.suite == 'workflows' && runner.os != 'Linux'
         run: node workspace-desktop/test/image-assembly-integration.cjs build/portable-smoke/image-assembly
       - name: Assemble an image scene on a virtual display
-        if: runner.os == 'Linux'
+        if: matrix.suite == 'workflows' && runner.os == 'Linux'
         env:
           LIBGL_ALWAYS_SOFTWARE: '1'
         run: xvfb-run -a node workspace-desktop/test/image-assembly-integration.cjs build/portable-smoke/image-assembly
       - name: Locate unmarked props and verify them from a second angle
-        if: runner.os != 'Linux'
+        if: matrix.suite == 'workflows' && runner.os != 'Linux'
         run: node workspace-desktop/test/image-assembly-integration.cjs build/portable-smoke/image-registration registered
       - name: Verify a second registered view on a virtual display
-        if: runner.os == 'Linux'
+        if: matrix.suite == 'workflows' && runner.os == 'Linux'
         env:
           LIBGL_ALWAYS_SOFTWARE: '1'
         run: xvfb-run -a node workspace-desktop/test/image-assembly-integration.cjs build/portable-smoke/image-registration registered
       - name: Verify recovered prop positions and rotations after restart
-        if: runner.os != 'Linux'
+        if: matrix.suite == 'workflows' && runner.os != 'Linux'
         run: node workspace-desktop/test/image-assembly-integration.cjs build/portable-smoke/image-yaw yaw
       - name: Verify recovered prop orientations on a virtual display
-        if: runner.os == 'Linux'
+        if: matrix.suite == 'workflows' && runner.os == 'Linux'
         env:
           LIBGL_ALWAYS_SOFTWARE: '1'
         run: xvfb-run -a node workspace-desktop/test/image-assembly-integration.cjs build/portable-smoke/image-yaw yaw
       - name: Verify registered full poses and restart
-        if: runner.os != 'Linux'
+        if: matrix.suite == 'workflows' && runner.os != 'Linux'
         run: node workspace-desktop/test/image-tilt-integration.cjs build/portable-smoke/image-tilt
       - name: Verify registered full poses on a virtual display
-        if: runner.os == 'Linux'
+        if: matrix.suite == 'workflows' && runner.os == 'Linux'
         env:
           LIBGL_ALWAYS_SOFTWARE: '1'
         run: xvfb-run -a node workspace-desktop/test/image-tilt-integration.cjs build/portable-smoke/image-tilt
       - name: Verify three props from custom cameras and refuse ambiguous inputs
-        if: runner.os != 'Linux'
+        if: matrix.suite == 'workflows' && runner.os != 'Linux'
         run: node workspace-desktop/test/image-pose-survey-integration.cjs build/portable-smoke/image-pose-survey
       - name: Verify custom camera angles on a virtual display
-        if: runner.os == 'Linux'
+        if: matrix.suite == 'workflows' && runner.os == 'Linux'
         env:
           LIBGL_ALWAYS_SOFTWARE: '1'
         run: xvfb-run -a node workspace-desktop/test/image-pose-survey-integration.cjs build/portable-smoke/image-pose-survey
       - name: Recover occluded props from an extra angle and replay
-        if: runner.os != 'Linux'
+        if: matrix.suite == 'workflows' && runner.os != 'Linux'
         run: node workspace-desktop/test/image-occlusion-integration.cjs build/portable-smoke/image-occlusion
       - name: Verify occluded prop recovery on a virtual display
-        if: runner.os == 'Linux'
+        if: matrix.suite == 'workflows' && runner.os == 'Linux'
         env:
           LIBGL_ALWAYS_SOFTWARE: '1'
         run: xvfb-run -a node workspace-desktop/test/image-occlusion-integration.cjs build/portable-smoke/image-occlusion
       - name: Verify noisy occlusion and reversed depth orders after restart
-        if: runner.os != 'Linux'
+        if: matrix.suite == 'workflows' && runner.os != 'Linux'
         run: node workspace-desktop/test/image-occlusion-noise-integration.cjs build/portable-smoke/noisy-occlusion
       - name: Verify noisy occlusion on a virtual display
-        if: runner.os == 'Linux'
+        if: matrix.suite == 'workflows' && runner.os == 'Linux'
         env:
           LIBGL_ALWAYS_SOFTWARE: '1'
         run: xvfb-run -a node workspace-desktop/test/image-occlusion-noise-integration.cjs build/portable-smoke/noisy-occlusion
       - name: Independently replay reviewed authored-level evidence
-        if: runner.os != 'Linux'
+        if: matrix.suite == 'workflows' && runner.os != 'Linux'
         run: node workspace-desktop/test/placement-exchange-integration.cjs build/portable-smoke/authored-replay workspace-desktop/test/fixtures/authored-level-exchange/edited-signal-bay.fraynix-level.json
       - name: Independently replay reviewed authored-level evidence on a virtual display
-        if: runner.os == 'Linux'
+        if: matrix.suite == 'workflows' && runner.os == 'Linux'
         env:
           LIBGL_ALWAYS_SOFTWARE: '1'
         run: xvfb-run -a node workspace-desktop/test/placement-exchange-integration.cjs build/portable-smoke/authored-replay workspace-desktop/test/fixtures/authored-level-exchange/edited-signal-bay.fraynix-level.json
       - name: Verify editable recipient branch and fresh local approvals
-        if: runner.os != 'Linux'
+        if: matrix.suite == 'workflows' && runner.os != 'Linux'
         run: node workspace-desktop/test/recipient-edit-integration.cjs build/portable-smoke/recipient-edit
       - name: Verify recipient edit and approval recovery on a virtual display
-        if: runner.os == 'Linux'
+        if: matrix.suite == 'workflows' && runner.os == 'Linux'
         env:
           LIBGL_ALWAYS_SOFTWARE: '1'
         run: xvfb-run -a node workspace-desktop/test/recipient-edit-integration.cjs build/portable-smoke/recipient-edit
       - name: Replay the forwarded recipient revision in a second clean project
-        if: runner.os != 'Linux'
+        if: matrix.suite == 'workflows' && runner.os != 'Linux'
         run: node workspace-desktop/test/placement-exchange-integration.cjs build/portable-smoke/recipient-replay build/portable-smoke/recipient-edit/signal-bay-revision.fraynix-recipient.json
       - name: Replay the forwarded recipient revision on a virtual display
-        if: runner.os == 'Linux'
+        if: matrix.suite == 'workflows' && runner.os == 'Linux'
         env:
           LIBGL_ALWAYS_SOFTWARE: '1'
         run: xvfb-run -a node workspace-desktop/test/placement-exchange-integration.cjs build/portable-smoke/recipient-replay build/portable-smoke/recipient-edit/signal-bay-revision.fraynix-recipient.json
       - name: Verify a fresh edit of a forwarded Signal Bay revision, then replay it in a third project
-        if: runner.os != 'Linux'
+        if: matrix.suite == 'workflows' && runner.os != 'Linux'
         run: |
           node workspace-desktop/test/recipient-handoff-integration.cjs build/portable-smoke/recipient-handoff build/portable-smoke/recipient-edit/signal-bay-revision.fraynix-recipient.json
           node workspace-desktop/test/placement-exchange-integration.cjs build/portable-smoke/recipient-handoff-replay build/portable-smoke/recipient-handoff/signal-bay-handoff.fraynix-recipient.json
       - name: Verify and replay the forwarded edit on a virtual display
-        if: runner.os == 'Linux'
+        if: matrix.suite == 'workflows' && runner.os == 'Linux'
         env:
           LIBGL_ALWAYS_SOFTWARE: '1'
         run: |
           xvfb-run -a node workspace-desktop/test/recipient-handoff-integration.cjs build/portable-smoke/recipient-handoff build/portable-smoke/recipient-edit/signal-bay-revision.fraynix-recipient.json
           xvfb-run -a node workspace-desktop/test/placement-exchange-integration.cjs build/portable-smoke/recipient-handoff-replay build/portable-smoke/recipient-handoff/signal-bay-handoff.fraynix-recipient.json
       - name: Verify a bounded collider edit and replay the exported result
-        if: runner.os != 'Linux'
+        if: matrix.suite == 'workflows' && runner.os != 'Linux'
         run: |
           node workspace-desktop/test/recipient-collider-integration.cjs build/portable-smoke/recipient-collider build/portable-smoke/recipient-handoff/signal-bay-handoff.fraynix-recipient.json
           node workspace-desktop/test/placement-exchange-integration.cjs build/portable-smoke/recipient-collider-replay build/portable-smoke/recipient-collider/signal-bay-collider.fraynix-recipient.json
       - name: Verify and replay the collider edit on a virtual display
-        if: runner.os == 'Linux'
+        if: matrix.suite == 'workflows' && runner.os == 'Linux'
         env:
           LIBGL_ALWAYS_SOFTWARE: '1'
         run: |
           xvfb-run -a node workspace-desktop/test/recipient-collider-integration.cjs build/portable-smoke/recipient-collider build/portable-smoke/recipient-handoff/signal-bay-handoff.fraynix-recipient.json
           xvfb-run -a node workspace-desktop/test/placement-exchange-integration.cjs build/portable-smoke/recipient-collider-replay build/portable-smoke/recipient-collider/signal-bay-collider.fraynix-recipient.json
       - name: Compare both collider sizes with identical probe launches and restore the receipt
-        if: runner.os != 'Linux'
+        if: matrix.suite == 'workflows' && runner.os != 'Linux'
         run: node workspace-desktop/test/recipient-comparison-integration.cjs build/portable-smoke/recipient-comparison build/portable-smoke/recipient-collider/signal-bay-collider.fraynix-recipient.json
       - name: Compare the collider launches and recover the receipt on a virtual display
-        if: runner.os == 'Linux'
+        if: matrix.suite == 'workflows' && runner.os == 'Linux'
         env:
           LIBGL_ALWAYS_SOFTWARE: '1'
         run: xvfb-run -a node workspace-desktop/test/recipient-comparison-integration.cjs build/portable-smoke/recipient-comparison build/portable-smoke/recipient-collider/signal-bay-collider.fraynix-recipient.json
       - name: Compare five probe approaches and verify the saved sweep after restart
-        if: runner.os != 'Linux'
+        if: matrix.suite == 'workflows' && runner.os != 'Linux'
         run: node workspace-desktop/test/recipient-sweep-integration.cjs build/portable-smoke/recipient-sweep build/portable-smoke/recipient-collider/signal-bay-collider.fraynix-recipient.json
       - name: Verify the five-approach comparison and restart on a virtual display
-        if: runner.os == 'Linux'
+        if: matrix.suite == 'workflows' && runner.os == 'Linux'
         env:
           LIBGL_ALWAYS_SOFTWARE: '1'
         run: xvfb-run -a node workspace-desktop/test/recipient-sweep-integration.cjs build/portable-smoke/recipient-sweep build/portable-smoke/recipient-collider/signal-bay-collider.fraynix-recipient.json
       - name: Start a pending collider sweep from Chat and verify the approval handoff
-        if: runner.os != 'Linux'
+        if: matrix.suite == 'workflows' && runner.os != 'Linux'
         run: node workspace-desktop/test/recipient-preview-sweep-integration.cjs build/portable-smoke/recipient-preview build/portable-smoke/recipient-handoff/signal-bay-handoff.fraynix-recipient.json
       - name: Verify pending collider comparison and approval on a virtual display
-        if: runner.os == 'Linux'
+        if: matrix.suite == 'workflows' && runner.os == 'Linux'
         env:
           LIBGL_ALWAYS_SOFTWARE: '1'
         run: xvfb-run -a node workspace-desktop/test/recipient-preview-sweep-integration.cjs build/portable-smoke/recipient-preview build/portable-smoke/recipient-handoff/signal-bay-handoff.fraynix-recipient.json
       - name: Reopen the held-out collider mission and replay its verified export
-        if: runner.os != 'Linux'
+        if: matrix.suite == 'workflows' && runner.os != 'Linux'
         run: |
           node workspace-desktop/test/recipient-mission-integration.cjs build/portable-smoke/recipient-mission build/portable-smoke/spatial-level/raised-switchyard.fraynix-level.json
           node workspace-desktop/test/placement-exchange-integration.cjs build/portable-smoke/recipient-mission-replay build/portable-smoke/recipient-mission/raised-switchyard-reviewed.fraynix-recipient.json
       - name: Verify the held-out collider mission and export on a virtual display
-        if: runner.os == 'Linux'
+        if: matrix.suite == 'workflows' && runner.os == 'Linux'
         env:
           LIBGL_ALWAYS_SOFTWARE: '1'
         run: |
@@ -691,5 +703,5 @@ jobs:
       - if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: workspace-proof-${{ matrix.target }}
+          name: workspace-proof-${{ matrix.target }}-${{ matrix.suite }}
           path: build/portable-smoke/

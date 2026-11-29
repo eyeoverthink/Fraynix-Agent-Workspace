@@ -30,7 +30,7 @@ async function main() {
             res.end(fixture);
         } else {
             res.setHeader('Content-Type', 'text/html; charset=utf-8');
-            res.end('<style>body{margin:0;background:white}img{display:block;width:min(100%,120px);height:auto}</style>' +
+            res.end('<style>body{margin:0;background:white;overflow:hidden}img{display:block;width:round(down,min(120px,100vw,calc(100vh * 120 / 86)),1px);height:auto}</style>' +
                 '<a href="/wrong"><img src="/image.svg" id="graphic" alt="Original Signal Beacon"></a>');
         }
     });
@@ -81,6 +81,9 @@ async function main() {
     try {
         await app.evaluate((_, url) => global.workspaceTest.execute('browser.navigate', {url}), url + '?private=test#unused');
         await enter();
+        // Recreate the short browser pane that clipped the previous fixture on Apple Silicon.
+        await page.locator('#browser-surface').evaluate(element=>{element.style.flex='0 0 68px';});
+        await page.waitForFunction(()=>document.getElementById('browser-surface').getBoundingClientRect().height===68);
         await page.locator('#media-pick').click();
         await mediaStatus('Click the graphic');
         let clicked = false;
@@ -89,8 +92,9 @@ async function main() {
                 const browser = webContents.fromId(global.workspaceTest.surfaces().browser);
                 const point = await browser.executeJavaScriptInIsolatedWorld(1001, [{code:
                     '(()=>{const item=document.querySelector("#graphic"), r=item?.getBoundingClientRect();' +
-                    'return globalThis.fraynixGraphicPick&&item.complete&&item.naturalWidth&&r.width<=innerWidth?' +
-                    '{x:Math.floor(r.width/2),y:Math.floor(r.height/2)}:null;})()'}]);
+                    'if(!globalThis.fraynixGraphicPick||!item?.complete||!item.naturalWidth)return null;' +
+                     'if(r.left<0||r.top<0||Math.ceil(r.right)>innerWidth||Math.ceil(r.bottom)>innerHeight||r.width<32||r.height<32)return null;' +
+                    'return {x:Math.floor(r.x+r.width/2),y:Math.floor(r.y+r.height/2)};})()'}]);
                 if (!point) return false;
                 browser.sendInputEvent({type:'mouseDown', ...point, button:'left', clickCount:1});
                 browser.sendInputEvent({type:'mouseUp', ...point, button:'left', clickCount:1});
