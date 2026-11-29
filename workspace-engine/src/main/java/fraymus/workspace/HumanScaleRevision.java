@@ -22,6 +22,13 @@ final class HumanScaleRevision {
 
     private HumanScaleRevision() {}
 
+    static String approvalBlock(JSONObject measurement) {
+        for (Object blocker : measurement.getJSONArray("nativeBlockers")) {
+            if (SpatialHumanScale.WORKTOP.equals(blocker)) return "Worktop still blocks the tested path.";
+        }
+        return "";
+    }
+
     static Review replay(JSONObject parent, JSONObject handoff, double width, Path nativeDir) throws Exception {
         String text = revisedSource(parent, width);
         String sourceHash = MeasurementStore.hash(text);

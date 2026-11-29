@@ -381,6 +381,8 @@ public final class SpatialStore implements AutoCloseable {
         }
         if (choice != null && approvedDoorwayScene(choice) == null) {
             if (hasApproval) throw new IllegalStateException("This source already has an approved doorway revision.");
+            String obstruction = HumanScaleRevision.approvalBlock(choice.after());
+            if (!obstruction.isEmpty()) throw new IllegalStateException(obstruction);
             available();
             if (scenes.size() >= 32) throw new IllegalStateException("Spatial import history limit reached (32)");
             retainScene(choice.candidate().put("humanScaleRevision", choice.proposal()).put("importedAt", Instant.now().toString()));
@@ -392,6 +394,8 @@ public final class SpatialStore implements AutoCloseable {
             var row = new JSONObject().put("proposal", review.proposal()).put("after", review.after())
                     .put("status", sceneId != null ? "approved" : hasApproval ? "not-chosen" : "pending");
             if (sceneId != null) row.put("sceneId", sceneId);
+            String obstruction = HumanScaleRevision.approvalBlock(review.after());
+            if (!obstruction.isEmpty() && sceneId == null) row.put("approvalBlock", obstruction);
             rows.put(row);
         }
         return new JSONObject().put("status", hasApproval ? "approved" : "pending")

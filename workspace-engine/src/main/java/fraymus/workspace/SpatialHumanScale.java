@@ -20,14 +20,14 @@ final class SpatialHumanScale {
     private static final String LEFT="human-study-left";
     private static final String RIGHT="human-study-right";
     private static final String HEAD="human-study-header";
-    private static final String DESK="human-study-worktop";
+    static final String WORKTOP="human-study-worktop";
     private static final double TIGHT_MARGIN=.025;
     private static final double EPS=1e-5;
 
     private SpatialHumanScale() {}
 
     static JSONObject design(JSONObject input) {
-        SpatialScene.keys(input,"heightM","shouldersM","armSpanM","pose","openingWidthM","openingHeightM","worktopHeightM");
+        SpatialScene.keys(input,"heightM","shouldersM","armSpanM","pose","openingWidthM","openingHeightM","worktopHeightM","worktopInPath");
         double height=SpatialScene.number(input,"heightM",1.35,2.1);
         double shoulders=SpatialScene.number(input,"shouldersM",.19*height,.32*height);
         double armSpan=SpatialScene.number(input,"armSpanM",.9*height,1.12*height);
@@ -36,6 +36,7 @@ final class SpatialHumanScale {
         double width=SpatialScene.number(input,"openingWidthM",.60,2.6);
         double opening=SpatialScene.number(input,"openingHeightM",1.45,2.65);
         double worktop=SpatialScene.number(input,"worktopHeightM",.60,1.25);
+        boolean worktopInPath=input.has("worktopInPath") && input.getBoolean("worktopInPath");
         var shape=figure(height,shoulders,armSpan,pose.equals("arms-out"));
         var bounds=Bounds.of(shape);
         if (Math.abs(bounds.size()[1]-height)>EPS || pose.equals("arms-out") && Math.abs(bounds.size()[0]-armSpan)>EPS)
@@ -44,19 +45,24 @@ final class SpatialHumanScale {
         var center=bounds.center();
         center[2]+=1.25;
         String name=pose.equals("standing")?"Standing":"Arms out";
+        // Leave the pedestal and toolbox just outside the sweep so the top is the witness.
+        double worktopX=worktopInPath ? center[0]+bounds.size()[0]/2+.23 : 1.85;
+        double worktopZ=worktopInPath ? -.65 : 1.03;
+        String title=name+" reference · "+height+" m · "+width+" m doorway";
+        if (worktopInPath) title+=" · worktop in path";
         var objects=new JSONArray()
                 .put(box(FLOOR,"Floor",new double[]{0,-.08,0},new double[]{5.6,.16,5.2},0))
                 .put(box(LEFT,"Left jamb",new double[]{-width/2-.20,opening/2,0},new double[]{.40,opening,.22},0))
                 .put(box(RIGHT,"Right jamb",new double[]{width/2+.20,opening/2,0},new double[]{.40,opening,.22},0))
                 .put(box(HEAD,"Door header",new double[]{0,opening+.10,0},new double[]{width+.8,.20,.22},0))
-                .put(box(DESK,"Work surface",new double[]{1.85,worktop-.05,1.03},new double[]{.65,.10,.60},0))
-                .put(box("human-study-pedestal","Worktop support",new double[]{1.85,(worktop-.10)/2,1.03},
+                .put(box(WORKTOP,"Work surface",new double[]{worktopX,worktop-.05,worktopZ},new double[]{.65,.10,.60},0))
+                .put(box("human-study-pedestal","Worktop support",new double[]{worktopX,(worktop-.10)/2,worktopZ},
                         new double[]{.22,worktop-.10,.35},0))
-                .put(box("human-study-toolbox","Movable toolbox",new double[]{1.85,worktop+.075,1.03},
+                .put(box("human-study-toolbox","Movable toolbox",new double[]{worktopX,worktop+.075,worktopZ},
                         new double[]{.28,.15,.18},1.2))
                 .put(box(FIGURE,name+" human reference",center,bounds.size(),0).put("visualMesh",mesh.key()));
         return new JSONObject().put("format","fraynix.spatial-scene").put("version",1).put("units","m")
-                .put("frame","right-handed-y-up").put("title",name+" reference · "+height+" m · "+width+" m doorway")
+                .put("frame","right-handed-y-up").put("title",title)
                 .put("gravityMps2",9.81).put("source",new JSONObject().put("kind","synthetic").put("physicalProperties","declared")
                         .put("note","Parametric human reference. Authored height "+height+" m, shoulder joints "+shoulders+
                                 " m, extended arm span "+armSpan+" m. The standing envelope uses the actual mesh."))
@@ -71,7 +77,7 @@ final class SpatialHumanScale {
         var left=body(scene,LEFT);
         var right=body(scene,RIGHT);
         var header=body(scene,HEAD);
-        var desk=body(scene,DESK);
+        var desk=body(scene,WORKTOP);
         var mesh=SpatialGlb.asset(scene,person);
         var bounds=Bounds.of(mesh);
         var envelope=v(person.getJSONArray("size"));

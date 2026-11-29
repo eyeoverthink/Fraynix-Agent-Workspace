@@ -1,7 +1,7 @@
 const size = value => value.toFixed(2) + ' m';
 const gap = value => (value * 100).toFixed(1) + ' cm';
 const displayState = { pending: 'Awaiting choice', approved: 'Approved', 'not-chosen': 'Not chosen' };
-const blockerNames = { 'human-study-left': 'left jamb', 'human-study-right': 'right jamb', 'human-study-header': 'door header' };
+const blockerNames = { 'human-study-left': 'left jamb', 'human-study-right': 'right jamb', 'human-study-header': 'door header', 'human-study-worktop': 'worktop' };
 
 export class HumanScaleRevisionPanel {
     constructor(owner, parent) {
@@ -67,7 +67,7 @@ export class HumanScaleRevisionPanel {
         });
         this.approve.onclick = () => {
             const choice = this.selectedRow();
-            if (choice?.status !== 'pending') return;
+            if (choice?.status !== 'pending' || choice.approvalBlock) return;
             return this.action(async id => {
                 this.show(await owner.call('human-scale-revision-approve', { id, sha256: choice.proposal.sha256 }),
                     'Approved. Saved a separate doorway revision.');
@@ -108,7 +108,8 @@ export class HumanScaleRevisionPanel {
             this.selected = approved.length === 1 ? approved[0].proposal.sha256 : undefined;
         this.status.textContent = message ?? (
             review.status === 'approved' ? 'Approved revision and retained alternatives rechecked.' :
-            this.rows.length ? this.rows.length + ' verified proposals. Select one to approve.' :
+            this.rows.length ? this.rows.length + (this.rows.length === 1 ? ' verified proposal. ' : ' verified proposals. ') +
+                (this.rows.every(row => row.approvalBlock) ? 'The worktop blocks all alternatives.' : 'Select one to approve.') :
             'No saved doorway proposals for this scene.'
         );
         this.comparison.replaceChildren();
@@ -130,7 +131,7 @@ export class HumanScaleRevisionPanel {
             const digest = entry.proposal.sha256;
             const label = document.createElement('label');
             label.title = digest;
-            if (entry.status === 'pending' || entry.status === 'approved') {
+            if ((entry.status === 'pending' && !entry.approvalBlock) || entry.status === 'approved') {
                 const input = document.createElement('input');
                 input.type = 'radio';
                 input.name = 'doorway-selection';
@@ -151,7 +152,7 @@ export class HumanScaleRevisionPanel {
         row.append(header);
         const blockers = report.nativeBlockers.map(key => blockerNames[key] ?? key).join(', ');
         for (const text of [size(report.openingWidthM), report.status, gap(report.sideClearanceM),
-            gap(report.headClearanceM), blockers || 'None', displayState[entry?.status] ?? '']) {
+            gap(report.headClearanceM), blockers || 'None', entry?.approvalBlock ?? displayState[entry?.status] ?? '']) {
             row.insertCell().textContent = text;
         }
     }
@@ -162,7 +163,7 @@ export class HumanScaleRevisionPanel {
 
     updateActions() {
         const row = this.selectedRow();
-        this.approve.disabled = row?.status !== 'pending';
+        this.approve.disabled = row?.status !== 'pending' || Boolean(row.approvalBlock);
         this.openApproved.hidden = row?.status !== 'approved';
     }
 }

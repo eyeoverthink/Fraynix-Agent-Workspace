@@ -24,6 +24,7 @@ export class HumanScalePanel {
                     <label>Door height · m<input name="openingHeightM" type="number" min="1.45" max="2.65" step="0.01" value="2.05" required></label>
                     <label>Work surface height · m<input name="worktopHeightM" type="number" min="0.60" max="1.25" step="0.01" value="0.90" required></label>
                 </div>
+                <p class="spatial-note"><label><input name="worktopInPath" type="checkbox"> Place the work surface in the tested path</label></p>
                 <div class="spatial-task">
                     <button class="primary" type="submit">Build scene and check clearance</button>
                     <button id="human-scale-recheck" type="button" disabled>Recheck open scene</button>
@@ -90,7 +91,7 @@ export class HumanScalePanel {
         const create=form.querySelector('[type=submit]');
         form.onsubmit=event=>{
             event.preventDefault();
-            const parameters=Object.fromEntries(Array.from(new FormData(form),([name,value])=>[name,name==='pose'?value:Number(value)]));
+            const parameters=Object.fromEntries(Array.from(new FormData(form),([name,value])=>[name,name==='pose'?value:name==='worktopInPath'?true:Number(value)]));
             create.disabled=true;
             return owner.action(async()=>{
                 try {
@@ -194,7 +195,7 @@ export class HumanScalePanel {
         const detail=document.createElement('div');
         detail.textContent=`Figure ${metre(height)} tall × ${metre(width)} wide × ${metre(depth)} deep · Door ${metre(report.openingWidthM)} wide × ${metre(report.openingHeightM)} high · Work surface ${metre(report.worktopHeightM)} (${Math.round(report.worktopToStatureRatio*100)}% of stature)`;
         const native=document.createElement('div');
-        const names={'human-study-left':'left jamb','human-study-right':'right jamb','human-study-header':'door header'};
+        const names={'human-study-left':'left jamb','human-study-right':'right jamb','human-study-header':'door header','human-study-worktop':'worktop'};
         native.textContent=report.nativeBlockers.length
             ? 'Physics sweep hit '+report.nativeBlockers.map(key=>names[key]||key).join(', ')+'.'
             : 'Physics sweep found no obstruction.';
