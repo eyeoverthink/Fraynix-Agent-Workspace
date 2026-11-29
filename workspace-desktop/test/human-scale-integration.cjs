@@ -62,8 +62,8 @@ async function main() {
         await page.locator('#human-scale-panel > summary').click();
     }
 
-    async function capture(name) {
-        await page.locator('#human-scale-panel').evaluate(node=>node.scrollIntoView({block:'start'}));
+    async function capture(name,section='#human-scale-panel') {
+        await page.locator(section).evaluate(node=>node.scrollIntoView({block:'start'}));
         const canvas=page.locator('#spatial-stage canvas');
         const fallback=page.locator('#spatial-stage').getByText(
             'The 3D preview is unavailable on this display. Spatial scenes, measurements and exports are available.',
@@ -301,6 +301,28 @@ async function main() {
         assert.notEqual(secondReceipt.sha256,receipt.sha256);
         assert.equal(secondReceipt.handoffSha256,bundle.sha256);
         await assert.rejects(api('human-scale-return',{id:recipientId,text:second.text}),/original sender scene/);
+        await assert.rejects(api('human-scale-revision-offer',{id:recipientId,widthM:.88}),/different doorway width/);
+        await assert.rejects(api('human-scale-revision-offer',{id:recipientId,widthM:2.7}),/widthM/);
+        const shorter=await api('human-scale-revision-offer',{id:recipientId,widthM:1.70});
+        assert.equal(shorter.after.status,'blocked');
+        await page.locator('#human-scale-revision > summary').click();
+        assert.equal(await page.locator('#doorway-sender').isVisible(),false);
+        await page.locator('#doorway-width').fill('2.00');
+        await page.locator('#doorway-propose button[type=submit]').click();
+        const proposalPrefix='Saved doorway proposal to ';
+        const offer=page.locator('#doorway-status').filter({hasText:proposalPrefix});
+        await offer.waitFor();
+        const proposalBytes=await fs.readFile((await offer.textContent()).slice(proposalPrefix.length));
+        const proposal=JSON.parse(proposalBytes);
+        assert.equal(proposal.handoffSha256,bundle.sha256);
+        assert.equal(proposal.measured.status,'clear');
+        close(proposal.measured.sideClearanceM,.12);
+        close(proposal.measured.headClearanceM,.29);
+        assert.deepEqual(proposal.measured.nativeBlockers,[]);
+        assert.equal((await api('list')).scenes.length,2);
+        const proposalPath=path.join(output,'recipient-doorway-proposal.json');
+        await fs.writeFile(proposalPath,proposalBytes);
+        // Frame the actual comparison without exposing the temporary export path in the capture.
         await app.close();
         app=null;
         await open(project);
@@ -374,6 +396,102 @@ async function main() {
         await fs.writeFile(stored,originalLedger);
         assert.deepEqual(await history(),accepted);
 
+        const senderId=arms.scene.id;
+        const sendApproval=sha256=>api('human-scale-revision-approve',{id:senderId,sha256});
+        const stageRevision=text=>api('human-scale-revision-import',{id:senderId,text});
+        const readRevision=()=>api('human-scale-revision-review',{id:senderId});
+        assert.deepEqual(await readRevision(),{status:'empty'});
+        await assert.rejects(sendApproval(proposal.sha256),/Import and review/);
+        await assert.rejects(api('human-scale-revision-offer',{id:senderId,widthM:2}),/verified recipient handoff/);
+        await assert.rejects(api('human-scale-revision-import',{id:standing.scene.id,text:proposalBytes.toString('utf8')}),
+            /another handoff or scene/);
+        await assert.rejects(stageRevision(JSON.stringify({...proposal,widthM:2.1})),/checksum differs/);
+        await assert.rejects(stageRevision(resave({...proposal,measured:{...proposal.measured,sideClearanceM:.11}})),
+            /fresh native replay differs/i);
+        await assert.rejects(stageRevision(resave({...proposal,revisedSourceSha256:'f'.repeat(64)})),
+            /fresh native replay differs/i);
+        await assert.rejects(stageRevision(resave({...proposal,edits:['change the floor']})),/Unsupported spatial field/);
+        assert.deepEqual(await readRevision(),{status:'empty'});
+        const sceneCount=(await api('list')).scenes.length;
+        const firstProposal=await stageRevision(shorter.download.text);
+        assert.equal(firstProposal.status,'pending');
+
+        await page.locator('#human-scale-revision > summary').click();
+        await page.locator('#doorway-proposal-file').setInputFiles(proposalPath);
+        await page.locator('#doorway-status').filter({hasText:'Review both measurements before approval'}).waitFor();
+        const pending=await readRevision();
+        assert.equal(pending.status,'pending');
+        assert.equal(pending.proposal.sha256,proposal.sha256);
+        assert.equal(pending.before.status,'blocked');
+        assert.deepEqual(pending.before.nativeBlockers,['human-study-left','human-study-right']);
+        assert.deepEqual(pending.after,proposal.measured);
+        await assert.rejects(sendApproval(firstProposal.proposal.sha256),/Approve the exact current doorway proposal/);
+        assert.equal((await api('list')).scenes.length,sceneCount);
+        assert.equal(await page.locator('#doorway-propose').isVisible(),false);
+        await capture('sender-revision-pending','#human-scale-revision');
+        await app.close();
+        app=null;
+
+        await open(project);
+        const central=page.locator('#spatial-scenes');
+        await central.locator('option[value="'+senderId+'"]').waitFor({state:'attached'});
+        await central.selectOption(senderId);
+        await page.locator('#human-scale-revision > summary').click();
+        await page.locator('#doorway-recheck').click();
+        await page.locator('#doorway-status').filter({hasText:'Review both measurements before approval'}).waitFor();
+        assert.deepEqual(await readRevision(),pending);
+        await page.locator('#doorway-approve').click();
+        await page.locator('#doorway-status').filter({hasText:'Saved a separate doorway revision'}).waitFor();
+        const approved=await readRevision();
+        const revisionId=approved.sceneId;
+        assert.equal(approved.status,'approved');
+        assert.notEqual(revisionId,senderId);
+        assert.deepEqual(await sendApproval(proposal.sha256),approved);
+        assert.equal((await api('list')).scenes.length,sceneCount+1);
+        assert.deepEqual(await api('read',{id:senderId}),originalScene);
+        const revised=await api('read',{id:revisionId});
+        assert.equal(revised.sourceSha256,proposal.revisedSourceSha256);
+        assert.deepEqual(revised.humanScaleRevision,proposal);
+        const sourceBefore=JSON.parse(originalScene.sourceText);
+        const sourceAfter=JSON.parse(revised.sourceText);
+        const allowedChanges={
+            'human-study-left':['position',-1.2],
+            'human-study-right':['position',1.2],
+            'human-study-header':['size',2.8],
+        };
+        const afterBodies=sourceAfter.objects;
+        sourceBefore.title=sourceAfter.title;
+        for(const body of sourceBefore.objects) {
+            const permitted=allowedChanges[body.sourceId];
+            if (permitted) {
+                const [field,expected]=permitted;
+                const next=afterBodies.find(item=>item.sourceId===body.sourceId);
+                close(next[field][0],expected);
+                body[field][0]=next[field][0];
+            }
+        }
+        assert.deepEqual(sourceAfter,sourceBefore);
+        await capture('sender-revision-approved','#human-scale-revision');
+        await page.locator('#doorway-open-revision').click();
+        await central.locator('option[value="'+revisionId+'"]').waitFor({state:'attached'});
+        await page.waitForFunction(id=>{
+            const select=document.getElementById('spatial-scenes');
+            return select.value===id&&!select.disabled;
+        },revisionId);
+        await page.locator('#human-scale-recheck').click();
+        await check('Clear passage');
+        await capture('sender-revision-scene');
+        await app.close();
+        app=null;
+
+        await open(project);
+        assert.deepEqual(await readRevision(),approved);
+        assert.deepEqual(await api('read',{id:revisionId}),revised);
+        assert.deepEqual(await history(),accepted);
+        assert.deepEqual(await api('human-scale-recheck',{id:revisionId}),{
+            ...proposal.measured,sceneId:revisionId,sourceSha256:revised.sourceSha256,
+            figureId:object(revised,'human-reference').id});
+
         assert.deepEqual(errors,[]);
         if (noPreview) assert.equal(previewAvailable,false);
         const handoff={senderSceneId:bundle.sourceSceneId,recipientSceneId:recipientId,
@@ -382,7 +500,11 @@ async function main() {
         const returned={handoffSha256:accepted.handoffSha256,receipts:accepted.returns.length,
             receiptDigests:accepted.returns.map(row=>row.receipt.sha256),unchangedSource:true,
             wrongReturnRefusals:6,deduplicated:true,recheckedAfterRestart:true,tamperedLedgerRefused:true};
-        const result={passed:true,platform:process.platform,offlineRestart:true,previewAvailable,handoff,returned,
+        const revision={proposalSha256:proposal.sha256,sourceSceneId:senderId,approvedSceneId:revisionId,
+            sourceUnchanged:true,affectedObjects:Object.keys(allowedChanges),pendingAfterRestart:true,
+            approvedAfterRestart:true,repeatedApprovalSameScene:true,refusals:10,before:approved.before,after:approved.after};
+        await fs.writeFile(path.join(output,'approved-doorway-review.json'),JSON.stringify(approved,null,2)+'\n');
+        const result={passed:true,platform:process.platform,offlineRestart:true,previewAvailable,handoff,returned,revision,
             standing:summary(standing.proof),armsOut:summary(arms.proof),tall:summary(tall.report),tight:summary(tight.report),
             wide:summary(wide.report),obstruction:summary(obstruction),boundMismatchRefused:true,rotatedGeometryRefused:true,implausibleInputRefused:true,
             blenderProof,roundtrip};

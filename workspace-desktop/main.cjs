@@ -1388,7 +1388,15 @@ ipcMain.handle('workspace:request',async(event,input)=>{
         return nativeExports.save(input.command,extension,data.text,
           {sceneId:input.args.id,recordSha256:data.recordSha256},data.fileSha256);
       }
-      if(['human-scale-return','human-scale-return-history'].includes(input.command))
+      if(input.command==='human-scale-revision-offer'){
+        const result=await api('/api/spatial/'+input.command,input.args);
+        const {download,...review}=result;
+        review.saved=await nativeExports.save(input.command,'fraynix-doorway-revision.json',download.text,
+          {sceneId:input.args.id,recordSha256:download.recordSha256},download.fileSha256);
+        return review;
+      }
+      if(['human-scale-return','human-scale-return-history','human-scale-revision-import','human-scale-revision-review',
+          'human-scale-revision-approve'].includes(input.command))
         return api('/api/spatial/'+input.command,input.args);
       if(['human-scale','human-scale-recheck','human-scale-import'].includes(input.command)){
         const result=await api('/api/spatial/'+input.command,input.args||{});

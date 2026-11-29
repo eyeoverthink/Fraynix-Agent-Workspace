@@ -50,7 +50,7 @@ final class HumanScaleHandoff {
             throw new IllegalArgumentException("The handoff scene or evidence checksum differs.");
     }
 
-    private static void shape(JSONObject report) {
+    static void shape(JSONObject report) {
         var keys=new java.util.HashSet<>(Set.of("status","meshSha256","nativeBlockers"));
         keys.addAll(java.util.List.of(SCALARS));
         keys.addAll(java.util.List.of(VECTORS));
@@ -71,7 +71,7 @@ final class HumanScaleHandoff {
                 throw new IllegalArgumentException("The handoff blocker identity is invalid.");
     }
 
-    private static void finite(Object value) {
+    static void finite(Object value) {
         if (!(value instanceof Number number) || !Double.isFinite(number.doubleValue()) ||
                 Math.abs(number.doubleValue())>1_000_000 ||
                 number instanceof BigDecimal decimal && (Math.abs((long)decimal.scale())>40 || decimal.precision()>40))
@@ -118,7 +118,7 @@ final class HumanScaleHandoff {
             throw new IllegalStateException("The returned measurements differ from the fresh sender replay.");
     }
 
-    private static boolean checksumMatches(JSONObject data) {
+    static boolean checksumMatches(JSONObject data) {
         var payload = WorldFrames.copy(data);
         payload.remove("sha256");
         return WorldFrames.hash(payload).equals(data.getString("sha256"));
@@ -173,7 +173,7 @@ final class HumanScaleHandoff {
                 .put("recordSha256", payload.getString("sha256"));
     }
 
-    private static JSONObject portable(JSONObject report) {
+    static JSONObject portable(JSONObject report) {
         var result = WorldFrames.copy(report);
         result.remove("sceneId");
         result.remove("figureId");
@@ -181,7 +181,7 @@ final class HumanScaleHandoff {
         return result;
     }
 
-    private static JSONObject seal(JSONObject payload) {
+    static JSONObject seal(JSONObject payload) {
         return payload.put("sha256", WorldFrames.hash(payload));
     }
 }

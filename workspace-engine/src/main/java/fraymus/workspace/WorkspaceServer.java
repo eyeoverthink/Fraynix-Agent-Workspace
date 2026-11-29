@@ -187,7 +187,7 @@ public final class WorkspaceServer implements AutoCloseable {
                     case "/api/spatial/image-assembly" -> 2_900_000;
                     case "/api/spatial/shot-import" -> 10_010_000;
                     case "/api/spatial/human-scale-import" -> 525_000;
-                    case "/api/spatial/human-scale-return" -> 34_000;
+                    case "/api/spatial/human-scale-return", "/api/spatial/human-scale-revision-import" -> 34_000;
                     default -> 2_100_000;
                 };
                 byte[] body = exchange.getRequestBody().readNBytes(bodyLimit+1);
@@ -841,7 +841,9 @@ public final class WorkspaceServer implements AutoCloseable {
                     }
                     case "/api/spatial/human-scale", "/api/spatial/human-scale-recheck", "/api/spatial/human-scale-import",
                          "/api/spatial/human-scale-export", "/api/spatial/human-scale-receipt",
-                         "/api/spatial/human-scale-return", "/api/spatial/human-scale-return-history" -> {
+                         "/api/spatial/human-scale-return", "/api/spatial/human-scale-return-history",
+                         "/api/spatial/human-scale-revision-offer", "/api/spatial/human-scale-revision-import",
+                         "/api/spatial/human-scale-revision-review", "/api/spatial/human-scale-revision-approve" -> {
                         if (agency.busy() || sharedBusy043() || goals.workflowReserved() || goals.ownsSpatial())
                             throw new IllegalStateException("Finish active work before running the human scale check.");
                         result=switch(route) {
@@ -851,6 +853,10 @@ public final class WorkspaceServer implements AutoCloseable {
                             case "/api/spatial/human-scale-receipt" -> spatial.exportHumanScaleHandoff(input,true);
                             case "/api/spatial/human-scale-return" -> spatial.acceptHumanScaleReturn(input);
                             case "/api/spatial/human-scale-return-history" -> spatial.reviewHumanScaleReturns(input);
+                            case "/api/spatial/human-scale-revision-offer" -> spatial.offerHumanScaleRevision(input);
+                            case "/api/spatial/human-scale-revision-import" -> spatial.stageHumanScaleRevision(input);
+                            case "/api/spatial/human-scale-revision-review" -> spatial.reviewHumanScaleRevision(input,false);
+                            case "/api/spatial/human-scale-revision-approve" -> spatial.reviewHumanScaleRevision(input,true);
                             default -> spatial.createHumanScale(input);
                         };
                     }

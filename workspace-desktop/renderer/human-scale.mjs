@@ -1,3 +1,5 @@
+import {HumanScaleRevisionPanel} from './human-scale-revision.mjs';
+
 const metre=value=>value.toFixed(2)+' m';
 const centimetre=value=>(value*100).toFixed(1)+' cm';
 
@@ -47,6 +49,7 @@ export class HumanScalePanel {
                 <ol id="human-scale-return-records"></ol>
             </details>`;
         stage.before(this.root);
+        this.revisions=new HumanScaleRevisionPanel(owner,this.root);
         const form=this.root.querySelector('form');
         this.report=this.root.querySelector('#human-scale-report');
         this.recheck=this.root.querySelector('#human-scale-recheck');
@@ -169,6 +172,7 @@ export class HumanScalePanel {
     bind(scene) {
         this.sceneId=scene?.objects?.some(item=>item.sourceId==='human-reference')?scene.id:null;
         this.handoff=scene?.humanScaleHandoff;
+        this.revisions.bind(this.sceneId?scene:null);
         this.recheck.disabled=!this.sceneId;
         this.bundleButton.disabled=!this.sceneId;
         this.receiptButton.disabled=!this.handoff;
