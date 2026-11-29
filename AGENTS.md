@@ -1,3 +1,7 @@
+## Edition 286 — Build and measure human-scale scenes
+
+2026-11-28. Spatial generated adjustable human meshes and measured native doorway passage. Standing cleared an 88 cm opening, arms extended hit both jambs, a tall profile hit the header, and a cart obstructed a geometrically clear opening. Saved poses rechecked offline after restart. Blender 5.3.0 measured the editable geometry and widened the opening to 2 m; Fraynix reimported it and reported 12 cm per side with the same figure. See [README-286](README-286.md) and [the implementation plan](docs/publication286/plan.md).
+
 ## Edition 285 — Adjust Blender cut frames in Fraynix
 
 2026-11-28. Fraynix moved Blender cuts from 49 and 105 to 41 and 113. CASE A17 had 82 → 90 visible centers. Java verified all 144 route frames, 11 legs, the 1 m aisle and both shelves. The import, edited review and approval survived three offline restarts. Blender 5.3.0 independently replayed both native camera scenes. See [README-285](README-285.md) and [the implementation plan](docs/publication285/plan.md).

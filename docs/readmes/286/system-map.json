@@ -1,0 +1,62 @@
+{
+  "summary": "Java builds a human reference mesh, measures an authored scene and checks doorway passage.",
+  "modules": [
+    {
+      "title": "Java mannequin and native doorway sweep",
+      "source": "workspace-engine/src/main/java/fraymus/workspace/SpatialHumanScale.java",
+      "note": "docs/obsidian/294-human-scale.md"
+    },
+    {
+      "title": "Spatial human scale controls",
+      "source": "workspace-desktop/renderer/human-scale.mjs",
+      "note": "docs/obsidian/294-human-scale.md"
+    },
+    {
+      "title": "Blender scene exchange",
+      "source": "workspace-desktop/blender-exchange.py",
+      "note": "docs/obsidian/294-human-scale.md"
+    },
+    {
+      "title": "Offline Spatial and Blender acceptance test",
+      "source": "workspace-desktop/test/human-scale-integration.cjs",
+      "note": "docs/obsidian/294-human-scale.md"
+    },
+    {
+      "title": "Independent Blender dimensions and edit",
+      "source": "workspace-desktop/test/human-scale-blender.py",
+      "note": "docs/obsidian/294-human-scale.md"
+    }
+  ],
+  "screenshots": [
+    {
+      "title": "The standing figure clears the 88 cm doorway",
+      "path": "docs/readmes/286/standing-clearance.png"
+    },
+    {
+      "title": "Extending both arms blocks the same doorway",
+      "path": "docs/readmes/286/arms-out-blocked.png"
+    },
+    {
+      "title": "Fraynix rechecks the wider door imported from Blender",
+      "path": "docs/readmes/286/blender-widened.png"
+    }
+  ],
+  "evidence": [
+    {
+      "title": "Download the clearance results",
+      "path": "docs/readmes/286/result.json"
+    },
+    {
+      "title": "Download the editable Spatial scene",
+      "path": "docs/readmes/286/human-scale-scene.json"
+    },
+    {
+      "title": "Download the Blender geometry proof",
+      "path": "docs/readmes/286/blender-proof.json"
+    },
+    {
+      "title": "Design and reproduction",
+      "path": "docs/publication286/plan.md"
+    }
+  ]
+}

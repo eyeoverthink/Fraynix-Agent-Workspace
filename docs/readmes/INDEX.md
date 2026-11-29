@@ -1,5 +1,7 @@
 [Edition166 — guarded domain and archive rehearsal](../../README-166.md) | [Offline guide](166/index.html)
 
+[Edition 286 — Build and measure human-scale scenes](../../README-286.md) · [Walkthrough](286/index.html)
+
 [Edition 285 — Adjust Blender cut frames in Fraynix](../../README-285.md) · [Walkthrough](285/index.html)
 
 [Edition 284 — Review exact two-camera Blender switches](../../README-284.md) · [Walkthrough](284/index.html)

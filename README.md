@@ -2,6 +2,6 @@
 
 [Download and run on Mac, Linux or Windows](docs/INSTALL.md) · [Independent system review](docs/publication244/review.md)
 
-[Edition 285 — Adjust Blender cut frames in Fraynix](README-285.md) · [Previous edition](README-284.md) · [Offline walkthrough](docs/readmes/285/index.html) · [Full history](docs/readmes/INDEX.md)
+[Edition 286 — Build and measure human-scale scenes](README-286.md) · [Previous edition](README-285.md) · [Offline walkthrough](docs/readmes/286/index.html) · [Full history](docs/readmes/INDEX.md)
 
-Adjust the cut frames in a two-camera shot, compare label visibility against the preceding cut and verify the approved sequence in Blender.
+Build a proportioned human reference figure, measure its clearance through a scene and recheck an editable Blender revision.
