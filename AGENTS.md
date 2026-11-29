@@ -1,3 +1,7 @@
+## Edition 285 — Adjust Blender cut frames in Fraynix
+
+2026-11-28. Fraynix moved Blender cuts from 49 and 105 to 41 and 113. CASE A17 had 82 → 90 visible centers. Java verified all 144 route frames, 11 legs, the 1 m aisle and both shelves. The import, edited review and approval survived three offline restarts. Blender 5.3.0 independently replayed both native camera scenes. See [README-285](README-285.md) and [the implementation plan](docs/publication285/plan.md).
+
 ## Edition 284 — Review exact two-camera Blender switches
 
 2026-11-28. Two editable Blender cameras switched at frames 49 and 105. Java verified exact camera selection and original crate motion on all 144 frames. CASE A17 gained 31 visible centers. A pending review and approved sequence survived separate offline restarts. Blender 5.3.0 reopened the export, confirmed both cut frames and rendered their first boundary. See [README-284](README-284.md) and [the implementation plan](docs/publication284/plan.md).

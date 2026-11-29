@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "latest": 284,
+  "latest": 285,
   "canonicalization": "UTF-8 without BOM; CRLF normalized to LF for text",
   "editions": [
     {
@@ -272007,6 +272007,80 @@
         {
           "path": "docs/readmes/284/system-map.json",
           "sha256": "9d10f3a58323e5a091d322fdae9d5a8d7cb495b42d7748fc19bad2e064c6f0ec",
+          "kind": "text"
+        }
+      ]
+    },
+    {
+      "number": 285,
+      "date": "2026-11-28",
+      "title": "Adjust Blender cut frames in Fraynix",
+      "status": "published",
+      "markdown": "README-285.md",
+      "markdownSha256": "c70e90debe82b083513dc7ff15e278c17e8e6c9f8cff682193be84b0aeadaf54",
+      "snapshotDirectory": "docs/readmes/285",
+      "companion": "docs/readmes/285/index.html",
+      "tag": "readme-285",
+      "sourceBaseline": "f6487ca36348138db03a3009b0625da32861e1d7",
+      "snapshotFiles": [
+        {
+          "path": "docs/readmes/285/blender-at-switch.png",
+          "sha256": "9e9ce5df9d259dfef54e4f49128f6afcc8ab6939baf13594cc02e3cad403c8ac",
+          "kind": "binary"
+        },
+        {
+          "path": "docs/readmes/285/blender-before-switch.png",
+          "sha256": "26d774f9ac5fbf390d4b2756cc195b9856afa964c937079b2e041c7a04f64ce6",
+          "kind": "binary"
+        },
+        {
+          "path": "docs/readmes/285/blender-proof.json",
+          "sha256": "623ae0e3d994ed97b5e5797a9257a72f02fa5dca9920f87ca070eeec8b6f0218",
+          "kind": "text"
+        },
+        {
+          "path": "docs/readmes/285/cut-comparison.png",
+          "sha256": "cbb964d33bf830d849e6725f616b283bd2dd86d53c88bc2538316fe7a5f3c0fe",
+          "kind": "binary"
+        },
+        {
+          "path": "docs/readmes/285/cut-continuity.png",
+          "sha256": "3172d04ec0b4c8cf2fd28de297ad1aeeede80a25e34181edaa912ee6e01425c9",
+          "kind": "binary"
+        },
+        {
+          "path": "docs/readmes/285/cut-editor.png",
+          "sha256": "8f88cc8299449fca800c8535f6c02a1955d8b4178955ce5fb603f10dd3279783",
+          "kind": "binary"
+        },
+        {
+          "path": "docs/readmes/285/file-inventory.json",
+          "sha256": "edf92b445a1149fce538e842cb15dd746d38cd5f6fc573e9e3f47f4b36f4df75",
+          "kind": "text"
+        },
+        {
+          "path": "docs/readmes/285/FILE_TREE.md",
+          "sha256": "fab63c68ebf239410c94c0f5510f313856ddb3ce5b7c415366fe10a0151730be",
+          "kind": "text"
+        },
+        {
+          "path": "docs/readmes/285/index.html",
+          "sha256": "48df11963abbe5f026cf5568a3afdb4116123737fd7983ad5a9395bd410260f8",
+          "kind": "text"
+        },
+        {
+          "path": "docs/readmes/285/result.json",
+          "sha256": "eac6f8a56fe8daa0560c0a39bc559e7ff9a6e440d34cfc3d7a1036c15fde7603",
+          "kind": "text"
+        },
+        {
+          "path": "docs/readmes/285/sequence-approval.json",
+          "sha256": "c1840f372f8f89bf29e44d678d3f6cf8767e84e87e7d50de582d5e9b86ff897d",
+          "kind": "text"
+        },
+        {
+          "path": "docs/readmes/285/system-map.json",
+          "sha256": "760cc629aaa04d2fc6fa687a9df95c52585ac5c564df76a690697d21a07adcb3",
           "kind": "text"
         }
       ]

@@ -1,0 +1,75 @@
+{
+  "summary": "Fraynix measures how moving a camera cut changes label visibility and verifies the route before approval.",
+  "modules": [
+    {
+      "title": "Two camera tracks and editable cut frames",
+      "source": "workspace-engine/src/main/java/fraymus/workspace/RouteCameraSequence.java",
+      "note": "docs/obsidian/293-fraynix-cut-editor.md"
+    },
+    {
+      "title": "Cut edit, visibility comparison and approval",
+      "source": "workspace-engine/src/main/java/fraymus/workspace/RouteShotCameraReview.java",
+      "note": "docs/obsidian/293-fraynix-cut-editor.md"
+    },
+    {
+      "title": "Spatial cut editor",
+      "source": "workspace-desktop/renderer/route-camera-review.mjs",
+      "note": "docs/obsidian/293-fraynix-cut-editor.md"
+    },
+    {
+      "title": "Editable native sequence export",
+      "source": "workspace-desktop/blender-route-shot.py",
+      "note": "docs/obsidian/293-fraynix-cut-editor.md"
+    },
+    {
+      "title": "Native and offline cut-edit acceptance test",
+      "source": "workspace-desktop/test/route-shot-sequence-integration.cjs",
+      "note": "docs/obsidian/293-fraynix-cut-editor.md"
+    },
+    {
+      "title": "Independent Blender readback",
+      "source": "workspace-desktop/test/route-shot-blender.py",
+      "note": "docs/obsidian/293-fraynix-cut-editor.md"
+    }
+  ],
+  "screenshots": [
+    {
+      "title": "Fraynix with adjusted cut frames awaiting verification",
+      "path": "docs/readmes/285/cut-editor.png"
+    },
+    {
+      "title": "Verified comparison with the preceding cut",
+      "path": "docs/readmes/285/cut-comparison.png"
+    },
+    {
+      "title": "Verified moving crate and label centers across the edited cuts",
+      "path": "docs/readmes/285/cut-continuity.png"
+    },
+    {
+      "title": "Blender frame 40 from the first camera",
+      "path": "docs/readmes/285/blender-before-switch.png"
+    },
+    {
+      "title": "Blender frame 41 from the second camera",
+      "path": "docs/readmes/285/blender-at-switch.png"
+    }
+  ],
+  "evidence": [
+    {
+      "title": "Download the switch and replay result",
+      "path": "docs/readmes/285/result.json"
+    },
+    {
+      "title": "Download the sequence approval receipt",
+      "path": "docs/readmes/285/sequence-approval.json"
+    },
+    {
+      "title": "Download Blender readback evidence",
+      "path": "docs/readmes/285/blender-proof.json"
+    },
+    {
+      "title": "Design and reproduction",
+      "path": "docs/publication285/plan.md"
+    }
+  ]
+}

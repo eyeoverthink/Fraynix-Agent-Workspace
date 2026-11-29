@@ -1,0 +1,82 @@
+{
+  "id": "842b707b49cb0a8100965eac7140540ec73602679ac8ed5c742d1da1194d67a8",
+  "status": "applied",
+  "review": {
+    "blenderSha256": "43f2aba964065c3b0f00f1300f4519bd245e4ad98feb02f4f5efc02b46079de9",
+    "comparison": {
+      "routeContinuousFrames": 144,
+      "frames": 144,
+      "witnessFrame": 111,
+      "cameraFramesChanged": 16,
+      "labels": [
+        {
+          "before": 82,
+          "gained": 8,
+          "lost": 0,
+          "id": "label-1",
+          "text": "CASE A17",
+          "after": 90
+        },
+        {
+          "before": 3,
+          "gained": 0,
+          "lost": 0,
+          "id": "label-cedc8fdd",
+          "text": "BAY RESERVE",
+          "after": 3
+        }
+      ],
+      "cuts": [
+        {
+          "visibleBefore": [],
+          "routeStepM": 0.024685314685314458,
+          "from": "a",
+          "visibleAfter": [],
+          "to": "b",
+          "blenderFrame": 41,
+          "frame": 40
+        },
+        {
+          "visibleBefore": [
+            "label-1"
+          ],
+          "routeStepM": 0.02468531468531468,
+          "from": "b",
+          "visibleAfter": [],
+          "to": "a",
+          "blenderFrame": 113,
+          "frame": 112
+        }
+      ]
+    },
+    "previousReviewId": "bfb37e1ca69e8a04ae09691f3207c6c67cfa03659a086c4f6d15cb94e3ea8f54",
+    "reserved": {
+      "shelfRevealFrames": 13,
+      "frameCount": 144,
+      "witnessFrame": 38,
+      "reservedSha256": "0b5718b5105c62b2ad87d624594064632328aadd622d6258ea754ebdb697b687",
+      "routeProof": {
+        "legs": 11,
+        "routeEvidenceSha256": "fcf5442a9690f2cf969a30d5ae7cc7b1a171631e8d91c259b569d3952bbd194c",
+        "aisleWidthM": 1,
+        "shelves": 2
+      },
+      "id": "a34f9608c672654e2cfe1a44f55750fce8d4ec692d33b6c01deae917db3d6ea4",
+      "minimumAngleDeg": 59.74952963761817
+    },
+    "blenderVersion": "5.3.0",
+    "format": "fraynix.blender-camera-review-v1",
+    "baseId": "99a43f9121ff65108b0367da5efa92c1ad1c44e0936ca5312c08961a1ac014fc",
+    "candidateId": "a34f9608c672654e2cfe1a44f55750fce8d4ec692d33b6c01deae917db3d6ea4"
+  },
+  "takes": {
+    "clean": {
+      "sha256": "1ac59c7911ac4914db2313e8f46e015338d923d10cad8f36e0079e2ea5350323",
+      "bytes": 1739394
+    },
+    "annotated": {
+      "sha256": "6349d3755ef89b14f96c251a524b7774bb1b028837b5fba3230edc8e9cd586f3",
+      "bytes": 1830244
+    }
+  }
+}

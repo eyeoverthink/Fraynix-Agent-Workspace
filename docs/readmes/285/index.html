@@ -1,0 +1,188 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Fraynix 285 · Adjust Blender cut frames in Fraynix</title>
+<style>
+body {background:#101923;color:#e7f0f5;font:16px/1.55 system-ui;margin:0}
+main {max-width:68rem;margin:auto;padding:clamp(16px,5vw,45px)}
+a {color:#9be4d3} h1 {line-height:1.12;font-size:clamp(2rem,5vw,3rem)}
+nav {display:flex;gap:1rem;flex-wrap:wrap} figure {margin:1.35rem 0}
+img {max-width:100%;height:auto;border:1px solid #3b5064;border-radius:8px}
+input,select {font:inherit;max-width:100%;margin:0.3rem 0;padding:0.4rem}
+li {overflow-wrap:anywhere}
+.oracle {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,15rem),1fr));gap:.8rem}
+</style>
+<main><h1>Adjust Blender cut frames in Fraynix</h1>
+<p>Move the cut frames, compare label visibility and replay the approved sequence in Blender.</p>
+<nav><a href="../../../README-285.md">App guide</a><a href="../284/index.html">Edition 284</a>
+<a href="../../publication285/plan.md">Reproduction</a>
+<a href="result.json" download>Download the switch and replay result</a>
+<a href="sequence-approval.json" download>Download the sequence approval receipt</a>
+<a href="blender-proof.json" download>Download Blender readback evidence</a><a href="#system">System files</a></nav>
+<figure><img src="cut-editor.png" alt="Fraynix with adjusted cut frames awaiting verification"><figcaption>Fraynix with adjusted cut frames awaiting verification</figcaption></figure>
+<figure><img src="cut-comparison.png" alt="Verified comparison with the preceding cut"><figcaption>Verified comparison with the preceding cut</figcaption></figure>
+<figure><img src="cut-continuity.png" alt="Verified moving crate and label centers across the edited cuts"><figcaption>Verified moving crate and label centers across the edited cuts</figcaption></figure>
+<figure><img src="blender-before-switch.png" alt="Blender frame 40 from the first camera"><figcaption>Blender frame 40 from the first camera</figcaption></figure>
+<figure><img src="blender-at-switch.png" alt="Blender frame 41 from the second camera"><figcaption>Blender frame 41 from the second camera</figcaption></figure>
+<h2 id="system">System files</h2>
+<label>Module <select id="modules"><option value="">Choose a module</option></select></label>
+<p><a id="module-link" hidden>Open source</a></p>
+<label>Filter file inventory <input id="filter" type="search"></label><ul id="files"></ul>
+</main>
+<script id="system-data" type="application/json">{
+  "summary": "Fraynix measures how moving a camera cut changes label visibility and verifies the route before approval.",
+  "modules": [
+    {
+      "title": "Two camera tracks and editable cut frames",
+      "source": "workspace-engine/src/main/java/fraymus/workspace/RouteCameraSequence.java",
+      "note": "docs/obsidian/293-fraynix-cut-editor.md"
+    },
+    {
+      "title": "Cut edit, visibility comparison and approval",
+      "source": "workspace-engine/src/main/java/fraymus/workspace/RouteShotCameraReview.java",
+      "note": "docs/obsidian/293-fraynix-cut-editor.md"
+    },
+    {
+      "title": "Spatial cut editor",
+      "source": "workspace-desktop/renderer/route-camera-review.mjs",
+      "note": "docs/obsidian/293-fraynix-cut-editor.md"
+    },
+    {
+      "title": "Editable native sequence export",
+      "source": "workspace-desktop/blender-route-shot.py",
+      "note": "docs/obsidian/293-fraynix-cut-editor.md"
+    },
+    {
+      "title": "Native and offline cut-edit acceptance test",
+      "source": "workspace-desktop/test/route-shot-sequence-integration.cjs",
+      "note": "docs/obsidian/293-fraynix-cut-editor.md"
+    },
+    {
+      "title": "Independent Blender readback",
+      "source": "workspace-desktop/test/route-shot-blender.py",
+      "note": "docs/obsidian/293-fraynix-cut-editor.md"
+    }
+  ],
+  "screenshots": [
+    {
+      "title": "Fraynix with adjusted cut frames awaiting verification",
+      "path": "docs/readmes/285/cut-editor.png"
+    },
+    {
+      "title": "Verified comparison with the preceding cut",
+      "path": "docs/readmes/285/cut-comparison.png"
+    },
+    {
+      "title": "Verified moving crate and label centers across the edited cuts",
+      "path": "docs/readmes/285/cut-continuity.png"
+    },
+    {
+      "title": "Blender frame 40 from the first camera",
+      "path": "docs/readmes/285/blender-before-switch.png"
+    },
+    {
+      "title": "Blender frame 41 from the second camera",
+      "path": "docs/readmes/285/blender-at-switch.png"
+    }
+  ],
+  "evidence": [
+    {
+      "title": "Download the switch and replay result",
+      "path": "docs/readmes/285/result.json"
+    },
+    {
+      "title": "Download the sequence approval receipt",
+      "path": "docs/readmes/285/sequence-approval.json"
+    },
+    {
+      "title": "Download Blender readback evidence",
+      "path": "docs/readmes/285/blender-proof.json"
+    },
+    {
+      "title": "Design and reproduction",
+      "path": "docs/publication285/plan.md"
+    }
+  ]
+}</script>
+<script id="inventory-data" type="application/json">[
+  {
+    "path": "docs/obsidian/293-fraynix-cut-editor.canvas",
+    "bytes": 828,
+    "sha256": "be362ebdd64f723763ae8f857ebc5e9a74825c1bcfeaf0ac2f94cc1f42ad2d7d",
+    "hashKind": "utf8-lf"
+  },
+  {
+    "path": "docs/obsidian/293-fraynix-cut-editor.md",
+    "bytes": 339,
+    "sha256": "94101e34bb6dfb888c2f2265af46e8255a1dc8b95f6bf77da7a63764868d9e00",
+    "hashKind": "utf8-lf"
+  },
+  {
+    "path": "docs/publication285/plan.md",
+    "bytes": 2156,
+    "sha256": "86554e2141e728be15772fb1e6ce06f32fd4ad827d7af8cb40faa8da48d3db6a",
+    "hashKind": "utf8-lf"
+  },
+  {
+    "path": "workspace-desktop/blender-route-shot.py",
+    "bytes": 9568,
+    "sha256": "5dd1100115f7258595e669fe0c616a1ff2c80fe9b7752a5ad4a363f0ce1c6bbc",
+    "hashKind": "utf8-lf"
+  },
+  {
+    "path": "workspace-desktop/renderer/route-camera-review.mjs",
+    "bytes": 9850,
+    "sha256": "116372b063465bcdd7d0d1752125bbba82900bb5cb00872cda855e6d5e76dabe",
+    "hashKind": "utf8-lf"
+  },
+  {
+    "path": "workspace-desktop/test/route-shot-blender.py",
+    "bytes": 8278,
+    "sha256": "5b6702f8900a58506d2c68554bcf6aad5f7760cc185c0c73be628153d9548543",
+    "hashKind": "utf8-lf"
+  },
+  {
+    "path": "workspace-desktop/test/route-shot-sequence-integration.cjs",
+    "bytes": 17492,
+    "sha256": "c4ee961e43fa47ed48bd6b54a86892427b8cbe5292c2915e514eb81d3e964ec7",
+    "hashKind": "utf8-lf"
+  },
+  {
+    "path": "workspace-engine/src/main/java/fraymus/workspace/RouteCameraSequence.java",
+    "bytes": 4789,
+    "sha256": "4611b34d9f758971c3df59c841883d30de091b4643d74eeadaffe5b7fd658621",
+    "hashKind": "utf8-lf"
+  },
+  {
+    "path": "workspace-engine/src/main/java/fraymus/workspace/RouteShotCameraReview.java",
+    "bytes": 14258,
+    "sha256": "4ee5a0427af7fdee73f4d1db47de7b4dead282723a3d3dd1f1b67e4ac5234366",
+    "hashKind": "utf8-lf"
+  }
+]</script>
+<script>
+const system = JSON.parse(document.querySelector('#system-data').textContent);
+const inventory = JSON.parse(document.querySelector('#inventory-data').textContent);
+const select = document.querySelector('#modules');
+const link = document.querySelector('#module-link');
+const filter = document.querySelector('#filter');
+for (const item of system.modules) select.add(new Option(item.title,item.source));
+select.addEventListener('change',() => {
+  link.hidden=!select.value;
+  if(select.value) link.href='../../../'+select.value;
+});
+function render() {
+  const match=filter.value.toLowerCase();
+  const rows=inventory.filter(row=>row.path.toLowerCase().includes(match)).map(row=>{
+    const item=document.createElement('li');
+    const file=document.createElement('a');
+    file.href='../../../'+row.path;
+    file.textContent=row.path;
+    item.append(file);
+    return item;
+  });
+  document.querySelector('#files').replaceChildren(...rows);
+}
+filter.addEventListener('input',render);
+render();
+</script></html>
