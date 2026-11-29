@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "latest": 287,
+  "latest": 288,
   "canonicalization": "UTF-8 without BOM; CRLF normalized to LF for text",
   "editions": [
     {
@@ -272250,6 +272250,80 @@
           "path": "docs/readmes/287/two-room-pavilion.glb",
           "sha256": "c5fac530a7c1c4f37345dcffcf381d9a67e5cd35abf54ec8ba79259fa8c04659",
           "kind": "binary"
+        }
+      ]
+    },
+    {
+      "number": 288,
+      "date": "2026-11-29",
+      "title": "Send a human-scale scene and replay its evidence",
+      "status": "published",
+      "markdown": "README-288.md",
+      "markdownSha256": "2719402c09afce58b6c49ef7cdeceb18232db326c8d203c5fdb0e1dc84630ced",
+      "snapshotDirectory": "docs/readmes/288",
+      "companion": "docs/readmes/288/index.html",
+      "tag": "readme-288",
+      "sourceBaseline": "cf86873c70f8368e2197b6de7f6abecc8f5d1e0a",
+      "snapshotFiles": [
+        {
+          "path": "docs/readmes/288/file-inventory.json",
+          "sha256": "66842a39d398fff698730c6a7a00494ab41fcca0c2f953b1d466a040a690da6d",
+          "kind": "text"
+        },
+        {
+          "path": "docs/readmes/288/FILE_TREE.md",
+          "sha256": "fc3898c5fc2f06ac58ddd97bab5fe3f824d03b994cd433f8667c8526f51d1374",
+          "kind": "text"
+        },
+        {
+          "path": "docs/readmes/288/index.html",
+          "sha256": "978f9c154b6f80531ea779a7618493dcf5db3bdac77da2aed7ac8bfb40e933a8",
+          "kind": "text"
+        },
+        {
+          "path": "docs/readmes/288/no-preview-result.json",
+          "sha256": "87d97eff6d01ba0916bc445d1b29bcd88417cd5fb1ccc8e05c153f025e448b4d",
+          "kind": "text"
+        },
+        {
+          "path": "docs/readmes/288/recipient-no-preview.png",
+          "sha256": "702253dbd2c0bbb1077490c459272cb03cfdc047a9850eb34d774fc048f3a0b3",
+          "kind": "binary"
+        },
+        {
+          "path": "docs/readmes/288/recipient-replay.png",
+          "sha256": "71fe761cc036c1838e0694b8ccca14a318db1616fd53e75ee2941a080ef49b50",
+          "kind": "binary"
+        },
+        {
+          "path": "docs/readmes/288/recipient-restart.png",
+          "sha256": "fdabc3a7b1db9202c95b3e55f39bf0bf089f4c861a70a29675b25d7de5d0b191",
+          "kind": "binary"
+        },
+        {
+          "path": "docs/readmes/288/recipient.fraynix-human-replay.json",
+          "sha256": "39b8be15a03059404b02e1a79a91c5a8c7ba05aa5ad5c89908fc057cc96802e8",
+          "kind": "text"
+        },
+        {
+          "path": "docs/readmes/288/result.json",
+          "sha256": "f161bcd93376f42e70c7ba9dfe5817e31a79cc44b2cfe93a3b05fd6f13d8f549",
+          "kind": "text"
+        },
+        {
+          "path": "docs/readmes/288/sender-handoff.png",
+          "sha256": "88585de81fb08eda3e463debab0782917c817fb01511f33fa3eab50cd86718f0",
+          "kind": "binary"
+        },
+        {
+          "path": "docs/readmes/288/sender.fraynix-human-scale.json",
+          "sha256": "8a9cafb60d76b2aff30a0f2887b4756896257941cb8049d272b4261374c4d7f6",
+          "kind": "text"
+        },
+        {
+          "path": "docs/readmes/288/system-map.json",
+          "sha256": "f670fe8483d29a3e45c3a1ba56bf395f85ce3d91f289cb0ff9fc2e3b8ae6dcac",
+          "kind": "text"
         }
       ]
     }

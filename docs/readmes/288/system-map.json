@@ -1,0 +1,70 @@
+{
+  "summary": "Share an exact human-scale scene and reproduce the native measurements in a clean project.",
+  "modules": [
+    {
+      "title": "Portable handoff and receipt",
+      "source": "workspace-engine/src/main/java/fraymus/workspace/HumanScaleHandoff.java",
+      "note": "docs/obsidian/296-human-scale-handoff.md"
+    },
+    {
+      "title": "Native figure and clearance checks",
+      "source": "workspace-engine/src/main/java/fraymus/workspace/SpatialHumanScale.java",
+      "note": "docs/obsidian/296-human-scale-handoff.md"
+    },
+    {
+      "title": "Sender and recipient controls",
+      "source": "workspace-desktop/renderer/human-scale.mjs",
+      "note": "docs/obsidian/296-human-scale-handoff.md"
+    },
+    {
+      "title": "Windows fixture and recipient acceptance test",
+      "source": "workspace-desktop/test/human-scale-integration.cjs",
+      "note": "docs/obsidian/296-human-scale-handoff.md"
+    },
+    {
+      "title": "Hosted acceptance workflow",
+      "source": ".github/workflows/portable-workspace.yml",
+      "note": "docs/obsidian/296-human-scale-handoff.md"
+    }
+  ],
+  "screenshots": [
+    {
+      "title": "The sender scene offers an export of its authored geometry and measurements",
+      "path": "docs/readmes/288/sender-handoff.png"
+    },
+    {
+      "title": "A clean recipient replay measures the same blocked doorway",
+      "path": "docs/readmes/288/recipient-replay.png"
+    },
+    {
+      "title": "The saved handoff reopens offline and verifies again before exporting the receipt",
+      "path": "docs/readmes/288/recipient-restart.png"
+    },
+    {
+      "title": "Native replay and receipt controls remain available with the 3D preview unavailable",
+      "path": "docs/readmes/288/recipient-no-preview.png"
+    }
+  ],
+  "evidence": [
+    {
+      "title": "Download the sender handoff",
+      "path": "docs/readmes/288/sender.fraynix-human-scale.json"
+    },
+    {
+      "title": "Download the recipient replay receipt",
+      "path": "docs/readmes/288/recipient.fraynix-human-replay.json"
+    },
+    {
+      "title": "Download the local acceptance result",
+      "path": "docs/readmes/288/result.json"
+    },
+    {
+      "title": "Download the test without a 3D preview",
+      "path": "docs/readmes/288/no-preview-result.json"
+    },
+    {
+      "title": "Design and reproduction",
+      "path": "docs/publication288/plan.md"
+    }
+  ]
+}
