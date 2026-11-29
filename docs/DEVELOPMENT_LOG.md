@@ -2,6 +2,9 @@
 
 2026-11-29. A portable human-scale scene and exact clearances replayed in a clean Windows recipient project and reopened offline. Repeat import reused the scene. Six altered packages refused. A test with WebGL unavailable still completed native checks and receipt export. Hosted runners use one fixed Windows sender fixture. See [README-288](../README-288.md) and [the implementation plan](publication288/plan.md).
 
+The hosted Linux replay reproduced the source measurements and exposed a desktop selection race during receipt export. The export now resolves the scene after queued selection changes. The acceptance test queues selection and export in the same turn and requires the exact package digest. The Windows test with WebGL unavailable passed this regression. CI runs the handoff immediately after platform preparation. [Initial Linux evidence](https://github.com/eyeoverthink/Fraynix-Agent-Workspace/actions/runs/46294546267/job/141445433892)
+
+
 ## Edition 287 — Fraynix capabilities and fresh-computer review
 
 2026-11-29. Documentation audit of b84627b19. The Java and desktop standard registries share 118 IDs, with two creation schemas, three specialized selectors and 31 discovery actions. A fresh isolated Windows x64 app passed guided proof, native Bullet, actual Game Lab rendering and persistent restart. Edition 286 hosted Linux and Intel Mac timed out waiting for the Spatial canvas. See [README-287](../README-287.md) and [the fresh reviewer handoff](publication287/reviewer-handoff.md).

@@ -255,15 +255,30 @@ async function main() {
         app=null;
         await open(recipient);
         const previous=page.locator('#spatial-scenes');
+        await page.waitForFunction(()=>{
+            const scenes=document.getElementById('spatial-scenes');
+            return scenes.options.length===2 && !scenes.disabled;
+        });
         if (await previous.inputValue()!==recipientId) await select(recipientId);
         else await page.locator('#human-scale-recheck').click();
-        await page.locator('#human-scale-handoff-status').filter({hasText:'Native replay matched the handoff'}).waitFor();
+        const exactMatch='Native replay matched the handoff · '+bundle.sha256.slice(0,12);
+        await page.locator('#human-scale-handoff-status').filter({hasText:exactMatch}).waitFor();
+        assert.equal(await previous.inputValue(),recipientId);
         await check('Passage blocked');
         const stable=await api('read',{id:recipientId});
         assert.equal(stable.humanScaleHandoff.sha256,bundle.sha256);
         assert.deepEqual(summary(await api('human-scale-recheck',{id:recipientId})),summary(arms.proof));
         await capture('recipient-restart');
-        await page.locator('#human-scale-receipt').click();
+        await previous.selectOption(checked.sceneId);
+        const alternate='Saved handoff · '+windows.sha256.slice(0,12);
+        await page.locator('#human-scale-handoff-status').filter({hasText:alternate}).waitFor();
+        // Queue a scene change and export in the same turn to prove binding follows the selection.
+        await page.evaluate(id=>{
+            const scenes=document.getElementById('spatial-scenes');
+            scenes.value=id;
+            scenes.dispatchEvent(new Event('change',{bubbles:true}));
+            document.getElementById('human-scale-receipt').click();
+        },recipientId);
         const receiptPrefix='Saved replay receipt to ';
         const receiptStatus=page.locator('#human-scale-handoff-status');
         await receiptStatus.filter({hasText:receiptPrefix}).waitFor();
@@ -284,7 +299,7 @@ async function main() {
         if (noPreview) assert.equal(previewAvailable,false);
         const handoff={senderSceneId:bundle.sourceSceneId,recipientSceneId:recipientId,
             handoffSha256:bundle.sha256,proofSha256:receipt.sha256,portableBytesSha256:sha(exportedBytes),
-            replayReceiptBytesSha256:sha(receiptBytes),refusals:6,reopenedOffline:true,duplicateUsesSameScene:true,windowsFixtureReplay};
+            replayReceiptBytesSha256:sha(receiptBytes),refusals:6,reopenedOffline:true,reissuedAfterImmediateSelection:true,duplicateUsesSameScene:true,windowsFixtureReplay};
         const result={passed:true,platform:process.platform,offlineRestart:true,previewAvailable,handoff,
             standing:summary(standing.proof),armsOut:summary(arms.proof),tall:summary(tall.report),tight:summary(tight.report),
             wide:summary(wide.report),obstruction:summary(obstruction),boundMismatchRefused:true,rotatedGeometryRefused:true,implausibleInputRefused:true,

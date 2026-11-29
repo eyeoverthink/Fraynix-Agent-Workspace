@@ -99,9 +99,9 @@ export class HumanScalePanel {
     }
 
     save(command,prefix) {
-        const id=this.sceneId;
-        if (!id) return;
         return this.handoffAction(async()=>{
+            const id=this.sceneId;
+            if (!id) return;
             const saved=await this.owner.call(command,{id});
             this.handoffStatus.textContent=prefix+saved.path;
         });
