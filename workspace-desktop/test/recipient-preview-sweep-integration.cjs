@@ -47,7 +47,7 @@ async function main() {
         const review = await plan(.56,.34);
         await page.locator('#recipient-edit-close').click();
         await page.locator('#goal').fill('Compare the proposed collider across five approaches.');
-        await page.getByRole('button',{name:'Start task',exact:false}).click();
+        await page.locator('#run').click();
         await check('recipient-approach-status','Saved comparison for this exact preview');
         const view = await call('recipient-edit-latest',{sceneId});
         assert.equal(view.status,'review');
