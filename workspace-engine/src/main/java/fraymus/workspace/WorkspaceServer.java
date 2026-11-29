@@ -187,6 +187,7 @@ public final class WorkspaceServer implements AutoCloseable {
                     case "/api/spatial/image-assembly" -> 2_900_000;
                     case "/api/spatial/shot-import" -> 10_010_000;
                     case "/api/spatial/human-scale-import" -> 525_000;
+                    case "/api/spatial/human-scale-return" -> 34_000;
                     default -> 2_100_000;
                 };
                 byte[] body = exchange.getRequestBody().readNBytes(bodyLimit+1);
@@ -839,7 +840,8 @@ public final class WorkspaceServer implements AutoCloseable {
                         result = route.endsWith("replay") ? spatial.replayImageAssembly(input) : spatial.createImageAssembly(input);
                     }
                     case "/api/spatial/human-scale", "/api/spatial/human-scale-recheck", "/api/spatial/human-scale-import",
-                         "/api/spatial/human-scale-export", "/api/spatial/human-scale-receipt" -> {
+                         "/api/spatial/human-scale-export", "/api/spatial/human-scale-receipt",
+                         "/api/spatial/human-scale-return", "/api/spatial/human-scale-return-history" -> {
                         if (agency.busy() || sharedBusy043() || goals.workflowReserved() || goals.ownsSpatial())
                             throw new IllegalStateException("Finish active work before running the human scale check.");
                         result=switch(route) {
@@ -847,6 +849,8 @@ public final class WorkspaceServer implements AutoCloseable {
                             case "/api/spatial/human-scale-import" -> spatial.importHumanScaleHandoff(input);
                             case "/api/spatial/human-scale-export" -> spatial.exportHumanScaleHandoff(input,false);
                             case "/api/spatial/human-scale-receipt" -> spatial.exportHumanScaleHandoff(input,true);
+                            case "/api/spatial/human-scale-return" -> spatial.acceptHumanScaleReturn(input);
+                            case "/api/spatial/human-scale-return-history" -> spatial.reviewHumanScaleReturns(input);
                             default -> spatial.createHumanScale(input);
                         };
                     }

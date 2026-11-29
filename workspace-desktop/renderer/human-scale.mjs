@@ -35,7 +35,17 @@ export class HumanScalePanel {
                     accept=".json,application/json" aria-label="Import and replay human-scale handoff"></label>
                 <button id="human-scale-receipt" type="button" disabled>Export replay receipt</button>
             </div>
-            <p id="human-scale-handoff-status" class="spatial-note" role="status"></p>`;
+            <p id="human-scale-handoff-status" class="spatial-note" role="status"></p>
+            <details id="human-scale-returns" hidden>
+                <summary>Returned replay receipts</summary>
+                <div class="spatial-task">
+                    <label class="spatial-file">Import returned receipt<input id="human-scale-return-import" type="file"
+                        accept=".json,application/json" aria-label="Import returned human-scale receipt"></label>
+                    <button id="human-scale-return-review" type="button">Recheck saved returns</button>
+                </div>
+                <p id="human-scale-return-status" class="spatial-note" role="status"></p>
+                <ol id="human-scale-return-records"></ol>
+            </details>`;
         stage.before(this.root);
         const form=this.root.querySelector('form');
         this.report=this.root.querySelector('#human-scale-report');
@@ -43,6 +53,9 @@ export class HumanScalePanel {
         this.bundleButton=this.root.querySelector('#human-scale-export');
         this.receiptButton=this.root.querySelector('#human-scale-receipt');
         this.handoffStatus=this.root.querySelector('#human-scale-handoff-status');
+        this.returns=this.root.querySelector('#human-scale-returns');
+        this.returnStatus=this.root.querySelector('#human-scale-return-status');
+        this.returnRecords=this.root.querySelector('#human-scale-return-records');
         const upload=this.root.querySelector('#human-scale-import');
         upload.onchange=()=>{
             const file=upload.files[0];
@@ -55,6 +68,20 @@ export class HumanScalePanel {
                 this.show(result.report);
             });
         };
+        const returned=this.root.querySelector('#human-scale-return-import');
+        returned.onchange=()=>{
+            const file=returned.files[0];
+            returned.value='';
+            if (!file) return;
+            return this.returnAction(async id=>{
+                if (file.size>16384) throw Error('Choose a replay receipt up to 16 KiB.');
+                const review=await owner.call('human-scale-return',{id,text:await file.text()});
+                this.showReturns(review,review.duplicate?'Receipt already recorded':'Return verified and saved');
+            });
+        };
+        this.root.querySelector('#human-scale-return-review').onclick=()=>this.returnAction(async id=>{
+            this.showReturns(await owner.call('human-scale-return-history',{id}),'Saved returns rechecked');
+        });
         this.bundleButton.onclick=()=>this.save('human-scale-export','Saved scene and measurements to ');
         this.receiptButton.onclick=()=>this.save('human-scale-receipt','Saved replay receipt to ');
         const create=form.querySelector('[type=submit]');
@@ -98,6 +125,38 @@ export class HumanScalePanel {
         });
     }
 
+    returnAction(work) {
+        return this.owner.action(async()=>{
+            if (!this.sceneId || this.handoff) return;
+            try {
+                await work(this.sceneId);
+            } catch (error) {
+                this.returnStatus.textContent=error.message;
+                throw error;
+            }
+        });
+    }
+
+    showReturns(review, message) {
+        if (!review.returns.length) {
+            this.returnStatus.textContent='No returned receipts saved for this scene.';
+            this.returnRecords.replaceChildren();
+            return;
+        }
+        this.returnStatus.textContent=message+' · '+review.returns.length+' saved · Handoff '+review.handoffSha256.slice(0,12);
+        this.returnStatus.title=review.handoffSha256;
+        this.returnRecords.replaceChildren(...review.returns.slice().reverse().map(({receipt})=>{
+            const row=document.createElement('li');
+            const {os,arch,java}=receipt.environment;
+            const m=receipt.measured;
+            row.textContent=os+' · '+arch+' · Java '+java+' · '+receipt.recheckedAt+' · '+m.status+
+                ' · Side '+centimetre(m.sideClearanceM)+' · Head '+centimetre(m.headClearanceM)+
+                ' · Receipt '+receipt.sha256.slice(0,12);
+            row.title=receipt.sha256;
+            return row;
+        }));
+    }
+
     save(command,prefix) {
         return this.handoffAction(async()=>{
             const id=this.sceneId;
@@ -113,6 +172,10 @@ export class HumanScalePanel {
         this.recheck.disabled=!this.sceneId;
         this.bundleButton.disabled=!this.sceneId;
         this.receiptButton.disabled=!this.handoff;
+        this.returns.hidden=!this.sceneId||Boolean(this.handoff);
+        this.returnRecords.replaceChildren();
+        this.returnStatus.title='';
+        this.returnStatus.textContent='';
         this.handoffStatus.textContent=this.handoff?'Saved handoff · '+this.handoff.sha256.slice(0,12):'';
         this.report.textContent=this.sceneId?'Recheck the open scene to measure its current figure and doorway.':'';
     }

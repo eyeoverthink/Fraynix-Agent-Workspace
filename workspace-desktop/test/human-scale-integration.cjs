@@ -59,7 +59,7 @@ async function main() {
         assert.equal((await app.evaluate(()=>global.workspaceTest.network())).enabled,true);
         await page.locator('#goal').fill('Open Spatial.');
         await page.locator('#run').click();
-        await page.locator('#human-scale-panel summary').click();
+        await page.locator('#human-scale-panel > summary').click();
     }
 
     async function capture(name) {
@@ -295,12 +295,94 @@ async function main() {
         });
         await fs.writeFile(path.join(output,'recipient.fraynix-human-replay.json'),receiptBytes);
 
+        const foreign=await api('human-scale-receipt',{id:checked.sceneId});
+        const second=await api('human-scale-receipt',{id:recipientId});
+        const secondReceipt=JSON.parse(second.text);
+        assert.notEqual(secondReceipt.sha256,receipt.sha256);
+        assert.equal(secondReceipt.handoffSha256,bundle.sha256);
+        await assert.rejects(api('human-scale-return',{id:recipientId,text:second.text}),/original sender scene/);
+        await app.close();
+        app=null;
+        await open(project);
+        const senderSelect=page.locator('#spatial-scenes');
+        await senderSelect.locator('option[value="'+arms.scene.id+'"]').waitFor({state:'attached'});
+        await senderSelect.selectOption(arms.scene.id);
+        const returns=page.locator('#human-scale-returns');
+        await returns.locator('summary').click();
+        const returnedStatus=page.locator('#human-scale-return-status');
+        const returnedFile=page.locator('#human-scale-return-import');
+        const senderImport=text=>api('human-scale-return',{id:arms.scene.id,text});
+        const history=()=>api('human-scale-return-history',{id:arms.scene.id});
+        const waitReturn=text=>returnedStatus.filter({hasText:text}).waitFor();
+        assert.deepEqual((await history()).returns,[]);
+        await assert.rejects(senderImport(foreign.text),/different sender handoff or recipient scene/);
+        await assert.rejects(senderImport(JSON.stringify({...receipt,measured:{...receipt.measured,status:'clear'}})),
+            /receipt checksum differs/);
+        await assert.rejects(senderImport(resave({...receipt,measured:{...receipt.measured,nativeBlockers:[]}})),
+            /returned measurements differ/i);
+        await assert.rejects(senderImport(resave({...receipt,recipientSceneId:arms.scene.id})),
+            /different sender handoff or recipient scene/);
+        await assert.rejects(api('human-scale-return',{id:standing.scene.id,text:receiptBytes.toString('utf8')}),
+            /different sender handoff or recipient scene/);
+        assert.deepEqual((await history()).returns,[]);
+        const originalScene=await api('read',{id:arms.scene.id});
+
+        const returnedPath=path.join(output,'recipient.fraynix-human-replay.json');
+        await returnedFile.setInputFiles(returnedPath);
+        await waitReturn('Return verified and saved · 1 saved');
+        await capture('sender-first-return');
+        await returnedFile.setInputFiles(returnedPath);
+        await waitReturn('Receipt already recorded · 1 saved');
+        assert.deepEqual((await history()).returns.map(row=>row.receipt.sha256),[receipt.sha256]);
+        assert.equal((await senderImport(JSON.stringify(receipt,null,2))).duplicate,true);
+
+        const secondPath=path.join(output,'recipient-second.fraynix-human-replay.json');
+        await fs.writeFile(secondPath,second.text);
+        await returnedFile.setInputFiles(secondPath);
+        await waitReturn('Return verified and saved · 2 saved');
+        const accepted=await history();
+        assert.equal(accepted.handoffSha256,bundle.sha256);
+        assert.deepEqual(accepted.returns.map(row=>row.receipt),[receipt,secondReceipt]);
+        assert.deepEqual(await api('read',{id:arms.scene.id}),originalScene);
+        await app.close();
+        app=null;
+
+        await open(project);
+        const restored=page.locator('#spatial-scenes');
+        await restored.locator('option[value="'+arms.scene.id+'"]').waitFor({state:'attached'});
+        await restored.selectOption(arms.scene.id);
+        await page.locator('#human-scale-returns summary').click();
+        await page.locator('#human-scale-return-review').click();
+        await page.locator('#human-scale-return-status').filter({hasText:'Saved returns rechecked · 2 saved'}).waitFor();
+        assert.deepEqual(await history(),accepted);
+        const entries=page.locator('#human-scale-return-records li');
+        assert.equal(await entries.count(),2);
+        assert((await entries.first().textContent()).includes(secondReceipt.environment.os));
+        assert((await entries.first().textContent()).includes('Side -44.0 cm'));
+        await capture('sender-returns-restart');
+        await fs.writeFile(path.join(output,'sender-return-history.json'),JSON.stringify(accepted,null,2)+'\n');
+
+        const stored=path.join(project,'spatial','human-scale-returns',arms.scene.id+'.json');
+        const originalLedger=await fs.readFile(stored,'utf8');
+        const ledger=JSON.parse(originalLedger);
+        ledger.data.returns[0].receipt=JSON.parse(resave({...receipt,measured:{...receipt.measured,headClearanceM:.1}}));
+        await fs.writeFile(stored,JSON.stringify(ledger));
+        await assert.rejects(history(),/checkpoint integrity mismatch/i);
+        ledger.sha256=sha(canonical(ledger.data));
+        await fs.writeFile(stored,JSON.stringify(ledger));
+        await assert.rejects(history(),/returned measurements differ/i);
+        await fs.writeFile(stored,originalLedger);
+        assert.deepEqual(await history(),accepted);
+
         assert.deepEqual(errors,[]);
         if (noPreview) assert.equal(previewAvailable,false);
         const handoff={senderSceneId:bundle.sourceSceneId,recipientSceneId:recipientId,
             handoffSha256:bundle.sha256,proofSha256:receipt.sha256,portableBytesSha256:sha(exportedBytes),
             replayReceiptBytesSha256:sha(receiptBytes),refusals:6,reopenedOffline:true,reissuedAfterImmediateSelection:true,duplicateUsesSameScene:true,windowsFixtureReplay};
-        const result={passed:true,platform:process.platform,offlineRestart:true,previewAvailable,handoff,
+        const returned={handoffSha256:accepted.handoffSha256,receipts:accepted.returns.length,
+            receiptDigests:accepted.returns.map(row=>row.receipt.sha256),unchangedSource:true,
+            wrongReturnRefusals:6,deduplicated:true,recheckedAfterRestart:true,tamperedLedgerRefused:true};
+        const result={passed:true,platform:process.platform,offlineRestart:true,previewAvailable,handoff,returned,
             standing:summary(standing.proof),armsOut:summary(arms.proof),tall:summary(tall.report),tight:summary(tight.report),
             wide:summary(wide.report),obstruction:summary(obstruction),boundMismatchRefused:true,rotatedGeometryRefused:true,implausibleInputRefused:true,
             blenderProof,roundtrip};

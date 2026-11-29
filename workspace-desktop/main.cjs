@@ -1388,6 +1388,8 @@ ipcMain.handle('workspace:request',async(event,input)=>{
         return nativeExports.save(input.command,extension,data.text,
           {sceneId:input.args.id,recordSha256:data.recordSha256},data.fileSha256);
       }
+      if(['human-scale-return','human-scale-return-history'].includes(input.command))
+        return api('/api/spatial/'+input.command,input.args);
       if(['human-scale','human-scale-recheck','human-scale-import'].includes(input.command)){
         const result=await api('/api/spatial/'+input.command,input.args||{});
         if(input.command!=='human-scale-recheck'){currentSpatial=null;await refresh();}

@@ -4,7 +4,6 @@ import org.json.JSONArray;
 import org.json.JSONObject;
 
 import java.math.BigDecimal;
-
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Path;
 import java.time.Instant;
@@ -16,6 +15,7 @@ final class HumanScaleHandoff {
     private static final String FORMAT = "fraynix.human-scale-handoff-v1";
     private static final String REPLAY_FORMAT = "fraynix.human-scale-replay-v1";
     static final int MAX_BYTES = 262_144;
+    private static final int MAX_RECEIPT_BYTES = 16_384;
     private static final String[] SCALARS = {"openingWidthM","openingHeightM","worktopHeightM",
             "worktopToStatureRatio","sideClearanceM","headClearanceM","tightMarginM","meshVertices"};
     private static final String[] VECTORS = {"figureSizeM","pathStartM","pathEndM"};
@@ -43,13 +43,9 @@ final class HumanScaleHandoff {
         SpatialScene.keys(bundle, "format", "sourceSceneId", "sourceSha256", "sceneText", "expected", "sha256");
         if (!FORMAT.equals(bundle.getString("format")))
             throw new IllegalArgumentException("Choose a version 1 human-scale handoff.");
-        String sender = bundle.getString("sourceSceneId");
-        if (!UUID.fromString(sender).toString().equals(sender))
-            throw new IllegalArgumentException("The source scene identity is invalid.");
+        sceneIdentity(bundle.getString("sourceSceneId"));
         shape(bundle.getJSONObject("expected"));
-        var payload = WorldFrames.copy(bundle);
-        payload.remove("sha256");
-        if (!WorldFrames.hash(payload).equals(bundle.getString("sha256")) ||
+        if (!checksumMatches(bundle) ||
                 !MeasurementStore.hash(bundle.getString("sceneText")).equals(bundle.getString("sourceSha256")))
             throw new IllegalArgumentException("The handoff scene or evidence checksum differs.");
     }
@@ -80,6 +76,57 @@ final class HumanScaleHandoff {
                 Math.abs(number.doubleValue())>1_000_000 ||
                 number instanceof BigDecimal decimal && (Math.abs((long)decimal.scale())>40 || decimal.precision()>40))
             throw new IllegalArgumentException("The handoff contains an invalid measurement number.");
+    }
+
+    static JSONObject parseReceipt(String text) {
+        if (text.getBytes(StandardCharsets.UTF_8).length > MAX_RECEIPT_BYTES)
+            throw new IllegalArgumentException("Choose a replay receipt up to 16 KiB.");
+        var receipt = new JSONObject(text);
+        checkReceipt(receipt);
+        return receipt;
+    }
+
+    static void checkReceipt(JSONObject receipt) {
+        SpatialScene.keys(receipt, "format", "handoffSha256", "sourceSceneId", "sourceSha256", "recipientSceneId",
+                "environment", "recheckedAt", "measured", "sha256");
+        if (!REPLAY_FORMAT.equals(receipt.getString("format")))
+            throw new IllegalArgumentException("Choose a version 1 human-scale replay receipt.");
+        for (String key : Set.of("handoffSha256", "sourceSha256"))
+            if (!receipt.getString(key).matches("[0-9a-f]{64}"))
+                throw new IllegalArgumentException("The receipt source checksum is invalid.");
+        sceneIdentity(receipt.getString("sourceSceneId"));
+        sceneIdentity(receipt.getString("recipientSceneId"));
+        Instant.parse(SpatialScene.text(receipt, "recheckedAt", 64));
+        var platform = receipt.getJSONObject("environment");
+        SpatialScene.keys(platform, "os", "arch", "java");
+        for (String key : Set.of("os", "arch", "java")) {
+            String label = SpatialScene.text(platform, key, 128);
+            if (label.codePoints().anyMatch(Character::isISOControl))
+                throw new IllegalArgumentException("The receipt platform label is invalid.");
+        }
+        shape(receipt.getJSONObject("measured"));
+        if (!checksumMatches(receipt)) throw new IllegalArgumentException("The replay receipt checksum differs.");
+    }
+
+    static void verifyReceipt(JSONObject handoff, JSONObject receipt) {
+        if (!handoff.getString("sha256").equals(receipt.getString("handoffSha256")) ||
+                !handoff.getString("sourceSceneId").equals(receipt.getString("sourceSceneId")) ||
+                !handoff.getString("sourceSha256").equals(receipt.getString("sourceSha256")) ||
+                !sceneId(handoff).equals(receipt.getString("recipientSceneId")))
+            throw new IllegalArgumentException("The receipt belongs to a different sender handoff or recipient scene.");
+        if (!handoff.getJSONObject("expected").similar(receipt.getJSONObject("measured")))
+            throw new IllegalStateException("The returned measurements differ from the fresh sender replay.");
+    }
+
+    private static boolean checksumMatches(JSONObject data) {
+        var payload = WorldFrames.copy(data);
+        payload.remove("sha256");
+        return WorldFrames.hash(payload).equals(data.getString("sha256"));
+    }
+
+    private static void sceneIdentity(String id) {
+        if (!UUID.fromString(id).toString().equals(id))
+            throw new IllegalArgumentException("The scene identity is invalid.");
     }
 
     static String sceneId(JSONObject bundle) {

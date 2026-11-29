@@ -15,13 +15,14 @@ public final class SpatialStore implements AutoCloseable {
     private final SpatialPlacement placements, recipientEdits;
     private final PlacementExchange exchange;
     private final RecipientMissionStore recipientMissions;
+    private final HumanScaleReturns humanScaleReturns;
     private final Map<String,ImageSceneAssembly.Plan> verifiedTiltPlans = new HashMap<>();
     final HeightStudyStore heightStudies;
     private final Path file,nativeDir;private final LinkedHashMap<String,JSONObject> scenes=new LinkedHashMap<>(),runs=new LinkedHashMap<>();
     private final ExecutorService worker=Executors.newSingleThreadExecutor(r->{var t=new Thread(r,"spatial-native-owner");t.setDaemon(true);return t;});
     private final AtomicBoolean cancelled=new AtomicBoolean();private String active="";private JSONObject current;private volatile boolean closed;
     public SpatialStore(Path project) throws Exception { this(project, new TileWorkshop(project)); }
-    SpatialStore(Path project, TileWorkshop library) throws Exception {this.library=library;recipientMissions=new RecipientMissionStore(project);placements=new SpatialPlacement(project);recipientEdits=new SpatialPlacement(project,"recipient-edits");exchange=new PlacementExchange(project);carries=new SpatialCarryStore(project);heightStudies=new HeightStudyStore(project);file=project.resolve("spatial/state.json");nativeDir=project.resolve("native");if(Files.exists(file)){var data=new JSONObject(Files.readString(file));for(Object raw:data.getJSONArray("scenes")){var s=(JSONObject)raw;validateDefinition(s);scenes.put(s.getString("id"),s);}for(Object raw:data.getJSONArray("runs")){var r=(JSONObject)raw;if(Set.of("executing","prepared").contains(r.getString("status")))r.put("status","interrupted").put("reason","Process ended; resume creates a separate native attempt from the immutable import");runs.put(r.getString("id"),r);}persist();}}
+    SpatialStore(Path project, TileWorkshop library) throws Exception {this.library=library;recipientMissions=new RecipientMissionStore(project);placements=new SpatialPlacement(project);recipientEdits=new SpatialPlacement(project,"recipient-edits");exchange=new PlacementExchange(project);carries=new SpatialCarryStore(project);heightStudies=new HeightStudyStore(project);file=project.resolve("spatial/state.json");humanScaleReturns=new HumanScaleReturns(file.resolveSibling("human-scale-returns"));nativeDir=project.resolve("native");if(Files.exists(file)){var data=new JSONObject(Files.readString(file));for(Object raw:data.getJSONArray("scenes")){var s=(JSONObject)raw;validateDefinition(s);scenes.put(s.getString("id"),s);}for(Object raw:data.getJSONArray("runs")){var r=(JSONObject)raw;if(Set.of("executing","prepared").contains(r.getString("status")))r.put("status","interrupted").put("reason","Process ended; resume creates a separate native attempt from the immutable import");runs.put(r.getString("id"),r);}persist();}}
     private static JSONObject copy(JSONObject x){return new JSONObject(x.toString());}
     private Path glbFile(String id) {
         if (!UUID.fromString(id).toString().equals(id)) throw new IllegalArgumentException("Invalid spatial import identity.");
@@ -287,6 +288,25 @@ public final class SpatialStore implements AutoCloseable {
         var value=receipt?HumanScaleHandoff.receipt(scene,report):
                 original==null?HumanScaleHandoff.issue(scene,report):original;
         return HumanScaleHandoff.download(value);
+    }
+
+    synchronized JSONObject acceptHumanScaleReturn(JSONObject input) throws Exception {
+        SpatialScene.keys(input,"id","text");
+        var receipt=HumanScaleHandoff.parseReceipt(input.getString("text"));
+        return humanScaleReturns.accept(senderHandoff(read(input.getString("id"))),receipt);
+    }
+
+    synchronized JSONObject reviewHumanScaleReturns(JSONObject input) throws Exception {
+        SpatialScene.keys(input,"id");
+        var scene=read(input.getString("id"));
+        if (!humanScaleReturns.exists(scene.getString("id"))) return new JSONObject().put("returns",new JSONArray());
+        return humanScaleReturns.review(senderHandoff(scene));
+    }
+
+    private JSONObject senderHandoff(JSONObject scene) throws Exception {
+        if (scene.has("humanScaleHandoff"))
+            throw new IllegalArgumentException("Select the original sender scene to review returns.");
+        return HumanScaleHandoff.issue(scene,HumanScaleHandoff.replay(scene,nativeDir));
     }
 
     synchronized void retainAisleEdit(JSONObject candidate, JSONObject binding) throws Exception {
