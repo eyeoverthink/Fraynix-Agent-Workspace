@@ -46,9 +46,8 @@ async function main() {
     }else if(roles.includes(name)){
       res.setHeader('Content-Type','text/html; charset=utf-8');
       res.end('<!doctype html><title>'+name+' registered view</title><style>'+
-        'body{margin:0;background:white}img{display:block;width:120px;height:auto}'+
-        '@media(max-width:119px){img{width:100px}}@media(max-width:99px){img{width:80px}}'+
-        '@media(max-width:79px){img{width:60px}}</style>'+
+        'body{margin:0;background:white;overflow:hidden}'+
+        'img{display:block;width:round(down,min(120px,100vw,100vh),20px);height:auto}</style>'+
         '<a href="/wrong"><img alt="'+name+' of the stepped prop" id="graphic" src="/'+name+'.png"></a>');
     }else{res.writeHead(404);res.end();}
   });
@@ -64,8 +63,10 @@ async function main() {
     const browser=webContents.fromId(global.workspaceTest.surfaces().browser);
     const region=await browser.executeJavaScriptInIsolatedWorld(1001,[{code:`(()=>{
       const item=document.getElementById('graphic'), r=item?.getBoundingClientRect();
-      return globalThis.fraynixGraphicPick&&item.complete&&item.naturalWidth>0&&r.width<=innerWidth?
-        {x:Math.floor(r.x+r.width/2),y:Math.floor(r.y+r.height/2)}:null;
+      if(!globalThis.fraynixGraphicPick || !item?.complete || !item.naturalWidth) return null;
+      if(r.left<0 || r.top<0 || Math.ceil(r.right)>innerWidth || Math.ceil(r.bottom)>innerHeight ||
+          r.width<40 || r.height<40) return null;
+      return {x:Math.floor(r.x+r.width/2),y:Math.floor(r.y+r.height/2)};
     })()`}]);
     if(!region) return false;
     browser.sendInputEvent({type:'mouseDown',...region,button:'left',clickCount:1});
@@ -193,6 +194,9 @@ async function main() {
     assert(cancelled);
     await status('selection cancelled');
     assert.equal((await api('list')).scenes.length,0);
+    // Exercise the short browser pane that previously clipped an otherwise valid crop.
+    await page.locator('#browser-surface').evaluate(element=>{element.style.flex='0 0 83px';});
+    await page.waitForFunction(()=>document.getElementById('browser-surface').getBoundingClientRect().height===83);
     await pick('front','front','front');
     await pick('side','side','side');
     await pick('heldOut','wrong','held-out 45°');
