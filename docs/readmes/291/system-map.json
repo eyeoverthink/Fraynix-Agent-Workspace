@@ -1,0 +1,86 @@
+{
+  "summary": "Compare measured doorway widths and save the exact proposal approved by the sender.",
+  "modules": [
+    {
+      "title": "Doorway proposal storage and migration",
+      "source": "workspace-engine/src/main/java/fraymus/workspace/HumanScaleRevisionLedger.java",
+      "note": "docs/obsidian/299-doorway-proposal-review.md"
+    },
+    {
+      "title": "Checked review, approval and saved scenes",
+      "source": "workspace-engine/src/main/java/fraymus/workspace/SpatialStore.java",
+      "note": "docs/obsidian/299-doorway-proposal-review.md"
+    },
+    {
+      "title": "Native doorway runner",
+      "source": "workspace-engine/src/main/java/fraymus/workspace/SpatialHumanScale.java",
+      "note": "docs/obsidian/299-doorway-proposal-review.md"
+    },
+    {
+      "title": "Recipient and sender review controls",
+      "source": "workspace-desktop/renderer/human-scale-revision.mjs",
+      "note": "docs/obsidian/299-doorway-proposal-review.md"
+    },
+    {
+      "title": "Competing proposals and offline restart test",
+      "source": "workspace-desktop/test/human-scale-integration.cjs",
+      "note": "docs/obsidian/299-doorway-proposal-review.md"
+    }
+  ],
+  "screenshots": [
+    {
+      "title": "The original and three independently replayed proposals before selection",
+      "path": "docs/readmes/291/sender-revision-pending.png"
+    },
+    {
+      "title": "The sender approves only the 2.00 m proposal and keeps both alternatives",
+      "path": "docs/readmes/291/sender-revision-approved.png"
+    },
+    {
+      "title": "The separately saved scene reopens in Spatial and the figure clears the doorway",
+      "path": "docs/readmes/291/sender-revision-scene.png"
+    },
+    {
+      "title": "The measured comparison is available even with the 3D preview disabled",
+      "path": "docs/readmes/291/sender-no-preview.png"
+    }
+  ],
+  "evidence": [
+    {
+      "title": "Download the sender handoff",
+      "path": "docs/readmes/291/sender.fraynix-human-scale.json"
+    },
+    {
+      "title": "Download the 1.70 m proposal",
+      "path": "docs/readmes/291/recipient-doorway-1.70.json"
+    },
+    {
+      "title": "Download the 1.90 m proposal",
+      "path": "docs/readmes/291/recipient-doorway-1.90.json"
+    },
+    {
+      "title": "Download the 2.00 m proposal",
+      "path": "docs/readmes/291/recipient-doorway-proposal.json"
+    },
+    {
+      "title": "Download the pending comparison",
+      "path": "docs/readmes/291/pending-doorway-review.json"
+    },
+    {
+      "title": "Download the approved comparison",
+      "path": "docs/readmes/291/approved-doorway-review.json"
+    },
+    {
+      "title": "Download the local acceptance result",
+      "path": "docs/readmes/291/result.json"
+    },
+    {
+      "title": "Download the test without a 3D preview",
+      "path": "docs/readmes/291/no-preview-result.json"
+    },
+    {
+      "title": "Design and reproduction",
+      "path": "docs/publication291/plan.md"
+    }
+  ]
+}

@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "latest": 290,
+  "latest": 291,
   "canonicalization": "UTF-8 without BOM; CRLF normalized to LF for text",
   "editions": [
     {
@@ -272481,6 +272481,100 @@
         {
           "path": "docs/readmes/290/system-map.json",
           "sha256": "46ec4a670d71d2e1c02633b3a8994dc497120598f665d82af9e2654d9c80707e",
+          "kind": "text"
+        }
+      ]
+    },
+    {
+      "number": 291,
+      "date": "2026-11-29",
+      "title": "Compare and approve competing doorway proposals",
+      "status": "published",
+      "markdown": "README-291.md",
+      "markdownSha256": "48b932abdaa9a918cc9328e0bdc35df7b1f652eb53981a1fd1537d83b8976f21",
+      "snapshotDirectory": "docs/readmes/291",
+      "companion": "docs/readmes/291/index.html",
+      "tag": "readme-291",
+      "sourceBaseline": "a5b42449230344062652f3e0d85ad70afd68b91c",
+      "snapshotFiles": [
+        {
+          "path": "docs/readmes/291/approved-doorway-review.json",
+          "sha256": "5f73d0750f83312754fd295c457e9d2c25e098efd2918f095e77bff54f2a9f5d",
+          "kind": "text"
+        },
+        {
+          "path": "docs/readmes/291/file-inventory.json",
+          "sha256": "ac77230e90686316f95c5a41c60e6f93cc4ba4e14218c99871b8462346d24b27",
+          "kind": "text"
+        },
+        {
+          "path": "docs/readmes/291/FILE_TREE.md",
+          "sha256": "8841278d592bc5be1227d60e5a84ebef4eb8afb137249e84bac68d44c3e9fcd4",
+          "kind": "text"
+        },
+        {
+          "path": "docs/readmes/291/index.html",
+          "sha256": "6c622700d431ec81166591c99cdad555d610b38c2ded2ffb1955b64543fc8d02",
+          "kind": "text"
+        },
+        {
+          "path": "docs/readmes/291/no-preview-result.json",
+          "sha256": "7fdd285f54ef46705b74f11a64c10941872115513ac0ee5275b289fc93288c2a",
+          "kind": "text"
+        },
+        {
+          "path": "docs/readmes/291/pending-doorway-review.json",
+          "sha256": "ed883056e3b72e781ed5a73131b13695f6d87da29eabb1f7bfb3a20f26246463",
+          "kind": "text"
+        },
+        {
+          "path": "docs/readmes/291/recipient-doorway-1.70.json",
+          "sha256": "ad8ec8bc768a551d1e79b89934550ddc2d5e1beeabe7d84bb34ff1f1fc43fcfb",
+          "kind": "text"
+        },
+        {
+          "path": "docs/readmes/291/recipient-doorway-1.90.json",
+          "sha256": "eb581f5ad496400b910340bd5b6ca2401e0e2d44523a00ee6c1ae3343f9d876f",
+          "kind": "text"
+        },
+        {
+          "path": "docs/readmes/291/recipient-doorway-proposal.json",
+          "sha256": "1d373d9cf74e039abea796270c53dc60a833cf4e68973240e51048cc2670a283",
+          "kind": "text"
+        },
+        {
+          "path": "docs/readmes/291/result.json",
+          "sha256": "95dfbdb8ae106870b7bb26df0691408db346d155a5129ee01e0d151a45cb6f9c",
+          "kind": "text"
+        },
+        {
+          "path": "docs/readmes/291/sender-no-preview.png",
+          "sha256": "23ef78b7269a7fd89fb68c90a205f65a0310c2b6e2f3d7554c57b715b2a6dae9",
+          "kind": "binary"
+        },
+        {
+          "path": "docs/readmes/291/sender-revision-approved.png",
+          "sha256": "a5fd58330d6887d0b6be659f61081d7b43b1b4f32d382ca1ac043700859566a1",
+          "kind": "binary"
+        },
+        {
+          "path": "docs/readmes/291/sender-revision-pending.png",
+          "sha256": "43f1deba3723b9067fc31333aab4f1d9929b84d773440dd4bd21569bb184b646",
+          "kind": "binary"
+        },
+        {
+          "path": "docs/readmes/291/sender-revision-scene.png",
+          "sha256": "7925c9d9f0022afbb84e1079839e9bad9a9df092d29d29a3067ea71a2a859cba",
+          "kind": "binary"
+        },
+        {
+          "path": "docs/readmes/291/sender.fraynix-human-scale.json",
+          "sha256": "e301cc88bd39704eae63939be10847a88c5303373cfb3e20c3599ddbf20910e7",
+          "kind": "text"
+        },
+        {
+          "path": "docs/readmes/291/system-map.json",
+          "sha256": "2bb1c3653a91009e6605cfb366aad5ac20e62f2f0f4990901f6e50d35193c0a9",
           "kind": "text"
         }
       ]

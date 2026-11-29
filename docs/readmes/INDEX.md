@@ -1,5 +1,7 @@
 [Edition166 — guarded domain and archive rehearsal](../../README-166.md) | [Offline guide](166/index.html)
 
+[Edition 291 — Compare and approve competing doorway proposals](../../README-291.md) · [Walkthrough](291/index.html)
+
 [Edition 290 — Review and approve a returned doorway revision](../../README-290.md) · [Walkthrough](290/index.html)
 
 [Edition 289 — Verify returned human-scale receipts on the sender](../../README-289.md) · [Walkthrough](289/index.html)

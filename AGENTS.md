@@ -1,3 +1,7 @@
+## Edition 291 — Compare and approve competing doorway proposals
+
+2026-11-29. Three checked doorway proposals now reopen together. The 1.70 m width remained blocked, 1.90 m cleared by 7 cm per side, and the approved 2.00 m width cleared by 12 cm per side. A prior single-proposal checkpoint migrated, repeat imports deduplicated, fourteen refusal controls passed, and restart recovered one exact approval. The viewport-disabled case and existing Blender exchange passed. CI maintenance also exercises the current Send button for collider approval after the earlier Linux selector failure. See [README-291](README-291.md) and [the implementation plan](docs/publication291/plan.md).
+
 ## Edition 290 maintenance — Fit registered browser images into short panels
 
 2026-11-29. The full 40-minute rerun passed the repaired bracket test on all four targets. Apple Silicon later refused the first registered graphic because its bottom exceeded the browser viewport. The test page now fits the same grid in both dimensions, and the pointer waits for the complete image. A real 83 px browser pane produced an 80 px crop on Windows. The holdout passed at 95.6%, the wrong witness was refused at 48.6% and the existing 86% gate was exercised. The portable workflow runs the affected registered-view checks early and retains all setup and test commands. [Rerun with captured failure](https://github.com/eyeoverthink/Fraynix-Agent-Workspace/actions/runs/46314916630)

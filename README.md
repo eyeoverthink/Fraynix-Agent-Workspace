@@ -2,6 +2,6 @@
 
 [Download and run on Mac, Linux or Windows](docs/INSTALL.md) · [Capability guide](README-287.md)
 
-[Edition 290 — Review and approve a returned doorway revision](README-290.md) · [Previous edition](README-289.md) · [Offline guide](docs/readmes/290/index.html) · [Full history](docs/readmes/INDEX.md)
+[Edition 291 — Compare and approve competing doorway proposals](README-291.md) · [Previous edition](README-290.md) · [Offline guide](docs/readmes/291/index.html) · [Full history](docs/readmes/INDEX.md)
 
-Review a collaborator’s doorway-width proposal, compare the native clearance measurements, and save an approved copy that reopens offline.
+Compare several verified doorway edits against one original. Approve an exact proposal and reopen the chosen revision offline.

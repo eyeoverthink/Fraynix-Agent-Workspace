@@ -1,0 +1,421 @@
+{
+  "passed": true,
+  "platform": "win32",
+  "offlineRestart": true,
+  "previewAvailable": true,
+  "handoff": {
+    "senderSceneId": "2f8b3491-8b08-4220-b9c4-0cebd00bb1dc",
+    "recipientSceneId": "76b668f5-a2ff-3ece-bd61-19b90f20b286",
+    "handoffSha256": "cf9e8e3bd3c5d43c1224072093dd1adf22f8f11a628d01d6338d2c3246692a7d",
+    "proofSha256": "17cb81028eff58da508bdd3797a95a26851e842f871f229385aed694fdfcb924",
+    "portableBytesSha256": "e301cc88bd39704eae63939be10847a88c5303373cfb3e20c3599ddbf20910e7",
+    "replayReceiptBytesSha256": "9306dff5bca1edd16d7f2450ee3a06008c5db4a9f1db0ec9d2e7cb94d5850ccf",
+    "refusals": 6,
+    "reopenedOffline": true,
+    "reissuedAfterImmediateSelection": true,
+    "duplicateUsesSameScene": true,
+    "windowsFixtureReplay": {
+      "handoffSha256": "fd14ec2326f3aac24344cf7402d8ebeee7f33d1735aaaa6302cf58f4eb161f36",
+      "recipientSceneId": "76f87d52-edb4-3738-aa0d-5848444cf703"
+    }
+  },
+  "returned": {
+    "handoffSha256": "cf9e8e3bd3c5d43c1224072093dd1adf22f8f11a628d01d6338d2c3246692a7d",
+    "receipts": 2,
+    "receiptDigests": [
+      "17cb81028eff58da508bdd3797a95a26851e842f871f229385aed694fdfcb924",
+      "4ece4d95e4c128a79ce2c855aad4b5971a07a86871fb243e0faf67801b7333e6"
+    ],
+    "unchangedSource": true,
+    "wrongReturnRefusals": 6,
+    "deduplicated": true,
+    "recheckedAfterRestart": true,
+    "tamperedLedgerRefused": true
+  },
+  "revision": {
+    "proposalSha256": "c7d14b721cbb43b739f88f8c0e9c01488b83e6cf37232f085f13a9ffd69a7c29",
+    "sourceSceneId": "2f8b3491-8b08-4220-b9c4-0cebd00bb1dc",
+    "approvedSceneId": "00f94121-b8ea-3698-96a6-23b14e78df85",
+    "sourceUnchanged": true,
+    "affectedObjects": [
+      "human-study-left",
+      "human-study-right",
+      "human-study-header"
+    ],
+    "pendingAfterRestart": true,
+    "approvedAfterRestart": true,
+    "repeatedApprovalSameScene": true,
+    "refusals": 14,
+    "before": {
+      "pathStartM": [
+        0,
+        0.8799999952316284,
+        1.2860799990594387
+      ],
+      "worktopToStatureRatio": 0.5113636391345134,
+      "openingHeightM": 2.05,
+      "worktopHeightM": 0.9,
+      "nativeBlockers": [
+        "human-study-left",
+        "human-study-right"
+      ],
+      "meshSha256": "020306e7d28de69543c321a28f0ba511da64caf073818d66ede233e9a0a58ce3",
+      "tightMarginM": 0.025,
+      "openingWidthM": 0.88,
+      "sideClearanceM": -0.4399999952316284,
+      "meshVertices": 1640,
+      "figureSizeM": [
+        1.7599999904632568,
+        1.7599999904632568,
+        0.3044799938797951
+      ],
+      "pathEndM": [
+        0,
+        0.8799999952316284,
+        -1.2860799990594387
+      ],
+      "headClearanceM": 0.290000009536743,
+      "status": "blocked"
+    },
+    "after": {
+      "pathStartM": [
+        0,
+        0.8799999952316284,
+        1.2860799990594387
+      ],
+      "worktopToStatureRatio": 0.5113636391345134,
+      "openingHeightM": 2.05,
+      "worktopHeightM": 0.9,
+      "nativeBlockers": [],
+      "meshSha256": "020306e7d28de69543c321a28f0ba511da64caf073818d66ede233e9a0a58ce3",
+      "tightMarginM": 0.025,
+      "openingWidthM": 2,
+      "sideClearanceM": 0.12000000476837158,
+      "meshVertices": 1640,
+      "figureSizeM": [
+        1.7599999904632568,
+        1.7599999904632568,
+        0.3044799938797951
+      ],
+      "pathEndM": [
+        0,
+        0.8799999952316284,
+        -1.2860799990594387
+      ],
+      "headClearanceM": 0.290000009536743,
+      "status": "clear"
+    },
+    "proposalCount": 3,
+    "legacyRecovered": true,
+    "duplicateDidNotWrite": true,
+    "rehashedFalseMeasurementRefused": true,
+    "otherApprovalRefused": true,
+    "alternatives": [
+      {
+        "pathStartM": [
+          0,
+          0.8799999952316284,
+          1.2860799990594387
+        ],
+        "worktopToStatureRatio": 0.5113636391345134,
+        "openingHeightM": 2.05,
+        "worktopHeightM": 0.9,
+        "nativeBlockers": [
+          "human-study-left",
+          "human-study-right"
+        ],
+        "meshSha256": "020306e7d28de69543c321a28f0ba511da64caf073818d66ede233e9a0a58ce3",
+        "tightMarginM": 0.025,
+        "openingWidthM": 1.6999999999999997,
+        "sideClearanceM": -0.02999999523162855,
+        "meshVertices": 1640,
+        "figureSizeM": [
+          1.7599999904632568,
+          1.7599999904632568,
+          0.3044799938797951
+        ],
+        "pathEndM": [
+          0,
+          0.8799999952316284,
+          -1.2860799990594387
+        ],
+        "headClearanceM": 0.290000009536743,
+        "status": "blocked"
+      },
+      {
+        "pathStartM": [
+          0,
+          0.8799999952316284,
+          1.2860799990594387
+        ],
+        "worktopToStatureRatio": 0.5113636391345134,
+        "openingHeightM": 2.05,
+        "worktopHeightM": 0.9,
+        "nativeBlockers": [],
+        "meshSha256": "020306e7d28de69543c321a28f0ba511da64caf073818d66ede233e9a0a58ce3",
+        "tightMarginM": 0.025,
+        "openingWidthM": 1.9,
+        "sideClearanceM": 0.07000000476837154,
+        "meshVertices": 1640,
+        "figureSizeM": [
+          1.7599999904632568,
+          1.7599999904632568,
+          0.3044799938797951
+        ],
+        "pathEndM": [
+          0,
+          0.8799999952316284,
+          -1.2860799990594387
+        ],
+        "headClearanceM": 0.290000009536743,
+        "status": "clear"
+      }
+    ]
+  },
+  "standing": {
+    "pathStartM": [
+      0,
+      0.8799999952316284,
+      1.2860799990594387
+    ],
+    "worktopToStatureRatio": 0.5113636391345134,
+    "openingHeightM": 2.05,
+    "worktopHeightM": 0.9,
+    "nativeBlockers": [],
+    "tightMarginM": 0.025,
+    "openingWidthM": 0.88,
+    "sideClearanceM": 0.09202245116233826,
+    "meshVertices": 1640,
+    "figureSizeM": [
+      0.6959550976753235,
+      1.7599999904632568,
+      0.3044799938797951
+    ],
+    "pathEndM": [
+      0,
+      0.8799999952316284,
+      -1.2860799990594387
+    ],
+    "headClearanceM": 0.290000009536743,
+    "status": "clear"
+  },
+  "armsOut": {
+    "pathStartM": [
+      0,
+      0.8799999952316284,
+      1.2860799990594387
+    ],
+    "worktopToStatureRatio": 0.5113636391345134,
+    "openingHeightM": 2.05,
+    "worktopHeightM": 0.9,
+    "nativeBlockers": [
+      "human-study-left",
+      "human-study-right"
+    ],
+    "tightMarginM": 0.025,
+    "openingWidthM": 0.88,
+    "sideClearanceM": -0.4399999952316284,
+    "meshVertices": 1640,
+    "figureSizeM": [
+      1.7599999904632568,
+      1.7599999904632568,
+      0.3044799938797951
+    ],
+    "pathEndM": [
+      0,
+      0.8799999952316284,
+      -1.2860799990594387
+    ],
+    "headClearanceM": 0.290000009536743,
+    "status": "blocked"
+  },
+  "tall": {
+    "pathStartM": [
+      0,
+      0.9850000143051147,
+      1.2903850004076958
+    ],
+    "worktopToStatureRatio": 0.5583756264085001,
+    "openingHeightM": 1.85,
+    "worktopHeightM": 1.1,
+    "nativeBlockers": [
+      "human-study-header"
+    ],
+    "tightMarginM": 0.025,
+    "openingWidthM": 0.88,
+    "sideClearanceM": 0.02492538332939148,
+    "meshVertices": 1640,
+    "figureSizeM": [
+      0.830149233341217,
+      1.9700000286102295,
+      0.34080998599529266
+    ],
+    "pathEndM": [
+      0,
+      0.9850000143051147,
+      -1.2903850004076958
+    ],
+    "headClearanceM": -0.1200000286102294,
+    "status": "blocked"
+  },
+  "tight": {
+    "pathStartM": [
+      0,
+      0.8799999952316284,
+      1.2860799990594387
+    ],
+    "worktopToStatureRatio": 0.5113636391345134,
+    "openingHeightM": 1.78,
+    "worktopHeightM": 0.9,
+    "nativeBlockers": [],
+    "tightMarginM": 0.025,
+    "openingWidthM": 0.88,
+    "sideClearanceM": 0.09202245116233826,
+    "meshVertices": 1640,
+    "figureSizeM": [
+      0.6959550976753235,
+      1.7599999904632568,
+      0.3044799938797951
+    ],
+    "pathEndM": [
+      0,
+      0.8799999952316284,
+      -1.2860799990594387
+    ],
+    "headClearanceM": 0.02000000953674319,
+    "status": "tight"
+  },
+  "wide": {
+    "pathStartM": [
+      0,
+      0.7599999904632568,
+      1.2811600044369698
+    ],
+    "worktopToStatureRatio": 0.4736842164702693,
+    "openingHeightM": 2.18,
+    "worktopHeightM": 0.72,
+    "nativeBlockers": [],
+    "tightMarginM": 0.025,
+    "openingWidthM": 1.8200000000000003,
+    "sideClearanceM": 0.10499999284744277,
+    "meshVertices": 1640,
+    "figureSizeM": [
+      1.6100000143051147,
+      1.5199999809265137,
+      0.2629600018262863
+    ],
+    "pathEndM": [
+      0,
+      0.7599999904632568,
+      -1.2811600044369698
+    ],
+    "headClearanceM": 0.6600000190734865,
+    "status": "clear"
+  },
+  "obstruction": {
+    "pathStartM": [
+      0,
+      0.8799999952316284,
+      1.2860799990594387
+    ],
+    "worktopToStatureRatio": 0.5113636391345134,
+    "openingHeightM": 2.05,
+    "worktopHeightM": 0.9,
+    "nativeBlockers": [
+      "test-path-cart"
+    ],
+    "tightMarginM": 0.025,
+    "openingWidthM": 0.88,
+    "sideClearanceM": 0.09202245116233826,
+    "meshVertices": 1640,
+    "figureSizeM": [
+      0.6959550976753235,
+      1.7599999904632568,
+      0.3044799938797951
+    ],
+    "pathEndM": [
+      0,
+      0.8799999952316284,
+      -1.2860799990594387
+    ],
+    "headClearanceM": 0.290000009536743,
+    "status": "blocked"
+  },
+  "boundMismatchRefused": true,
+  "rotatedGeometryRefused": true,
+  "implausibleInputRefused": true,
+  "blenderProof": {
+    "passed": true,
+    "version": "5.3.0",
+    "sourceBlendSha256": "483366333a46d8b343de9ed5c4d26e7f2663ecc54096c91cd2b9a347ae4423aa",
+    "widthM": 1.7599999904632568,
+    "heightM": 1.7599999904632568,
+    "depthM": 0.30448007583618164,
+    "vertices": 1640,
+    "triangles": 3200,
+    "openingWidthM": 0.879999965429306,
+    "openingHeightM": 2.0500000938773155,
+    "editedWidthM": 2
+  },
+  "roundtrip": {
+    "unchanged": {
+      "pathStartM": [
+        0,
+        0.88,
+        1.28608
+      ],
+      "worktopToStatureRatio": 0.5113636363636364,
+      "openingHeightM": 2.05,
+      "worktopHeightM": 0.9,
+      "nativeBlockers": [
+        "human-study-left",
+        "human-study-right"
+      ],
+      "tightMarginM": 0.025,
+      "openingWidthM": 0.88,
+      "sideClearanceM": -0.44,
+      "meshVertices": 1640,
+      "figureSizeM": [
+        1.76,
+        1.76,
+        0.30448
+      ],
+      "pathEndM": [
+        0,
+        0.88,
+        -1.28608
+      ],
+      "headClearanceM": 0.2899999999999999,
+      "status": "blocked"
+    },
+    "widened": {
+      "pathStartM": [
+        0,
+        0.88,
+        1.28608
+      ],
+      "worktopToStatureRatio": 0.5113636363636364,
+      "openingHeightM": 2.05,
+      "worktopHeightM": 0.9,
+      "nativeBlockers": [],
+      "tightMarginM": 0.025,
+      "openingWidthM": 2,
+      "sideClearanceM": 0.12,
+      "meshVertices": 1640,
+      "figureSizeM": [
+        1.76,
+        1.76,
+        0.30448
+      ],
+      "pathEndM": [
+        0,
+        0.88,
+        -1.28608
+      ],
+      "headClearanceM": 0.2899999999999999,
+      "status": "clear"
+    },
+    "exportVertexDeltaM": 0,
+    "editVertexDeltaM": 0
+  }
+}
