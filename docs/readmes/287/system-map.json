@@ -1,0 +1,109 @@
+{
+  "summary": "What the checked-in app can do, how evidence persists and how to reproduce it on another computer.",
+  "modules": [
+    {
+      "title": "Desktop and owned browser effects",
+      "source": "workspace-desktop/main.cjs",
+      "note": "docs/obsidian/295-fresh-computer-review.md"
+    },
+    {
+      "title": "Workspace tool discovery",
+      "source": "workspace-desktop/renderer/workspace-capabilities.mjs",
+      "note": "docs/obsidian/295-fresh-computer-review.md"
+    },
+    {
+      "title": "Exact Java tool schemas",
+      "source": "workspace-engine/src/main/resources/tools-044.json",
+      "note": "docs/obsidian/295-fresh-computer-review.md"
+    },
+    {
+      "title": "Java local model admission",
+      "source": "workspace-engine/src/main/java/fraymus/workspace/LocalModelAdmission.java",
+      "note": "docs/obsidian/295-fresh-computer-review.md"
+    },
+    {
+      "title": "Java durable workflows",
+      "source": "workspace-engine/src/main/java/fraymus/workspace/WorkflowRunner.java",
+      "note": "docs/obsidian/295-fresh-computer-review.md"
+    },
+    {
+      "title": "World checkpoint format",
+      "source": "fraynix-modules/factory-runtime/src/main/java/fraymus/factory/WorldCheckpointStore.java",
+      "note": "docs/obsidian/295-fresh-computer-review.md"
+    },
+    {
+      "title": "Native human-scale verification",
+      "source": "workspace-engine/src/main/java/fraymus/workspace/SpatialHumanScale.java",
+      "note": "docs/obsidian/295-fresh-computer-review.md"
+    },
+    {
+      "title": "Fresh desktop acceptance test",
+      "source": "workspace-desktop/test/portable-smoke.cjs",
+      "note": "docs/obsidian/295-fresh-computer-review.md"
+    }
+  ],
+  "screenshots": [
+    {
+      "title": "Fresh Windows guided proof with embedded browser and tested counter",
+      "path": "docs/readmes/287/guided-proof.png"
+    },
+    {
+      "title": "Unified workspace Tools launcher",
+      "path": "docs/readmes/287/tools-launcher.png"
+    },
+    {
+      "title": "Local-model collider mission reopened after restart",
+      "path": "docs/readmes/287/model-mission.png"
+    },
+    {
+      "title": "Verified dashboard with each unit kept separate",
+      "path": "docs/readmes/287/data-dashboard.png"
+    },
+    {
+      "title": "Measured floor plan beside chat",
+      "path": "docs/readmes/287/environment-plan.png"
+    },
+    {
+      "title": "Human reference after opening a wider Blender doorway",
+      "path": "docs/readmes/287/human-scale.png"
+    },
+    {
+      "title": "Editable picture and sound tracks",
+      "path": "docs/readmes/287/media-timeline.png"
+    },
+    {
+      "title": "Label visibility before camera-cut approval",
+      "path": "docs/readmes/287/camera-cut.png"
+    },
+    {
+      "title": "Fresh Relay Garden fixed-step frame",
+      "path": "docs/readmes/287/game-frame.png"
+    }
+  ],
+  "evidence": [
+    {
+      "title": "Download the exact tool inventory",
+      "path": "docs/readmes/287/tool-inventory.json"
+    },
+    {
+      "title": "Download the fresh smoke receipt",
+      "path": "docs/readmes/287/fresh-smoke.json"
+    },
+    {
+      "title": "Download the screenshot source index",
+      "path": "docs/readmes/287/screenshot-sources.json"
+    },
+    {
+      "title": "Download the editable human-scale scene",
+      "path": "docs/readmes/287/human-scale-scene.json"
+    },
+    {
+      "title": "Download the sample environment",
+      "path": "docs/readmes/287/two-room-pavilion.glb"
+    },
+    {
+      "title": "Reviewer handoff",
+      "path": "docs/publication287/reviewer-handoff.md"
+    }
+  ]
+}

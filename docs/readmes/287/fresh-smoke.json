@@ -1,0 +1,24 @@
+{
+  "sourceCommit": "b84627b19198c37679c11e9487f608ead1bebd2c",
+  "scope": "Fresh isolated Windows x64 desktop projects, models disabled.",
+  "passed": true,
+  "platform": "win32",
+  "architecture": "x64",
+  "nativeGame": "verified",
+  "checks": [
+    "Java connection and guided verification continue after closed console errors",
+    "Native Bullet physics passes the independent incline reference",
+    "Hidden native renderer loads Relay Garden and renders fixed-step movement",
+    "Persistent Java owner starts and reopens the saved project"
+  ],
+  "guidedProofFromDefaultInterface": {
+    "passed": true,
+    "controls": [
+      "Tools",
+      "Interface options",
+      "Show all manual controls",
+      "Run guided proof"
+    ],
+    "models": 0
+  }
+}

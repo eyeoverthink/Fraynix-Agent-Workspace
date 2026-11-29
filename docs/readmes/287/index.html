@@ -1,0 +1,762 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Fraynix 287 · Fraynix capabilities and fresh-computer review</title>
+<style>
+body {background:#101923;color:#e7f0f5;font:16px/1.55 system-ui;margin:0}
+main {max-width:68rem;margin:auto;padding:clamp(16px,5vw,45px)}
+a {color:#9be4d3} h1 {line-height:1.12;font-size:clamp(2rem,5vw,3rem)}
+nav {display:flex;gap:1rem;flex-wrap:wrap} figure {margin:1.35rem 0}
+img {max-width:100%;height:auto;border:1px solid #3b5064;border-radius:8px}
+input,select {font:inherit;max-width:100%;margin:0.3rem 0;padding:0.4rem}
+li {overflow-wrap:anywhere}
+.oracle {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,15rem),1fr));gap:.8rem}
+figure img {display:block}
+.gallery {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,24rem),1fr));gap:1.25rem}
+.gallery figure {margin:0;min-width:0}
+fieldset {border:1px solid #3b5064;border-radius:8px}
+#tool-list {max-height:22rem;overflow:auto}
+#tool-list strong {display:block;color:#9be4d3}
+</style>
+<main><h1>Fraynix capabilities and fresh-computer review</h1>
+<p>Inspect the current workspace, try a fresh run and share checked evidence across machines.</p>
+<nav><a href="../../../README-287.md">Detailed README</a><a href="../286/index.html">Edition 286</a>
+<a href="../../publication287/reviewer-handoff.md">Reviewer handoff</a>
+<a href="../../publication287/runtime-and-storage.md">Runtime and serialization</a>
+<a href="../../publication287/tools.md">Exact tools</a>
+<a href="#capabilities">Filter tools</a><a href="#screenshots">Screenshots</a><a href="#system">System files</a></nav>
+<h2>Try it on a new computer</h2>
+<ol><li>Prepare JDK 21 and Node.js 24 using the <a href="../../INSTALL.md">installation guide</a>.</li>
+<li>Open a clean project offline. In <strong>Tools → Interface options</strong>, turn on <strong>Show all manual controls</strong>. Select <strong>Run guided proof</strong> and inspect the tested counter.</li>
+<li>Open Spatial, build standing and arms-extended figures and recheck the scenes after restart.</li></ol>
+<nav><a href="tool-inventory.json" download>Download the exact tool inventory</a>
+<a href="fresh-smoke.json" download>Download the fresh smoke receipt</a>
+<a href="screenshot-sources.json" download>Download the screenshot source index</a>
+<a href="human-scale-scene.json" download>Download the editable human-scale scene</a>
+<a href="two-room-pavilion.glb" download>Download the sample environment</a></nav>
+<h2 id="capabilities">Standard model tools</h2>
+<p>Task admission gives each run an eligible subset.</p>
+<fieldset><legend>Search by tool or description</legend><input type="search" id="tool-filter" aria-label="Filter standard model tools">
+<p id="tool-count" role="status"></p><ul id="tool-list"></ul></fieldset>
+<h2 id="screenshots">Screenshots and test frames</h2>
+<div class="gallery"><figure><img src="guided-proof.png" alt="Fresh Windows guided proof with embedded browser and tested counter"><figcaption>Fresh Windows guided proof with embedded browser and tested counter · Edition 287. Fresh isolated Windows x64 project with models disabled.</figcaption></figure>
+<figure><img src="tools-launcher.png" alt="Unified workspace Tools launcher"><figcaption>Unified workspace Tools launcher · Edition 264. Historical capture. Inventory counts are from audited source.</figcaption></figure>
+<figure><img src="model-mission.png" alt="Local-model collider mission reopened after restart"><figcaption>Local-model collider mission reopened after restart · Edition 246. Historical run used real gpt-oss:20b and a public fixture.</figcaption></figure>
+<figure><img src="data-dashboard.png" alt="Verified dashboard with each unit kept separate"><figcaption>Verified dashboard with each unit kept separate · Edition 198. Historical data acceptance capture.</figcaption></figure>
+<figure><img src="environment-plan.png" alt="Measured floor plan beside chat"><figcaption>Measured floor plan beside chat · Edition 264. Historical desktop capture.</figcaption></figure>
+<figure><img src="human-scale.png" alt="Human reference after opening a wider Blender doorway"><figcaption>Human reference after opening a wider Blender doorway · Edition 286. Windows native Blender round trip with synthetic geometry.</figcaption></figure>
+<figure><img src="media-timeline.png" alt="Editable picture and sound tracks"><figcaption>Editable picture and sound tracks · Edition 255. Historical timeline verification.</figcaption></figure>
+<figure><img src="camera-cut.png" alt="Label visibility before camera-cut approval"><figcaption>Label visibility before camera-cut approval · Edition 285. Windows native Blender cut review.</figcaption></figure>
+<figure><img src="game-frame.png" alt="Fresh Relay Garden fixed-step frame"><figcaption>Fresh Relay Garden fixed-step frame · Edition 287. Native game output from the fresh Windows smoke test.</figcaption></figure></div>
+<h2 id="system">System files</h2>
+<label>Module <select id="modules"><option value="">Choose a module</option></select></label>
+<p><a id="module-link" hidden>Open source</a></p>
+<label>Filter file inventory <input id="filter" type="search"></label><ul id="files"></ul>
+</main>
+<script id="tool-data" type="application/json">[
+  {
+    "id": "screen.read",
+    "description": "Read dated app-surface screenshots, local visual estimates, original hashes and retained routine matches. No supplied facts or capture of other desktop apps."
+  },
+  {
+    "id": "screen.report",
+    "description": "Open and verify the actual saved visual witness report for a recorded Java task. Pixel differences and captions are not task success."
+  },
+  {
+    "id": "agent.read",
+    "description": "Read actual continuing Java identity, independent clocks, shared sensory state, retained experience and integrity audit. No supplied facts or action authority."
+  },
+  {
+    "id": "agent.report",
+    "description": "Open and verify a dated Java continuity report with exact identity, boot and source evidence. Does not prove consciousness, physical truth or policy improvement."
+  },
+  {
+    "id": "alignment.read",
+    "description": "Read and pin the selected measured mat registration and manual trial, independent checks, source clocks and actual failures. No camera capture, supplied truth or native motion."
+  },
+  {
+    "id": "alignment.report",
+    "description": "Open and check exact pinned numeric alignment/physical-trial evidence, source identities, landmark rows and Java views. No raw camera pixels or native action."
+  },
+  {
+    "id": "runtime.read",
+    "description": "Read the user-selected shared spatial source, actual stable entity identities, source clocks/units and separately qualified observations. Pins exact data; cannot start or actuate a runtime."
+  },
+  {
+    "id": "runtime.project",
+    "description": "Inspect an exact-source Java perspective/top/front/side projection. Game render layer is not physical depth; no geometry or poses can be supplied."
+  },
+  {
+    "id": "runtime.report",
+    "description": "Open and verify the exact pinned snapshot report, source/entity identity, camera projections and compact rows. Does not change the source."
+  },
+  {
+    "id": "self.read",
+    "description": "Read current registered capabilities, actual host/network/camera state, persistent object and research counts, recent execution receipts. Network allowed is not proof of connectivity."
+  },
+  {
+    "id": "object.read",
+    "description": "Read the selected durable human-associated object, original camera provenance and actual research history. Labels are human guidance, not visual recognition."
+  },
+  {
+    "id": "object.research",
+    "description": "Start or join bounded real web research for the selected object human category in a separate browser. Original camera images are not uploaded."
+  },
+  {
+    "id": "object.wait",
+    "description": "Read saved progress of this task research job without starting duplicate work."
+  },
+  {
+    "id": "object.report",
+    "description": "Open and test the actual cached-source object report with source URLs/hashes and identity. Candidate references are not visual matches or measured physical properties."
+  },
+  {
+    "id": "tabletop.answer",
+    "description": "Ask a registered Java evidence question about selected tabletop position, motion, visibility, calibration, prediction or limits. No model-supplied measurements."
+  },
+  {
+    "id": "tabletop.read",
+    "description": "Read the explicitly selected actual tabletop camera run, planar measurements, tape check, freshness and uncertainty. Human target labels are not recognition."
+  },
+  {
+    "id": "tabletop.report",
+    "description": "Open and test the actual numeric tabletop report; no private camera image is included."
+  },
+  {
+    "id": "observations.read",
+    "description": "Read actual observed-world estimates, uncertainty, stable body identities and recorded footage history. Pixel coordinates/frame-index time; no physical calibration implied."
+  },
+  {
+    "id": "observations.start",
+    "description": "Process explicitly selected original footage and bindings ONCE; Java owns tracker, prediction filter and persistent estimate revisions."
+  },
+  {
+    "id": "observations.wait",
+    "description": "Wait for this request owned real observation run; retain losses and rejected updates."
+  },
+  {
+    "id": "observations.report",
+    "description": "Open and test the actual saved motion report from recorded evidence."
+  },
+  {
+    "id": "world.observe",
+    "description": "Observe the selected persistent world current revision and all native body kinematics; explicitly refresh a stale request binding."
+  },
+  {
+    "id": "world.arrange",
+    "description": "Continue the current versioned world with bounded native forces/torques; verify all bodies and actual charts before advancing its head. Never reset the original source. Set selectiveMemory079 to use current-world procedures chosen by measured memory benefit, proof cost and uncertainty. Original checks remain mandatory."
+  },
+  {
+    "id": "pose.compare",
+    "description": "Run the frozen native multi-object pose/translation-only ablation with fixed source data and gates. Not a033 contact-controller promotion."
+  },
+  {
+    "id": "pose.study",
+    "description": "Read current native pose comparison history."
+  },
+  {
+    "id": "pose.read",
+    "description": "Read actual selected multi-object scene, displayed target poses and virtual gripper limits."
+  },
+  {
+    "id": "pose.start",
+    "description": "Arrange2..4 actual source roles at target positions and yaw by bounded native virtual-gripper forces/torques; release, verify all bodies/charts and optionally retain a procedure."
+  },
+  {
+    "id": "contact.compare",
+    "description": "Compare the original and versioned solver-contact controller on frozen development and different reserved native cases. Settings, sources, gates and results belong to Java."
+  },
+  {
+    "id": "contact.read",
+    "description": "Read contact study history and the currently validated controller."
+  },
+  {
+    "id": "force.start",
+    "description": "Run the frozen native force-learning experiment: training-only cap selection, paired reserved evaluation and exact report verification. No user supplied gates, data, force settings or success values."
+  },
+  {
+    "id": "force.read",
+    "description": "Read the frozen suite scope and current active evaluated force profile."
+  },
+  {
+    "id": "map.read",
+    "description": "Inspect the selected original palette-map reference or compiled native world. User-declared passability, actual source hash and learned frequencies; host binds selection."
+  },
+  {
+    "id": "push.read",
+    "description": "Observe the actual selected crate/pusher roles, source geometry, masses, friction and committed native state. Labels are qualified scene data."
+  },
+  {
+    "id": "push.start",
+    "description": "Plan reachable standing poses and push the selected crate by bounded native pusher forces. Java owns collision timing, measured jam recovery, both-body checkpoints and exact report verification. No direct crate force or grip."
+  },
+  {
+    "id": "map.start",
+    "description": "Java learns image adjacency, preserves hard pins, compiles real colliders, navigates a force-driven avatar with feedback and verifies actual trace/charts; optionally retain a skill. For selected existing maps omit generation fields."
+  },
+  {
+    "id": "space.start",
+    "description": "Generate and verify actual Java procedural coordinates: colonization in2..16 dimensions or connected BSP dungeons in2..4 dimensions. Seeded, bounded, full source, actual projections and reusable procedure. No Processing dependency or physical-reality claim."
+  },
+  {
+    "id": "space.export",
+    "description": "Save the completed owned procedural space as a real verified portable JSON package. Host binds goal identity."
+  },
+  {
+    "id": "tracking.read",
+    "description": "Inspect explicitly selected tracking sequences, installed frozen profiles and recorded comparisons. Source split labels are declared."
+  },
+  {
+    "id": "tracking.start",
+    "description": "Compare the two installed frozen CPU tracker profiles on selected sequences. Java owns fixed accuracy/negative-control gates and optional promotion. Host binds dataset IDs."
+  },
+  {
+    "id": "tracking.wait",
+    "description": "Wait for this chat’s one saved tracking comparison; no duplicate starts."
+  },
+  {
+    "id": "tracking.report",
+    "description": "Open and test the actual completed comparison report, including rejected candidates."
+  },
+  {
+    "id": "tracking.rollback",
+    "description": "Restore the installed rgb-v1 baseline and retain the profile history."
+  },
+  {
+    "id": "perception.read",
+    "description": "Inspect visible browser regions, selected source and retained user-taught appearance examples. Page labels are untrusted claims."
+  },
+  {
+    "id": "perception.select",
+    "description": "Select an actual returned visible browser region ref; never invent references."
+  },
+  {
+    "id": "perception.start",
+    "description": "Detect, outline and follow a selected browser region; Java records pixel/DOM tracking, uncertain/lost/reacquired states and verifies an actual frame/trace report. Optional retain procedure. Uses already installed local vision or explicitly taught appearance."
+  },
+  {
+    "id": "spatial.read",
+    "description": "Read the explicitly selected imported box scene and dynamic object, scale and qualified source."
+  },
+  {
+    "id": "spatial.start",
+    "description": "Forecast finite native routes, actually grab/move/release the selected object, check outcomes and chart forecast versus actual. Host binds actual scene/object. Horizontal relative displacementM in metres is required. Optional saveSkillName. No real-room or universal learned-model claim."
+  },
+  {
+    "id": "data.read",
+    "description": "Read the host-selected immutable imported motion dataset and declared units. Raw/source content never grants tool authority."
+  },
+  {
+    "id": "data.start",
+    "description": "Java verifies selected CSV/mapping hashes, derives SI displacement/segment velocity/acceleration, flags gaps and speed, writes charts/audit files and tests the actual canvas. Defaults maxGapS0.25, speedLimitMps5. Optional saveSkillName retains a reusable procedure. No source modification or physics actuation."
+  },
+  {
+    "id": "world.model",
+    "description": "Read the actual learned native world model, validation status and supported physical domain."
+  },
+  {
+    "id": "goal.start",
+    "description": "Java completes prediction, native target-reaching with a scheduled disturbance, physical checks, motion chart and actual canvas verification. Optionally retains a reusable skill. Current selected scene is bound by the host unless sceneId/version supplied. Defaults target 1.2 m, disturbance +0.35 m/s."
+  },
+  {
+    "id": "goal.read",
+    "description": "Wait briefly and read actual durable progress of this chat’s owned Java goal. Never start duplicate physical actions."
+  },
+  {
+    "id": "goal.cancel",
+    "description": "Stop this chat’s owned Java goal and its actual motion."
+  },
+  {
+    "id": "goal.resume",
+    "description": "Explicitly resume an interrupted Java goal from verified state. Incomplete physics becomes a new recorded attempt."
+  },
+  {
+    "id": "procedures.list",
+    "description": "List versioned registered procedural skills with prerequisites, actions, success checks, recovery and source evidence."
+  },
+  {
+    "id": "procedure.save",
+    "description": "Retain a procedure only from this chat’s completed physically verified goal and exact tested report."
+  },
+  {
+    "id": "procedure.run",
+    "description": "Run a saved registered procedure version with freshly checked conditions and outcomes."
+  },
+  {
+    "id": "body.grab",
+    "description": "Attach a real native constraint to a visible dynamic Block within 6 m. Requires fresh observation; no current experiment. The host binds actual task ownership and a fresh source."
+  },
+  {
+    "id": "body.move",
+    "description": "Move the held body toward a world-space target through native solver ticks, collisions and a bounded constraint. Read measured reached/blocked outcome."
+  },
+  {
+    "id": "body.release",
+    "description": "Remove the native constraint, preserve velocity and simulate 0.5 s of actual gravity/contact response; settles this manipulation run."
+  },
+  {
+    "id": "body.cancel",
+    "description": "Cancel an owned manipulation, stop pending motion and remove its native constraint."
+  },
+  {
+    "id": "body.capture",
+    "description": "Capture the actual final view of this task’s owned native body run. The host binds the observer and source."
+  },
+  {
+    "id": "scene.export",
+    "description": "Save a portable native scene JSON file and return its validated data and file receipt."
+  },
+  {
+    "id": "scene.clone",
+    "description": "Create a new native scene with equivalent supported geometry/parameters, fresh entity IDs and import provenance. Reset active physics first."
+  },
+  {
+    "id": "scene.import",
+    "description": "Validate and recreate a supported fraynix.scene package as a new scene. Data only, no code execution."
+  },
+  {
+    "id": "run.export",
+    "description": "Save a settled native run as JSON with actual samples, commands, source definition and results."
+  },
+  {
+    "id": "run.csv",
+    "description": "Save actual recorded native position/velocity/contact samples as CSV."
+  },
+  {
+    "id": "run.video",
+    "description": "Render recorded native poses to a real silent WebM video, up to 30 s at nominal 30 fps."
+  },
+  {
+    "id": "observer.open",
+    "description": "Open or restore the latest Java-owned first-person free camera for sceneId. Send only the saved sceneId; the host returns observer.id. No avatar body."
+  },
+  {
+    "id": "observer.observe",
+    "description": "Observe actual native entities with camera pose, source scene/run/tick and a fresh observation id. Visibility uses geometric rays."
+  },
+  {
+    "id": "observer.move",
+    "description": "Move the free camera by declared metres in yaw-relative forward/right and world up. Requires a fresh observationId. Does not move objects."
+  },
+  {
+    "id": "observer.look",
+    "description": "Turn the camera by declared yaw/pitch degree deltas, using a fresh observationId."
+  },
+  {
+    "id": "observer.focus",
+    "description": "Look at a known native entity id; uses actual current engine geometry, with stale-source protection."
+  },
+  {
+    "id": "observer.inspect",
+    "description": "Inspect an actual visible native entity id and retain its identity/position/body data in an action receipt."
+  },
+  {
+    "id": "observer.fov",
+    "description": "Set the camera vertical field of view, 30..110 degrees, with a fresh observationId."
+  },
+  {
+    "id": "observer.capture",
+    "description": "Render and save an actual PNG from the current Java observer/world snapshot. Returns frame hash, source binding and receipt."
+  },
+  {
+    "id": "observer.history",
+    "description": "Read persisted camera actions and saved frame receipts."
+  },
+  {
+    "id": "observer.replay",
+    "description": "Show a saved native view and its verified original PNG as a read-only historical observation. Does not change world/pose."
+  },
+  {
+    "id": "calibration.start",
+    "description": "Start a durable one-parameter native Bullet search. Training-only selection then separate validation. Does not edit authored scenes."
+  },
+  {
+    "id": "calibration.read",
+    "description": "Read real job progress, selection and validation metrics. Use this to wait for settlement."
+  },
+  {
+    "id": "calibration.cancel",
+    "description": "Cancel an active native calibration."
+  },
+  {
+    "id": "calibration.resume",
+    "description": "Explicitly resume a cancelled or interrupted calibration using frozen inputs."
+  },
+  {
+    "id": "calibration.apply",
+    "description": "Apply only a completed accepted current fit; returns durable scene receipt."
+  },
+  {
+    "id": "calibration.rollback",
+    "description": "Restore the prior parameter only without intervening authored changes."
+  },
+  {
+    "id": "calibration.report",
+    "description": "Open and test a real host-rendered calibration report with original CSV and exact native evidence."
+  },
+  {
+    "id": "dataset.import",
+    "description": "Import actual UTF-8 CSV with explicit column mapping, units, source classification and notes. Does not infer units or execute cells."
+  },
+  {
+    "id": "dataset.read",
+    "description": "Read exact measurement version, source digest, mapping and up to 12 sample rows."
+  },
+  {
+    "id": "experiment.compare",
+    "description": "Compare every dataset row to a completed native run using interpolation, no extrapolation. Both bindings must match current saved versions. Receipt includes actual residuals and declared tolerance."
+  },
+  {
+    "id": "comparison.report",
+    "description": "Create and open a standalone local report, preserving original CSV and comparison JSON. Host verifies actual report DOM; numerical agreement is separate."
+  },
+  {
+    "id": "scene.create",
+    "description": "Create a persistent actual 3D ramp scene with SI parameters, stable entity IDs and version."
+  },
+  {
+    "id": "scene.read",
+    "description": "Read the authored scene and its real 3D entities."
+  },
+  {
+    "id": "scene.update",
+    "description": "Revise bounded authored parameters after reset, with version conflict protection."
+  },
+  {
+    "id": "experiment.run",
+    "description": "Run actual native Bullet physics (0.05 to 10 simulated seconds), store results and independent frictionless-incline reference evaluation. Use experiment.reset before another run."
+  },
+  {
+    "id": "experiment.reset",
+    "description": "Stop/reset the current physical experiment, preserving recorded runs and authored scene. Required before edits or another run."
+  },
+  {
+    "id": "browser.navigate",
+    "description": "Navigate the visible real browser to an http/https URL."
+  },
+  {
+    "id": "browser.observe",
+    "description": "Read bounded page text and interactive controls, with observation ID."
+  },
+  {
+    "id": "browser.click",
+    "description": "Click a control from a fresh observation."
+  },
+  {
+    "id": "browser.type",
+    "description": "Fill a text control from a fresh observation."
+  },
+  {
+    "id": "canvas.write",
+    "description": "Create or revise a real runnable web artifact. index.html required. Existing artifact requires expectedVersion. Opens live preview."
+  },
+  {
+    "id": "canvas.read",
+    "description": "Read an existing artifact and current revision."
+  },
+  {
+    "id": "canvas.observe",
+    "description": "Inspect the visible running artifact."
+  },
+  {
+    "id": "canvas.test",
+    "description": "Interact with the current artifact and check exact observable results. At least one assertion. Saves real receipt."
+  },
+  {
+    "id": "artifacts.list",
+    "description": "List saved artifacts and versions."
+  },
+  {
+    "id": "skills.list",
+    "description": "List verified reusable web-artifact recipes."
+  },
+  {
+    "id": "skill.save",
+    "description": "Save the current artifact as a reusable recipe only after tests pass."
+  },
+  {
+    "id": "skill.run",
+    "description": "Recreate and test an existing verified recipe as a new artifact."
+  },
+  {
+    "id": "memory.search",
+    "description": "Search existing project memory through the Fraynix kernel."
+  },
+  {
+    "id": "finish",
+    "description": "Report completion, grounded in actual tool results. Created artifacts must have passed tests."
+  },
+  {
+    "id": "construction.start",
+    "description": "Optional dynamic payload tests drop actual bodies at declared positions and retain unstable cases. Assemble or rebuild declared bridge stock in the selected persistent world. Java routes around supported fixed obstacles and verifies native motion, released support and charts before commit. Optional design053 compares actual trials; directFirst055 tries maximum force first and expands only on failed verification. loadTests055 evaluates unloaded, downward and horizontal-overload copies, retaining unstable outcomes without mutating the live world. Direct-first/load options require design053. No material-strength or robot claim. Measured load design056 tests off-centre downward load limits and at most two wider support layouts after measured failure; requiredLoadN must earn fresh verification. Payload redesign selects from measured design failures, then tests unfamiliar payloads under a pinned decision before promotion. Optional asymmetricSupports059 compares the same-span symmetric and left/right shifted support layouts against separate frozen design and new reserved payloads; no stock or threshold changes."
+  },
+  {
+    "id": "experiment.rehearse",
+    "description": "Rebuild a verified initial-at-rest experiment, change one friction or dynamic mass, compare bounded alternatives and verify a separate persistent world. Review pauses before action."
+  },
+  {
+    "id": "tile.level",
+    "description": "Inspect the selected saved tile level, layer depths, score rules, source image IDs and object geometry."
+  },
+  {
+    "id": "tile.ticks",
+    "description": "Read exact 120 Hz Tile Workshop rows and score events from a live or saved playtest."
+  },
+  {
+    "id": "tile.image",
+    "description": "Save the exact PNG of a replayed tile tick or a verified level asset."
+  },
+  {
+    "id": "tile.pixels",
+    "description": "Read exact RGBA values from a bounded rectangle in a tile tick or verified level asset."
+  },
+  {
+    "id": "tile.replay",
+    "description": "Recreate the exact saved tick inputs and compare it to omitting or moving one recorded jump. Restricted to the same saved level and input window."
+  },
+  {
+    "id": "tile.comparison",
+    "description": "Read a saved tile playtest comparison and its source-bound measured outcomes."
+  },
+  {
+    "id": "environment.read",
+    "description": "Read the retained GLB environment counts, object hierarchy, markers and selected world-space bounds."
+  },
+  {
+    "id": "environment.probe",
+    "description": "Intersect a ray with actual imported visual triangles. This returns a visual hit in metres."
+  }
+]</script>
+<script>
+const standardTools = JSON.parse(document.querySelector('#tool-data').textContent);
+const toolFilter = document.querySelector('#tool-filter');
+function renderTools() {
+    const terms = toolFilter.value.trim().toLowerCase().split(/\s+/);
+    const visible = standardTools.filter(row => terms.every(term => (row.id+' '+row.description).toLowerCase().includes(term)));
+    document.querySelector('#tool-count').textContent = visible.length+' of '+standardTools.length+' tools';
+    document.querySelector('#tool-list').replaceChildren(...visible.map(tool => {
+        const item = document.createElement('li');
+        const name = document.createElement('strong');
+        name.textContent = tool.id;
+        item.append(name, tool.description);
+        return item;
+    }));
+}
+toolFilter.addEventListener('input',renderTools);
+renderTools();
+</script>
+<script id="system-data" type="application/json">{
+  "summary": "What the checked-in app can do, how evidence persists and how to reproduce it on another computer.",
+  "modules": [
+    {
+      "title": "Desktop and owned browser effects",
+      "source": "workspace-desktop/main.cjs",
+      "note": "docs/obsidian/295-fresh-computer-review.md"
+    },
+    {
+      "title": "Workspace tool discovery",
+      "source": "workspace-desktop/renderer/workspace-capabilities.mjs",
+      "note": "docs/obsidian/295-fresh-computer-review.md"
+    },
+    {
+      "title": "Exact Java tool schemas",
+      "source": "workspace-engine/src/main/resources/tools-044.json",
+      "note": "docs/obsidian/295-fresh-computer-review.md"
+    },
+    {
+      "title": "Java local model admission",
+      "source": "workspace-engine/src/main/java/fraymus/workspace/LocalModelAdmission.java",
+      "note": "docs/obsidian/295-fresh-computer-review.md"
+    },
+    {
+      "title": "Java durable workflows",
+      "source": "workspace-engine/src/main/java/fraymus/workspace/WorkflowRunner.java",
+      "note": "docs/obsidian/295-fresh-computer-review.md"
+    },
+    {
+      "title": "World checkpoint format",
+      "source": "fraynix-modules/factory-runtime/src/main/java/fraymus/factory/WorldCheckpointStore.java",
+      "note": "docs/obsidian/295-fresh-computer-review.md"
+    },
+    {
+      "title": "Native human-scale verification",
+      "source": "workspace-engine/src/main/java/fraymus/workspace/SpatialHumanScale.java",
+      "note": "docs/obsidian/295-fresh-computer-review.md"
+    },
+    {
+      "title": "Fresh desktop acceptance test",
+      "source": "workspace-desktop/test/portable-smoke.cjs",
+      "note": "docs/obsidian/295-fresh-computer-review.md"
+    }
+  ],
+  "screenshots": [
+    {
+      "title": "Fresh Windows guided proof with embedded browser and tested counter",
+      "path": "docs/readmes/287/guided-proof.png"
+    },
+    {
+      "title": "Unified workspace Tools launcher",
+      "path": "docs/readmes/287/tools-launcher.png"
+    },
+    {
+      "title": "Local-model collider mission reopened after restart",
+      "path": "docs/readmes/287/model-mission.png"
+    },
+    {
+      "title": "Verified dashboard with each unit kept separate",
+      "path": "docs/readmes/287/data-dashboard.png"
+    },
+    {
+      "title": "Measured floor plan beside chat",
+      "path": "docs/readmes/287/environment-plan.png"
+    },
+    {
+      "title": "Human reference after opening a wider Blender doorway",
+      "path": "docs/readmes/287/human-scale.png"
+    },
+    {
+      "title": "Editable picture and sound tracks",
+      "path": "docs/readmes/287/media-timeline.png"
+    },
+    {
+      "title": "Label visibility before camera-cut approval",
+      "path": "docs/readmes/287/camera-cut.png"
+    },
+    {
+      "title": "Fresh Relay Garden fixed-step frame",
+      "path": "docs/readmes/287/game-frame.png"
+    }
+  ],
+  "evidence": [
+    {
+      "title": "Download the exact tool inventory",
+      "path": "docs/readmes/287/tool-inventory.json"
+    },
+    {
+      "title": "Download the fresh smoke receipt",
+      "path": "docs/readmes/287/fresh-smoke.json"
+    },
+    {
+      "title": "Download the screenshot source index",
+      "path": "docs/readmes/287/screenshot-sources.json"
+    },
+    {
+      "title": "Download the editable human-scale scene",
+      "path": "docs/readmes/287/human-scale-scene.json"
+    },
+    {
+      "title": "Download the sample environment",
+      "path": "docs/readmes/287/two-room-pavilion.glb"
+    },
+    {
+      "title": "Reviewer handoff",
+      "path": "docs/publication287/reviewer-handoff.md"
+    }
+  ]
+}</script>
+<script id="inventory-data" type="application/json">[
+  {
+    "path": "docs/obsidian/295-fresh-computer-review.canvas",
+    "bytes": 838,
+    "sha256": "55890393b5df9fd4b85f1e110944e15b6ef6cdf22e2440bcafe4c0d1ba306fea",
+    "hashKind": "utf8-lf"
+  },
+  {
+    "path": "docs/obsidian/295-fresh-computer-review.md",
+    "bytes": 460,
+    "sha256": "4ee004eebe14ed423cf60bb5e4559601aaf6b078c21b233172aa918986511b2c",
+    "hashKind": "utf8-lf"
+  },
+  {
+    "path": "docs/publication287/reviewer-handoff.md",
+    "bytes": 7410,
+    "sha256": "ff1a78abc86cc20d5a6f1a82e36e89d5b6f711cd652683e48e4e029cf0fa9032",
+    "hashKind": "utf8-lf"
+  },
+  {
+    "path": "docs/publication287/runtime-and-storage.md",
+    "bytes": 7727,
+    "sha256": "dce720509a4a5f298752cf924e42b7d73f9bd753ca4d5ea76badf5e6296a95a4",
+    "hashKind": "utf8-lf"
+  },
+  {
+    "path": "docs/publication287/tools.md",
+    "bytes": 28972,
+    "sha256": "d6521619720983e67bf92df9fe8c2f7f18b17601d6d9ac5794ea2856e9ed40ae",
+    "hashKind": "utf8-lf"
+  },
+  {
+    "path": "fraynix-modules/factory-runtime/src/main/java/fraymus/factory/WorldCheckpointStore.java",
+    "bytes": 8790,
+    "sha256": "1025f5ce2ccbb549456a452db057dad0b89b2aabc222c20b4b061892b48ff182",
+    "hashKind": "utf8-lf"
+  },
+  {
+    "path": "workspace-desktop/main.cjs",
+    "bytes": 150410,
+    "sha256": "525d21151eb1daf17dea1f2999423a296a857394bccbef120bd73a08a41b2b62",
+    "hashKind": "utf8-lf"
+  },
+  {
+    "path": "workspace-desktop/renderer/workspace-capabilities.mjs",
+    "bytes": 13040,
+    "sha256": "61324b1abeef1dae029d962dde41801708d0f23dd9d897c33a9ecc549c400862",
+    "hashKind": "utf8-lf"
+  },
+  {
+    "path": "workspace-desktop/test/portable-smoke.cjs",
+    "bytes": 5180,
+    "sha256": "2e35c81bfbfb5b63b4d9257522bcf8b6b5e73a0b5426dfaa776e87b5279eb6a5",
+    "hashKind": "utf8-lf"
+  },
+  {
+    "path": "workspace-engine/src/main/java/fraymus/workspace/LocalModelAdmission.java",
+    "bytes": 4468,
+    "sha256": "13422fe582e6ed8013882976976a95e5b4d159c4fcb47cbdf9c370d1a5ac2211",
+    "hashKind": "utf8-lf"
+  },
+  {
+    "path": "workspace-engine/src/main/java/fraymus/workspace/SpatialHumanScale.java",
+    "bytes": 14765,
+    "sha256": "b719956cded43cb08f2f48922d5a28933d1a8cf711ecc60d35b53212e4f1d005",
+    "hashKind": "utf8-lf"
+  },
+  {
+    "path": "workspace-engine/src/main/java/fraymus/workspace/WorkflowRunner.java",
+    "bytes": 177880,
+    "sha256": "11f7db67277bfc2f124ae9b7902e00a3cf0be00d182edf8c8a064e8c31c9af83",
+    "hashKind": "utf8-lf"
+  },
+  {
+    "path": "workspace-engine/src/main/resources/tools-044.json",
+    "bytes": 77065,
+    "sha256": "15583d58f90513da990ee7d512a7dfffca3d7258ba517ce7d5e7b5d0ef169e25",
+    "hashKind": "utf8-lf"
+  }
+]</script>
+<script>
+const system = JSON.parse(document.querySelector('#system-data').textContent);
+const inventory = JSON.parse(document.querySelector('#inventory-data').textContent);
+const select = document.querySelector('#modules');
+const link = document.querySelector('#module-link');
+const filter = document.querySelector('#filter');
+for (const item of system.modules) select.add(new Option(item.title,item.source));
+select.addEventListener('change',() => {
+  link.hidden=!select.value;
+  if(select.value) link.href='../../../'+select.value;
+});
+function render() {
+  const match=filter.value.toLowerCase();
+  const rows=inventory.filter(row=>row.path.toLowerCase().includes(match)).map(row=>{
+    const item=document.createElement('li');
+    const file=document.createElement('a');
+    file.href='../../../'+row.path;
+    file.textContent=row.path;
+    item.append(file);
+    return item;
+  });
+  document.querySelector('#files').replaceChildren(...rows);
+}
+filter.addEventListener('input',render);
+render();
+</script></html>

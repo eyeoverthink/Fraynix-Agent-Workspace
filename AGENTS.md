@@ -1,3 +1,7 @@
+## Edition 287 — Fraynix capabilities and fresh-computer review
+
+2026-11-29. Documentation audit of b84627b19. The Java and desktop standard registries share 118 IDs, with two creation schemas, three specialized selectors and 31 discovery actions. A fresh isolated Windows x64 app passed guided proof, native Bullet, actual Game Lab rendering and persistent restart. Edition 286 hosted Linux and Intel Mac timed out waiting for the Spatial canvas. See [README-287](README-287.md) and [the fresh reviewer handoff](docs/publication287/reviewer-handoff.md).
+
 ## Edition 286 — Build and measure human-scale scenes
 
 2026-11-28. Spatial generated adjustable human meshes and measured native doorway passage. Standing cleared an 88 cm opening, arms extended hit both jambs, a tall profile hit the header, and a cart obstructed a geometrically clear opening. Saved poses rechecked offline after restart. Blender 5.3.0 measured the editable geometry and widened the opening to 2 m; Fraynix reimported it and reported 12 cm per side with the same figure. See [README-286](README-286.md) and [the implementation plan](docs/publication286/plan.md).

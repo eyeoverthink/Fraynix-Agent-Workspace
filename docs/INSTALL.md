@@ -35,7 +35,7 @@ git sparse-checkout set assets fraynix-modules gradle levels libs licenses model
 ./Launch-Agent-Workspace.sh
 ```
 
-In the app, click **Run guided proof** to check that the Java engine, browser and creation canvas work together. Open **Game Lab** and choose **Relay Garden** to check the embedded renderer. These checks run without a model. For model chat, install a local provider such as [Ollama](https://ollama.com/download/mac) and select a model in the workspace.
+In the default interface, open **Tools → Interface options → Show all manual controls**, then select **Run guided proof** to check that the Java engine, browser and creation canvas work together. Open **Game Lab** and choose **Relay Garden** to check the embedded renderer. These checks run without a model. For model chat, install a local provider such as [Ollama](https://ollama.com/download/mac) and select a model in the workspace.
 
 For later launches, open Terminal in the checkout and run `./Launch-Agent-Workspace.sh`. If you installed Node through Homebrew's versioned formula, keep its `bin` directory on your PATH in that Terminal.
 
