@@ -1,0 +1,86 @@
+{
+  "summary": "Compare verified worktop alternatives across six placement scenes.",
+  "modules": [
+    {
+      "title": "Worktop translation and destination checks",
+      "source": "workspace-engine/src/main/java/fraymus/workspace/HumanScaleWorktop.java",
+      "note": "docs/obsidian/303-worktop-placement-matrix.md"
+    },
+    {
+      "title": "Checked review, approval and saved scenes",
+      "source": "workspace-engine/src/main/java/fraymus/workspace/SpatialStore.java",
+      "note": "docs/obsidian/303-worktop-placement-matrix.md"
+    },
+    {
+      "title": "Portable scope and bounded alternative search",
+      "source": "workspace-engine/src/main/java/fraymus/workspace/HumanScaleRevision.java",
+      "note": "docs/obsidian/303-worktop-placement-matrix.md"
+    },
+    {
+      "title": "Recipient and sender review controls",
+      "source": "workspace-desktop/renderer/human-scale-revision.mjs",
+      "note": "docs/obsidian/303-worktop-placement-matrix.md"
+    },
+    {
+      "title": "Alternative search and offline restart test",
+      "source": "workspace-desktop/test/human-scale-worktop-integration.cjs",
+      "note": "docs/obsidian/303-worktop-placement-matrix.md"
+    }
+  ],
+  "screenshots": [
+    {
+      "title": "The sender reviews the 30 cm move toward lower X after restarting",
+      "path": "docs/readmes/295/lower-x-review.png"
+    },
+    {
+      "title": "The sender reviews the 30 cm move toward higher X with its original blocked request",
+      "path": "docs/readmes/295/near-edge-review.png"
+    },
+    {
+      "title": "The approved near-edge worktop and clear passage reopened offline",
+      "path": "docs/readmes/295/near-edge-reopened.png"
+    },
+    {
+      "title": "The approved lower-X scene passes the native clearance check again",
+      "path": "docs/readmes/295/lower-x-reopened.png"
+    }
+  ],
+  "evidence": [
+    {
+      "title": "Download the lower-X handoff",
+      "path": "docs/readmes/295/lower-x-handoff.json"
+    },
+    {
+      "title": "Download the lower-X proposal",
+      "path": "docs/readmes/295/lower-x-proposal.json"
+    },
+    {
+      "title": "Download the lower-X approval",
+      "path": "docs/readmes/295/lower-x-approved.json"
+    },
+    {
+      "title": "Download the floor-edge handoff",
+      "path": "docs/readmes/295/near-edge-handoff.json"
+    },
+    {
+      "title": "Download the floor-edge proposal",
+      "path": "docs/readmes/295/near-edge-proposal.json"
+    },
+    {
+      "title": "Download the floor-edge approval",
+      "path": "docs/readmes/295/near-edge-approved.json"
+    },
+    {
+      "title": "Download all sixty candidate results",
+      "path": "docs/readmes/295/placement-matrix.json"
+    },
+    {
+      "title": "Download the test without a 3D preview",
+      "path": "docs/readmes/295/no-preview-matrix.json"
+    },
+    {
+      "title": "Design and reproduction",
+      "path": "docs/publication295/plan.md"
+    }
+  ]
+}

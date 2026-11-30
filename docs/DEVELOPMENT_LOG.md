@@ -1,3 +1,7 @@
+## Edition 295 — Verify worktop alternatives on both sides and at floor edges
+
+2026-11-30. Tested sixty exact placements in six new scenes against the bounded search. Five selected the nearest clear grid position, including a lower-X move, a 5 mm floor margin, a deterministic tie and the final 50 cm candidate. The narrow-floor case refused both destinations that still blocked the passage. The renderer shows offset and direction. Five exact approvals replayed offline after restart. The headless and Blender regressions passed. See [README-295](../README-295.md) and [the implementation plan](publication295/plan.md).
+
 ## Edition 294 — Offer a verified nearby worktop position
 
 2026-11-30. An opt-in lateral search retained the occupied request at X 1.85 m and found X 2.15 m on candidate five. The sender reproduced the request and outcome, distinguished a direct proposal with the same geometry, approved the exact alternate, and reopened it offline. A fully occupied search failed after ten checks. The display-disabled case and the older widths and Blender regression passed locally. See [README-294](../README-294.md) and [the implementation plan](publication294/plan.md).

@@ -1,0 +1,472 @@
+{
+  "passed": true,
+  "platform": "win32",
+  "previewAvailable": true,
+  "directCandidates": 60,
+  "exactApprovalAfterRestart": true,
+  "offlineReplay": true,
+  "originalsUnchanged": true,
+  "approved": 5,
+  "cases": [
+    {
+      "title": "Lower X only",
+      "key": "lower-x",
+      "requestedXM": -1.85,
+      "candidates": [
+        {
+          "x": -1.75,
+          "outcome": "occupied"
+        },
+        {
+          "x": -1.95,
+          "outcome": "occupied"
+        },
+        {
+          "x": -1.65,
+          "outcome": "occupied"
+        },
+        {
+          "x": -2.05,
+          "outcome": "occupied"
+        },
+        {
+          "x": -1.55,
+          "outcome": "occupied"
+        },
+        {
+          "x": -2.15,
+          "outcome": "clear",
+          "nativeBlockers": []
+        },
+        {
+          "x": -1.45,
+          "outcome": "occupied"
+        },
+        {
+          "x": -2.25,
+          "outcome": "clear",
+          "nativeBlockers": []
+        },
+        {
+          "x": -1.35,
+          "outcome": "occupied"
+        },
+        {
+          "x": -2.35,
+          "outcome": "clear",
+          "nativeBlockers": []
+        }
+      ],
+      "selectedXM": -2.15,
+      "checksUntilDecision": 6,
+      "measurement": {
+        "pathStartM": [
+          0,
+          0.8799999952316284,
+          1.2860799990594387
+        ],
+        "worktopToStatureRatio": 0.5113636391345134,
+        "openingHeightM": 2.05,
+        "worktopHeightM": 0.9,
+        "nativeBlockers": [],
+        "meshSha256": "020306e7d28de69543c321a28f0ba511da64caf073818d66ede233e9a0a58ce3",
+        "tightMarginM": 0.025,
+        "openingWidthM": 2,
+        "sideClearanceM": 0.12000000476837158,
+        "meshVertices": 1640,
+        "figureSizeM": [
+          1.7599999904632568,
+          1.7599999904632568,
+          0.3044799938797951
+        ],
+        "pathEndM": [
+          0,
+          0.8799999952316284,
+          -1.2860799990594387
+        ],
+        "headClearanceM": 0.290000009536743,
+        "status": "clear"
+      },
+      "rightEdgeMarginM": 4.625
+    },
+    {
+      "title": "Near the right floor edge",
+      "key": "near-edge",
+      "requestedXM": 2.17,
+      "candidates": [
+        {
+          "x": 2.27,
+          "outcome": "occupied"
+        },
+        {
+          "x": 2.07,
+          "outcome": "occupied"
+        },
+        {
+          "x": 2.37,
+          "outcome": "occupied"
+        },
+        {
+          "x": 1.97,
+          "outcome": "occupied"
+        },
+        {
+          "x": 2.47,
+          "outcome": "clear",
+          "nativeBlockers": []
+        },
+        {
+          "x": 1.87,
+          "outcome": "occupied"
+        },
+        {
+          "x": 2.57,
+          "outcome": "floor"
+        },
+        {
+          "x": 1.77,
+          "outcome": "occupied"
+        },
+        {
+          "x": 2.67,
+          "outcome": "floor"
+        },
+        {
+          "x": 1.67,
+          "outcome": "occupied"
+        }
+      ],
+      "selectedXM": 2.47,
+      "checksUntilDecision": 5,
+      "measurement": {
+        "pathStartM": [
+          0,
+          0.8799999952316284,
+          1.2860799990594387
+        ],
+        "worktopToStatureRatio": 0.5113636391345134,
+        "openingHeightM": 2.05,
+        "worktopHeightM": 0.9,
+        "nativeBlockers": [],
+        "meshSha256": "020306e7d28de69543c321a28f0ba511da64caf073818d66ede233e9a0a58ce3",
+        "tightMarginM": 0.025,
+        "openingWidthM": 2,
+        "sideClearanceM": 0.12000000476837158,
+        "meshVertices": 1640,
+        "figureSizeM": [
+          1.7599999904632568,
+          1.7599999904632568,
+          0.3044799938797951
+        ],
+        "pathEndM": [
+          0,
+          0.8799999952316284,
+          -1.2860799990594387
+        ],
+        "headClearanceM": 0.290000009536743,
+        "status": "clear"
+      },
+      "rightEdgeMarginM": 0.005
+    },
+    {
+      "title": "Right floor edge forces an inward move",
+      "key": "edge-inward",
+      "requestedXM": 2.4,
+      "candidates": [
+        {
+          "x": 2.5,
+          "outcome": "floor"
+        },
+        {
+          "x": 2.3,
+          "outcome": "occupied"
+        },
+        {
+          "x": 2.6,
+          "outcome": "floor"
+        },
+        {
+          "x": 2.2,
+          "outcome": "occupied"
+        },
+        {
+          "x": 2.7,
+          "outcome": "floor"
+        },
+        {
+          "x": 2.1,
+          "outcome": "clear",
+          "nativeBlockers": []
+        },
+        {
+          "x": 2.8,
+          "outcome": "floor"
+        },
+        {
+          "x": 2,
+          "outcome": "clear",
+          "nativeBlockers": []
+        },
+        {
+          "x": 2.9,
+          "outcome": "floor"
+        },
+        {
+          "x": 1.9,
+          "outcome": "clear",
+          "nativeBlockers": []
+        }
+      ],
+      "selectedXM": 2.1,
+      "checksUntilDecision": 6,
+      "measurement": {
+        "pathStartM": [
+          0,
+          0.8799999952316284,
+          1.2860799990594387
+        ],
+        "worktopToStatureRatio": 0.5113636391345134,
+        "openingHeightM": 2.05,
+        "worktopHeightM": 0.9,
+        "nativeBlockers": [],
+        "meshSha256": "020306e7d28de69543c321a28f0ba511da64caf073818d66ede233e9a0a58ce3",
+        "tightMarginM": 0.025,
+        "openingWidthM": 2,
+        "sideClearanceM": 0.12000000476837158,
+        "meshVertices": 1640,
+        "figureSizeM": [
+          1.7599999904632568,
+          1.7599999904632568,
+          0.3044799938797951
+        ],
+        "pathEndM": [
+          0,
+          0.8799999952316284,
+          -1.2860799990594387
+        ],
+        "headClearanceM": 0.290000009536743,
+        "status": "clear"
+      },
+      "rightEdgeMarginM": 0.375
+    },
+    {
+      "title": "Equal-distance clear positions",
+      "key": "tie",
+      "requestedXM": 1.95,
+      "candidates": [
+        {
+          "x": 2.05,
+          "outcome": "occupied"
+        },
+        {
+          "x": 1.85,
+          "outcome": "occupied"
+        },
+        {
+          "x": 2.15,
+          "outcome": "occupied"
+        },
+        {
+          "x": 1.75,
+          "outcome": "occupied"
+        },
+        {
+          "x": 2.25,
+          "outcome": "occupied"
+        },
+        {
+          "x": 1.65,
+          "outcome": "occupied"
+        },
+        {
+          "x": 2.35,
+          "outcome": "clear",
+          "nativeBlockers": []
+        },
+        {
+          "x": 1.55,
+          "outcome": "clear",
+          "nativeBlockers": []
+        },
+        {
+          "x": 2.45,
+          "outcome": "clear",
+          "nativeBlockers": []
+        },
+        {
+          "x": 1.45,
+          "outcome": "clear",
+          "nativeBlockers": []
+        }
+      ],
+      "selectedXM": 2.35,
+      "checksUntilDecision": 7,
+      "measurement": {
+        "pathStartM": [
+          0,
+          0.8799999952316284,
+          1.2860799990594387
+        ],
+        "worktopToStatureRatio": 0.5113636391345134,
+        "openingHeightM": 2.05,
+        "worktopHeightM": 0.9,
+        "nativeBlockers": [],
+        "meshSha256": "020306e7d28de69543c321a28f0ba511da64caf073818d66ede233e9a0a58ce3",
+        "tightMarginM": 0.025,
+        "openingWidthM": 2,
+        "sideClearanceM": 0.12000000476837158,
+        "meshVertices": 1640,
+        "figureSizeM": [
+          1.7599999904632568,
+          1.7599999904632568,
+          0.3044799938797951
+        ],
+        "pathEndM": [
+          0,
+          0.8799999952316284,
+          -1.2860799990594387
+        ],
+        "headClearanceM": 0.290000009536743,
+        "status": "clear"
+      },
+      "rightEdgeMarginM": 0.125
+    },
+    {
+      "title": "Clear only at the search limit",
+      "key": "limit",
+      "requestedXM": -1.8,
+      "candidates": [
+        {
+          "x": -1.7,
+          "outcome": "occupied"
+        },
+        {
+          "x": -1.9,
+          "outcome": "occupied"
+        },
+        {
+          "x": -1.6,
+          "outcome": "occupied"
+        },
+        {
+          "x": -2,
+          "outcome": "occupied"
+        },
+        {
+          "x": -1.5,
+          "outcome": "occupied"
+        },
+        {
+          "x": -2.1,
+          "outcome": "occupied"
+        },
+        {
+          "x": -1.4,
+          "outcome": "occupied"
+        },
+        {
+          "x": -2.2,
+          "outcome": "occupied"
+        },
+        {
+          "x": -1.3,
+          "outcome": "occupied"
+        },
+        {
+          "x": -2.3,
+          "outcome": "clear",
+          "nativeBlockers": []
+        }
+      ],
+      "selectedXM": -2.3,
+      "checksUntilDecision": 10,
+      "measurement": {
+        "pathStartM": [
+          0,
+          0.8799999952316284,
+          1.2860799990594387
+        ],
+        "worktopToStatureRatio": 0.5113636391345134,
+        "openingHeightM": 2.05,
+        "worktopHeightM": 0.9,
+        "nativeBlockers": [],
+        "meshSha256": "020306e7d28de69543c321a28f0ba511da64caf073818d66ede233e9a0a58ce3",
+        "tightMarginM": 0.025,
+        "openingWidthM": 2,
+        "sideClearanceM": 0.12000000476837158,
+        "meshVertices": 1640,
+        "figureSizeM": [
+          1.7599999904632568,
+          1.7599999904632568,
+          0.3044799938797951
+        ],
+        "pathEndM": [
+          0,
+          0.8799999952316284,
+          -1.2860799990594387
+        ],
+        "headClearanceM": 0.290000009536743,
+        "status": "clear"
+      },
+      "rightEdgeMarginM": 4.775
+    },
+    {
+      "title": "Clear placement still blocks the passage",
+      "key": "no-route",
+      "requestedXM": 1.5,
+      "candidates": [
+        {
+          "x": 1.6,
+          "outcome": "floor"
+        },
+        {
+          "x": 1.4,
+          "outcome": "occupied"
+        },
+        {
+          "x": 1.7,
+          "outcome": "floor"
+        },
+        {
+          "x": 1.3,
+          "outcome": "occupied"
+        },
+        {
+          "x": 1.8,
+          "outcome": "floor"
+        },
+        {
+          "x": 1.2,
+          "outcome": "occupied"
+        },
+        {
+          "x": 1.9,
+          "outcome": "floor"
+        },
+        {
+          "x": 1.1,
+          "outcome": "passage-blocked",
+          "nativeBlockers": [
+            "human-study-worktop"
+          ]
+        },
+        {
+          "x": 2,
+          "outcome": "floor"
+        },
+        {
+          "x": 1,
+          "outcome": "passage-blocked",
+          "nativeBlockers": [
+            "human-study-worktop",
+            "human-study-toolbox"
+          ]
+        }
+      ],
+      "selectedXM": null,
+      "checksUntilDecision": 10,
+      "measurement": null,
+      "rightEdgeMarginM": null
+    }
+  ]
+}
