@@ -187,9 +187,12 @@ export class HumanScaleRevisionPanel {
         placement.textContent = worktop;
         if (entry?.alternative) {
             const {requestedXM, occupiedLabel, candidatesChecked} = entry.alternative;
+            const offset = entry.worktop.toXM - requestedXM;
+            const direction = offset < 0 ? 'lower X' : 'higher X';
             const reason = document.createElement('small');
             reason.textContent = 'Requested ' + size(requestedXM) + ' · hit ' + occupiedLabel +
-                ' · ' + candidatesChecked + (candidatesChecked === 1 ? ' candidate checked' : ' candidates checked');
+                ' · ' + candidatesChecked + (candidatesChecked === 1 ? ' candidate checked' : ' candidates checked') +
+                ' · ' + gap(Math.abs(offset)) + ' toward ' + direction;
             placement.append(reason);
         }
         row.insertCell().textContent = blockers || 'None';

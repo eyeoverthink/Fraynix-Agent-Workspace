@@ -9,6 +9,25 @@ const {launch} = require('./calibration-integration.cjs');
 
 const blocker = 'human-study-worktop';
 const worktopParts = [blocker, 'human-study-pedestal','human-study-toolbox'];
+
+// Outcomes in distance order: higher X, then lower X at each 10 cm increment.
+// The exact placements below are tested separately from the automatic search.
+const placements = [
+    {key:'lower-x', title:'Lower X only', request:-1.85, obstacle:[-1.65,.26], target:-2.15,
+        outcomes:['occupied','occupied','occupied','occupied','occupied','clear','occupied','clear','occupied','clear']},
+    {key:'near-edge', title:'Near the right floor edge', request:2.17, obstacle:[2.02,.22], target:2.47,
+        outcomes:['occupied','occupied','occupied','occupied','clear','occupied','floor','occupied','floor','occupied']},
+    {key:'edge-inward', title:'Right floor edge forces an inward move', request:2.4, obstacle:[2.6,.22], target:2.1,
+        outcomes:['floor','occupied','floor','occupied','floor','clear','floor','clear','floor','clear']},
+    {key:'tie', title:'Equal-distance clear positions', request:1.95, obstacle:[1.95,.08], target:2.35,
+        outcomes:['occupied','occupied','occupied','occupied','occupied','occupied','clear','clear','clear','clear']},
+    {key:'limit', title:'Clear only at the search limit', request:-1.8, obstacle:[-1.65,.54], target:-2.3,
+        outcomes:['occupied','occupied','occupied','occupied','occupied','occupied','occupied','occupied','occupied','clear']},
+    {key:'no-route', title:'Clear placement still blocks the passage', request:1.5, obstacle:[1.56,.24], floorWidth:3.7,
+        outcomes:['floor','occupied','floor','occupied','floor','occupied','floor','passage-blocked','floor','passage-blocked'],
+        blockedBy:{1.1:[blocker],1:[blocker,'human-study-toolbox']}},
+];
+
 function reseal(proposal) {
     const copy = {...proposal};
     delete copy.sha256;
@@ -95,6 +114,69 @@ async function main() {
         return {id, saved, bundle:JSON.parse(bundle.text)};
     }
 
+    async function importPlacementCases(sourceText) {
+        const cases = [];
+        for (const fixture of placements) {
+            const source = JSON.parse(sourceText);
+            const floor = source.objects.find(body=>body.sourceId==='floor');
+            if (fixture.floorWidth) floor.size[0] = fixture.floorWidth;
+            const top = source.objects.find(body=>body.sourceId===blocker);
+            const [x,width] = fixture.obstacle;
+            const pedestal = source.objects.find(body=>body.sourceId==='human-study-pedestal');
+            source.objects.push({...pedestal, sourceId:'placement-obstacle', label:'Placement obstacle',
+                position:[x,.525,top.position[2]],size:[width,1.05,pedestal.size[2]]});
+            source.title = fixture.title;
+            const original = await call('import',{text:JSON.stringify(source)});
+            const handoff = await call('human-scale-export',{id:original.id});
+            cases.push({...fixture, original, handoff:handoff.text,
+                floorEdge:floor.position[0]+floor.size[0]/2,worktopHalfWidth:top.size[0]/2});
+        }
+        return cases;
+    }
+
+    async function checkPlacementCases(cases) {
+        const refusal = {occupied:/intersects Placement obstacle/,floor:/floor footprint/};
+        for (const fixture of cases) {
+            const received = await call('human-scale-import',{text:fixture.handoff});
+            const offer = (worktopXM,findAlternative = false) =>
+                call('human-scale-revision-offer',{id:received.sceneId,widthM:2,worktopXM,findAlternative});
+            await assert.rejects(offer(fixture.request),refusal.occupied,fixture.title);
+            const checks = [];
+            for (const [index,outcome] of fixture.outcomes.entries()) {
+                const distance = (Math.floor(index/2)+1)/10;
+                const x = Number((fixture.request+(index%2===0 ? distance : -distance)).toFixed(2));
+                const evidence = {x,outcome};
+                if (outcome in refusal) {
+                    await assert.rejects(offer(x),refusal[outcome],fixture.title+' at '+x);
+                } else {
+                    const checked = await offer(x);
+                    evidence.nativeBlockers = checked.after.nativeBlockers;
+                    if (outcome==='clear') {
+                        assert.equal(checked.after.status,'clear',fixture.title+' at '+x);
+                        assert.deepEqual(evidence.nativeBlockers,[]);
+                    } else {
+                        assert.equal(checked.after.status,'blocked',fixture.title+' at '+x);
+                        assert.deepEqual(evidence.nativeBlockers,fixture.blockedBy[x],fixture.title+' at '+x);
+                    }
+                }
+                checks.push(evidence);
+            }
+            fixture.checks = checks;
+            if (fixture.target===undefined) {
+                await assert.rejects(offer(fixture.request,true),/No clear lateral alternative within 0.50 m after 10 checks/);
+                continue;
+            }
+            const result = await offer(fixture.request,true);
+            assert.equal(result.proposal.worktopXM,fixture.target,fixture.title);
+            assert.equal(result.proposal.format,'fraynix.human-scale-revision-v3');
+            assert.deepEqual(result.proposal.alternative,{requestedXM:fixture.request,occupiedBy:'placement-obstacle',
+                occupiedLabel:'Placement obstacle',candidatesChecked:checks.findIndex(entry=>entry.outcome==='clear')+1});
+            close(result.after.sideClearanceM,.12);
+            close(result.after.headClearanceM,.29);
+            fixture.result = result;
+        }
+    }
+
     try {
         await open(sender);
         const blocked = await build(true,'worktop-handoff.json');
@@ -127,6 +209,7 @@ async function main() {
         exhaustedFixture.objects.at(-1).size = [1.03,.8,.35];
         const exhausted = await call('import',{text:JSON.stringify(exhaustedFixture)});
         const exhaustedHandoff = await call('human-scale-export',{id:exhausted.id});
+        const placementCases = await importPlacementCases(blocked.saved.sourceText);
         const sourceCount = (await call('list')).scenes.length;
 
         await open(recipient);
@@ -216,6 +299,7 @@ async function main() {
         const direct = await call('human-scale-revision-offer',{id:occupiedRecipient.sceneId,widthM:2,worktopXM:2.15});
         assert.equal(direct.proposal.revisedSourceSha256,alternate.revisedSourceSha256);
         assert.notEqual(direct.proposal.sha256,alternate.sha256);
+        await checkPlacementCases(placementCases);
 
         await open(sender);
         await reviewScene(blocked.id);
@@ -355,8 +439,80 @@ async function main() {
         await page.locator('#human-scale-recheck').click();
         await wait('#human-scale-report','Clear passage');
         await capture('alternative-scene.png','#human-scale-panel');
+
+        const supported = placementCases.filter(fixture=>fixture.result);
+        for (const fixture of supported) {
+            await stage(fixture.original.id,fixture.result.download.text);
+            fixture.pending = await review(fixture.original.id);
+            assert.deepEqual(fixture.pending.proposals.map(entry=>entry.status),['pending']);
+            assert.deepEqual(fixture.pending.proposals[0].proposal,fixture.result.proposal);
+        }
+        assert.equal((await call('list')).scenes.length,sourceCount+2);
+        const [lower,nearEdge] = supported;
+        close(nearEdge.floorEdge-nearEdge.worktopHalfWidth-nearEdge.target,.005);
+        await assert.rejects(stage(nearEdge.original.id,lower.result.download.text),/another handoff or scene/);
+        await open(sender);
+        for (const fixture of supported) {
+            assert.deepEqual(await review(fixture.original.id),fixture.pending);
+            if (fixture===lower || fixture===nearEdge) {
+                await reviewScene(fixture.original.id);
+                await page.locator('#doorway-recheck').click();
+                await wait('#doorway-status','1 verified proposal');
+                const direction = fixture===lower ? 'lower X' : 'higher X';
+                await wait('#doorway-comparison','30.0 cm toward '+direction);
+                assert.equal(await page.locator('#doorway-approve').isDisabled(),true);
+                await capture(fixture.key+'-review.png');
+                await page.getByRole('radio',{name:'Select 2.00 m proposal with worktop at '+fixture.target.toFixed(2) +
+                    ' m, alternate for '+fixture.request.toFixed(2)+' m',exact:true}).check();
+                await page.locator('#doorway-approve').click();
+                await wait('#doorway-status','Saved a separate doorway revision.');
+            } else {
+                await approve(fixture.original.id,fixture.result.proposal.sha256);
+            }
+            fixture.approved = await review(fixture.original.id);
+            assert.deepEqual(fixture.approved.proposals.map(entry=>entry.status),['approved']);
+            assert.deepEqual(fixture.approved.proposals[0].proposal,fixture.result.proposal);
+        }
+        assert.equal((await call('list')).scenes.length,sourceCount+2+supported.length);
+        await open(sender);
+        for (const fixture of placementCases) {
+            assert.deepEqual(await call('read',{id:fixture.original.id}),fixture.original);
+            if (!fixture.result) {
+                assert.deepEqual((await review(fixture.original.id)).proposals,[]);
+                continue;
+            }
+            assert.deepEqual(await review(fixture.original.id),fixture.approved);
+            const revisedId = fixture.approved.proposals[0].sceneId;
+            assert.deepEqual((await call('read',{id:revisedId})).humanScaleRevision,fixture.result.proposal);
+            const fresh = await call('human-scale-recheck',{id:revisedId});
+            assert.equal(fresh.status,'clear');
+            assert.deepEqual(fresh.nativeBlockers,[]);
+            if (fixture!==lower && fixture!==nearEdge) continue;
+            await fs.writeFile(file(fixture.key+'-handoff.json'),fixture.handoff);
+            await fs.writeFile(file(fixture.key+'-proposal.json'),fixture.result.download.text);
+            await record(fixture.key+'-approved.json',fixture.approved);
+            await reviewScene(fixture.original.id);
+            await page.locator('#doorway-recheck').click();
+            await wait('#doorway-status','Approved revision and retained alternatives rechecked.');
+            await page.locator('#doorway-open-revision').click();
+            await page.waitForFunction(id=>document.getElementById('spatial-scenes')?.value===id,revisedId);
+            await page.locator('#human-scale-recheck').click();
+            await wait('#human-scale-report','Clear passage');
+            await capture(fixture.key+'-reopened.png','#human-scale-panel');
+        }
         assert.deepEqual(errors,[]);
         if (noPreview) assert.equal(previewAvailable,false);
+        await record('placement-matrix.json',{passed:true,platform:process.platform,previewAvailable,
+            directCandidates:placementCases.reduce((count,fixture)=>count+fixture.checks.length,0),
+            exactApprovalAfterRestart:true,offlineReplay:true,originalsUnchanged:true,
+            approved:supported.length,
+            cases:placementCases.map(fixture=>({
+                title:fixture.title,key:fixture.key,requestedXM:fixture.request,candidates:fixture.checks,
+                selectedXM:fixture.target??null,checksUntilDecision:fixture.result?.proposal.alternative.candidatesChecked??10,
+                measurement:fixture.result?.after??null,
+                rightEdgeMarginM:fixture.target===undefined ? null :
+                    Number((fixture.floorEdge-fixture.worktopHalfWidth-fixture.target).toFixed(5))
+            }))});
         await record('nearby-result.json',{passed:true,platform:process.platform,previewAvailable,
             choice:preferred.worktop, search:preferred.alternative, measured:preferred.after,
             exactApproval:true, offlineBeforeAndAfter:true, forgedScopeRefused:true, requestedPositionRefused:true,
