@@ -72,6 +72,10 @@ final class SpatialHumanScale {
     }
 
     static JSONObject measure(JSONObject scene,Path nativeDir) throws Exception {
+        return measure(scene, nativeDir, false);
+    }
+
+    static JSONObject measure(JSONObject scene, Path nativeDir, boolean checkRelocation) throws Exception {
         var person=body(scene,FIGURE);
         var floor=body(scene,FLOOR);
         var left=body(scene,LEFT);
@@ -106,6 +110,7 @@ final class SpatialHumanScale {
         var previous=PhysicsSpace.getPhysicsSpace();
         try (var world=new SpatialPhysics(scene,nativeDir)) {
             PhysicsSpace.setLocalThreadPhysicsSpace(world.space);
+            if (checkRelocation) HumanScaleWorktop.checkDestination(scene, world);
             var box=new BoxCollisionShape((float)(envelope[0]/2),(float)(envelope[1]/2),(float)(envelope[2]/2));
             // Raise the probe just enough to avoid intentional floor contact.
             double[] liftedStart={start[0],start[1]+.001,start[2]};

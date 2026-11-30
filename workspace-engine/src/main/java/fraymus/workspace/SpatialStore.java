@@ -311,12 +311,12 @@ public final class SpatialStore implements AutoCloseable {
     }
 
     synchronized JSONObject offerHumanScaleRevision(JSONObject input) throws Exception {
-        SpatialScene.keys(input,"id","widthM");
+        SpatialScene.keys(input,"id","widthM","worktopXM");
         var source=read(input.getString("id"));
         var handoff=source.optJSONObject("humanScaleHandoff");
         if (handoff==null) throw new IllegalArgumentException("Open a verified recipient handoff before proposing a revision.");
         HumanScaleHandoff.replay(source,nativeDir);
-        var review=HumanScaleRevision.replay(source,handoff,HumanScaleRevision.width(input),nativeDir);
+        var review=HumanScaleRevision.replay(source,handoff,HumanScaleRevision.edit(input),nativeDir);
         return review.summary().put("download",HumanScaleHandoff.download(review.proposal()));
     }
 
@@ -373,7 +373,7 @@ public final class SpatialStore implements AutoCloseable {
         boolean hasApproval = false;
         for (var proposal : proposals) {
             HumanScaleRevision.bind(handoff, proposal);
-            var replay = HumanScaleRevision.replay(source, handoff, HumanScaleRevision.width(proposal), nativeDir);
+            var replay = HumanScaleRevision.replay(source, handoff, HumanScaleRevision.edit(proposal), nativeDir);
             HumanScaleRevision.compare(replay, proposal);
             reviews.add(replay);
             if (proposal.getString("sha256").equals(selected)) choice = replay;
@@ -381,7 +381,7 @@ public final class SpatialStore implements AutoCloseable {
         }
         if (choice != null && approvedDoorwayScene(choice) == null) {
             if (hasApproval) throw new IllegalStateException("This source already has an approved doorway revision.");
-            String obstruction = HumanScaleRevision.approvalBlock(choice.after());
+            String obstruction = HumanScaleRevision.approvalBlock(choice);
             if (!obstruction.isEmpty()) throw new IllegalStateException(obstruction);
             available();
             if (scenes.size() >= 32) throw new IllegalStateException("Spatial import history limit reached (32)");
@@ -394,9 +394,9 @@ public final class SpatialStore implements AutoCloseable {
             var row = new JSONObject().put("proposal", review.proposal()).put("after", review.after())
                     .put("status", sceneId != null ? "approved" : hasApproval ? "not-chosen" : "pending");
             if (sceneId != null) row.put("sceneId", sceneId);
-            String obstruction = HumanScaleRevision.approvalBlock(review.after());
+            String obstruction = HumanScaleRevision.approvalBlock(review);
             if (!obstruction.isEmpty() && sceneId == null) row.put("approvalBlock", obstruction);
-            rows.put(row);
+            rows.put(review.details(row));
         }
         return new JSONObject().put("status", hasApproval ? "approved" : "pending")
                 .put("before", handoff.getJSONObject("expected")).put("proposals", rows);
@@ -415,10 +415,11 @@ public final class SpatialStore implements AutoCloseable {
         var proposal=scene.getJSONObject("humanScaleRevision");
         HumanScaleRevision.check(proposal);
         var parent=scenes.get(proposal.getString("sourceSceneId"));
+        var edit=HumanScaleRevision.edit(proposal);
         if (parent==null || !parent.getString("sourceSha256").equals(proposal.getString("sourceSha256")) ||
                 !scene.getString("sourceSha256").equals(proposal.getString("revisedSourceSha256")) ||
-                !scene.getString("id").equals(HumanScaleRevision.candidateId(proposal.getString("handoffSha256"),scene.getString("sourceSha256"))) ||
-                !scene.getString("sourceText").equals(HumanScaleRevision.revisedSource(parent,HumanScaleRevision.width(proposal))))
+                !scene.getString("id").equals(HumanScaleRevision.candidateId(edit,proposal.getString("handoffSha256"),scene.getString("sourceSha256"))) ||
+                !scene.getString("sourceText").equals(HumanScaleRevision.revisedSource(parent,edit)))
             throw new IllegalStateException("The saved doorway revision differs from its protected source.");
         validateDefinition(parent);
     }

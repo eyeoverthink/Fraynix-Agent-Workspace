@@ -143,7 +143,11 @@ final class HumanScaleHandoff {
     }
 
     static JSONObject replay(JSONObject scene, Path nativeDir) throws Exception {
-        var measured = SpatialHumanScale.measure(scene, nativeDir);
+        var revision = scene.optJSONObject("humanScaleRevision");
+        boolean relocated = revision != null && revision.has("worktopXM");
+        var measured = SpatialHumanScale.measure(scene, nativeDir, relocated);
+        if (relocated && !portable(measured).similar(revision.getJSONObject("measured")))
+            throw new IllegalStateException("The native replay differs from the approved worktop relocation.");
         var previous = scene.optJSONObject("humanScaleHandoff");
         if (previous != null && !portable(measured).similar(previous.getJSONObject("expected")))
             throw new IllegalStateException("The native replay differs from the handoff measurements or blockers.");

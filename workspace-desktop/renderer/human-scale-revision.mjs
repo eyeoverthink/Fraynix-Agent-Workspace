@@ -14,6 +14,10 @@ export class HumanScaleRevisionPanel {
             <form id="doorway-propose" class="spatial-task" hidden>
                 <label>New clear width · m <input id="doorway-width" type="number" min="0.60" max="2.60" step="0.01"
                     value="2.00" required></label>
+                <label class="doorway-relocate"><input id="doorway-relocate" type="checkbox"> Move worktop assembly</label>
+                <label id="doorway-worktop-field" hidden>Target worktop X · m
+                    <input id="doorway-worktop-x" type="number" min="-20" max="20" step="0.01" value="1.85" disabled required>
+                </label>
                 <button type="submit">Test and export proposal</button>
             </form>
             <div id="doorway-sender" class="spatial-task" hidden>
@@ -27,7 +31,7 @@ export class HumanScaleRevisionPanel {
             <div class="doorway-table" hidden>
                 <table aria-label="Doorway proposal measurements">
                     <thead><tr><th scope="col">Option</th><th scope="col">Width</th><th scope="col">Clearance</th>
-                        <th scope="col">Side</th><th scope="col">Head</th><th scope="col">Native blockers</th>
+                        <th scope="col">Side</th><th scope="col">Head</th><th scope="col">Worktop</th><th scope="col">Native blockers</th>
                         <th scope="col">Review</th></tr></thead>
                     <tbody id="doorway-comparison"></tbody>
                 </table>
@@ -41,13 +45,21 @@ export class HumanScaleRevisionPanel {
         this.table = find('.doorway-table');
         this.approve = find('#doorway-approve');
         this.openApproved = find('#doorway-open-revision');
+        this.relocate = find('#doorway-relocate');
+        this.targetX = find('#doorway-worktop-x');
+        this.relocate.onchange = () => {
+            find('#doorway-worktop-field').hidden = !this.relocate.checked;
+            this.targetX.disabled = !this.relocate.checked;
+        };
 
+        this.propose.oninput = () => this.show({}, 'Proposal settings changed. Test this edit before sharing it.');
         this.propose.onsubmit = event => {
             event.preventDefault();
-            const widthM = find('#doorway-width').valueAsNumber;
+            const edit = { widthM: find('#doorway-width').valueAsNumber };
+            if (this.relocate.checked) edit.worktopXM = this.targetX.valueAsNumber;
             return this.action(async id => {
-                const result = await owner.call('human-scale-revision-offer', { id, widthM });
-                this.show({ before: result.before, proposals: [{ proposal: result.proposal, after: result.after }] },
+                const result = await owner.call('human-scale-revision-offer', { id, ...edit });
+                this.show({ before: result.before, proposals: [result] },
                     'Saved doorway proposal to ' + result.saved.path);
             });
         };
@@ -93,6 +105,8 @@ export class HumanScaleRevisionPanel {
 
     bind(scene) {
         this.id = scene?.id;
+        this.relocate.checked = false;
+        this.relocate.onchange();
         this.selected = undefined;
         this.root.hidden = !scene;
         this.propose.hidden = !scene?.humanScaleHandoff;
@@ -109,7 +123,9 @@ export class HumanScaleRevisionPanel {
         this.status.textContent = message ?? (
             review.status === 'approved' ? 'Approved revision and retained alternatives rechecked.' :
             this.rows.length ? this.rows.length + (this.rows.length === 1 ? ' verified proposal. ' : ' verified proposals. ') +
-                (this.rows.every(row => row.approvalBlock) ? 'The worktop blocks all alternatives.' : 'Select one to approve.') :
+                (this.rows.some(row => !row.approvalBlock) ? 'Select one to approve.' :
+                    this.rows.every(row => row.after.nativeBlockers.includes('human-study-worktop')) ?
+                        'The worktop blocks all alternatives.' : 'Every proposed passage is blocked.') :
             'No saved doorway proposals for this scene.'
         );
         this.comparison.replaceChildren();
@@ -137,7 +153,8 @@ export class HumanScaleRevisionPanel {
                 input.name = 'doorway-selection';
                 input.value = digest;
                 input.checked = digest === this.selected;
-                input.setAttribute('aria-label', 'Select ' + size(report.openingWidthM) + ' proposal');
+                const scope = entry.worktop ? ' with worktop at ' + size(entry.worktop.toXM) : '';
+                input.setAttribute('aria-label', 'Select ' + size(report.openingWidthM) + ' proposal' + scope);
                 input.onchange = () => {
                     this.selected = digest;
                     this.updateActions();
@@ -151,8 +168,10 @@ export class HumanScaleRevisionPanel {
         }
         row.append(header);
         const blockers = report.nativeBlockers.map(key => blockerNames[key] ?? key).join(', ');
+        const worktop = entry?.worktop ? size(entry.worktop.fromXM) + ' → ' + size(entry.worktop.toXM) :
+            entry ? 'Unchanged' : 'Original';
         for (const text of [size(report.openingWidthM), report.status, gap(report.sideClearanceM),
-            gap(report.headClearanceM), blockers || 'None', entry?.approvalBlock ?? displayState[entry?.status] ?? '']) {
+            gap(report.headClearanceM), worktop, blockers || 'None', entry?.approvalBlock ?? displayState[entry?.status] ?? '']) {
             row.insertCell().textContent = text;
         }
     }

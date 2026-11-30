@@ -8,6 +8,13 @@ const path = require('node:path');
 const {launch} = require('./calibration-integration.cjs');
 
 const blocker = 'human-study-worktop';
+const worktopParts = [blocker, 'human-study-pedestal','human-study-toolbox'];
+function reseal(proposal) {
+    const copy = {...proposal};
+    delete copy.sha256;
+    return JSON.stringify({...copy,sha256:createHash('sha256').update(canonical(copy)).digest('hex')});
+}
+
 const close = (actual, expected) => assert(Math.abs(actual - expected) < 1e-5, `${actual} differs from ${expected}`);
 const canonical = value => Array.isArray(value) ? '[' + value.map(canonical).join(',') + ']' :
     value && typeof value === 'object' ? '{' + Object.keys(value).sort()
@@ -108,6 +115,14 @@ async function main() {
         baseline.title = reference.title;
         assert.deepEqual(baseline, reference);
 
+        const obstacleFixture = JSON.parse(blocked.saved.sourceText);
+        obstacleFixture.objects.push({
+            ...obstacleFixture.objects.find(body=>body.sourceId==='human-study-pedestal'),
+            sourceId:'relocation-obstacle', label:'Relocation obstacle', position:[1.85,.4,-.65]
+        });
+        const occupied = await call('import',{text:JSON.stringify(obstacleFixture)});
+        const occupiedHandoff = await call('human-scale-export',{id:occupied.id});
+
         await open(recipient);
         await page.locator('#human-scale-import').setInputFiles(file('worktop-handoff.json'));
         await wait('#human-scale-handoff-status','Native replay matched the handoff');
@@ -131,13 +146,37 @@ async function main() {
             assert.equal(measurement.status,'blocked');
             assert.deepEqual(measurement.nativeBlockers,[blocker]);
         }
+        await assert.rejects(call('human-scale-revision-offer',{id:imported,widthM:2,worktopXM:4}),/floor footprint/);
+        const occupiedRecipient = await call('human-scale-import',{text:occupiedHandoff.text});
+        await assert.rejects(call('human-scale-revision-offer',{
+            id:occupiedRecipient.sceneId,widthM:2,worktopXM:1.85}),/intersects Relocation obstacle/);
+        const moveOnly = await call('human-scale-revision-offer',{id:imported,widthM:.88,worktopXM:1.85});
+        assert.deepEqual(moveOnly.after.nativeBlockers,['human-study-left','human-study-right']);
+        await fs.writeFile(file('move-only-proposal.json'),moveOnly.download.text);
+
+        const combinedPath = file('combined-proposal.json');
+        await page.locator('#doorway-relocate').check();
+        await page.locator('#doorway-worktop-x').fill('1.85');
+        await capture('relocation-offer.png');
+        await page.locator('#doorway-propose button').click();
+        await page.waitForFunction(previous=>{
+            const status=document.getElementById('doorway-status')?.textContent;
+            return status?.startsWith(previous.prefix) && status.slice(previous.prefix.length)!==previous.path;
+        },{prefix,path:savedPath});
+        const combinedText = await fs.readFile((await page.locator('#doorway-status').textContent()).slice(prefix.length),'utf8');
+        await fs.writeFile(combinedPath,combinedText);
+        const combined = JSON.parse(combinedText);
+        assert.equal(first.format,'fraynix.human-scale-revision-v1');
+        assert.equal(combined.format,'fraynix.human-scale-revision-v2');
+        assert.equal(combined.worktopXM,1.85);
+        assert.equal(combined.measured.status,'clear');
+        assert.deepEqual(combined.measured.nativeBlockers,[]);
+        close(combined.measured.sideClearanceM,first.measured.sideClearanceM);
+        close(combined.measured.headClearanceM,first.measured.headClearanceM);
+
         const clear = await call('human-scale-import',{text:JSON.stringify(control.bundle)});
         const valid = await call('human-scale-revision-offer',{id:clear.sceneId,widthM:2});
-        await fs.writeFile(file('clear-2.00m-proposal.json'),valid.download.text);
-        assert.equal(valid.after.status,'clear');
-        assert.deepEqual(valid.after.nativeBlockers,[]);
-        close(valid.after.sideClearanceM,first.measured.sideClearanceM);
-        close(valid.after.headClearanceM,first.measured.headClearanceM);
+        assert.deepEqual(valid.after,combined.measured);
 
         await open(sender);
         await reviewScene(blocked.id);
@@ -145,10 +184,10 @@ async function main() {
         const review = id => call('human-scale-revision-review',{id});
         const approve = (id,sha256) => call('human-scale-revision-approve',{id,sha256});
         const forged = {...first, measured:{...first.measured, nativeBlockers:[], status:'clear'}};
-        delete forged.sha256;
-        forged.sha256=createHash('sha256').update(canonical(forged)).digest('hex');
-        await assert.rejects(stage(blocked.id,JSON.stringify(forged)),/fresh native replay differs/i);
-        await assert.rejects(stage(control.id,firstText),/another handoff or scene/i);
+        await assert.rejects(stage(blocked.id,reseal(forged)),/fresh native replay differs/i);
+        await assert.rejects(stage(control.id,combinedText),/another handoff or scene/i);
+        await assert.rejects(stage(blocked.id,reseal({...combined,worktopXM:1.95})),/fresh native replay differs/i);
+        await assert.rejects(stage(blocked.id,reseal({...combined,format:first.format})),/format differs from.*scope/);
         await page.locator('#doorway-proposal-file').setInputFiles(exportPath);
         await wait('#doorway-status','1 verified proposal.');
         await stage(blocked.id,second.download.text);
@@ -162,39 +201,45 @@ async function main() {
         assert(refused.proposals.every(row => row.approvalBlock && !row.sceneId));
         for (const row of refused.proposals)
             await assert.rejects(approve(blocked.id,row.proposal.sha256),/Worktop still blocks the tested path/);
-        assert.equal((await call('list')).scenes.length,2);
-        await record('worktop-review.json',refused);
-        await capture('worktop-comparison.png');
+        assert.equal((await call('list')).scenes.length,3);
+        await capture('width-only-blocked.png');
+        await stage(blocked.id,moveOnly.download.text);
+        await page.locator('#doorway-proposal-file').setInputFiles(combinedPath);
+        await wait('#doorway-status','4 verified proposals. Select one to approve.');
+        const pending = await review(blocked.id);
+        assert.deepEqual(pending.proposals.map(row=>row.proposal.sha256),
+            [first.sha256,second.proposal.sha256,moveOnly.proposal.sha256,combined.sha256]);
+        assert.equal(pending.proposals[2].approvalBlock,'The revised passage is still blocked.');
+        assert.equal(pending.proposals[3].approvalBlock,undefined);
+        close(pending.proposals[3].worktop.fromXM,1.11);
+        close(pending.proposals[3].worktop.toXM,1.85);
+        assert.equal((await call('list')).scenes.length,3);
+        await record('relocation-reviewed.json',pending);
 
         await open(sender);
         await reviewScene(blocked.id);
         await page.locator('#doorway-recheck').click();
-        await wait('#doorway-status','2 verified proposals. The worktop blocks all alternatives.');
-        assert.deepEqual(await review(blocked.id),refused);
+        await wait('#doorway-status','4 verified proposals. Select one to approve.');
+        assert.deepEqual(await review(blocked.id),pending);
         assert.equal(await page.locator('#doorway-approve').isDisabled(),true);
         await assert.rejects(approve(blocked.id,first.sha256),/Worktop still blocks the tested path/);
-        await capture('worktop-after-restart.png');
-        await reviewScene(control.id);
-        await stage(control.id,valid.download.text);
-        await assert.rejects(approve(control.id,first.sha256),/exact retained doorway proposal/);
-        await page.locator('#doorway-recheck').click();
-        await wait('#doorway-status','Select one to approve.');
-        assert.equal(await page.locator('#doorway-approve').isDisabled(),true);
-        await page.getByRole('radio',{name:'Select 2.00 m proposal',exact:true}).check();
+        await assert.rejects(approve(blocked.id,moveOnly.proposal.sha256),/revised passage is still blocked/);
+        await assert.rejects(approve(blocked.id,valid.proposal.sha256),/exact retained doorway proposal/);
+        await capture('relocation-after-restart.png');
+        await page.getByRole('radio',{name:'Select 2.00 m proposal with worktop at 1.85 m',exact:true}).check();
         await page.locator('#doorway-approve').click();
         await wait('#doorway-status','Saved a separate doorway revision.');
-        const approved = await review(control.id);
-        const revision = approved.proposals[0];
-        assert.equal(revision.status,'approved');
-        assert.equal(revision.proposal.sha256,valid.proposal.sha256);
-        assert.deepEqual(await approve(control.id,revision.proposal.sha256),approved);
-        assert.equal((await call('list')).scenes.length,3);
-        await record('clear-approved-review.json',approved);
-        await capture('clear-approval.png');
+        const approved = await review(blocked.id);
+        const revision = approved.proposals[3];
+        assert.deepEqual(approved.proposals.map(row=>row.status),['not-chosen','not-chosen','not-chosen','approved']);
+        assert.equal(revision.proposal.sha256,combined.sha256);
+        assert.deepEqual(await approve(blocked.id,combined.sha256),approved);
+        assert.equal((await call('list')).scenes.length,4);
+        await record('relocation-approved-review.json',approved);
+        await capture('relocation-approval.png');
 
         await open(sender);
-        assert.deepEqual(await review(blocked.id),refused);
-        assert.deepEqual(await review(control.id),approved);
+        assert.deepEqual(await review(blocked.id),approved);
         assert.deepEqual(await call('read',{id:blocked.id}),blocked.saved);
         assert.deepEqual(await call('read',{id:control.id}),control.saved);
         const replay = await call('human-scale-recheck',{id:revision.sceneId});
@@ -202,18 +247,38 @@ async function main() {
         assert.deepEqual(replay.nativeBlockers,[]);
         close(replay.sideClearanceM,.12);
         const child = await call('read',{id:revision.sceneId});
-        assert.deepEqual(child.humanScaleRevision,valid.proposal);
-        for (const id of [blocker,'human-study-pedestal','human-study-toolbox','human-reference']) {
-            const body = scene => JSON.parse(scene.sourceText).objects.find(item => item.sourceId === id);
-            assert.deepEqual(body(child),body(control.saved));
+        assert.deepEqual(child.humanScaleRevision,combined);
+        const before = JSON.parse(blocked.saved.sourceText);
+        const after = JSON.parse(child.sourceText);
+        before.title = after.title;
+        for (const object of before.objects) {
+            const edited = after.objects.find(body=>body.sourceId===object.sourceId);
+            if (worktopParts.includes(object.sourceId)) {
+                close(edited.position[0]-object.position[0],1.85-1.11);
+                object.position[0]=edited.position[0];
+            }
+            if (['human-study-left','human-study-right'].includes(object.sourceId))
+                object.position[0]=edited.position[0];
+            if (object.sourceId==='human-study-header') object.size[0]=edited.size[0];
         }
+        assert.deepEqual(before,after);
+        await reviewScene(blocked.id);
+        await page.locator('#doorway-recheck').click();
+        await wait('#doorway-status','Approved revision and retained alternatives rechecked.');
+        await page.locator('#doorway-open-revision').click();
+        await page.waitForFunction(id=>document.getElementById('spatial-scenes')?.value===id,revision.sceneId);
+        await page.locator('#human-scale-recheck').click();
+        await wait('#human-scale-report','Clear passage');
+        await capture('relocated-worktop-scene.png','#human-scale-panel');
         assert.deepEqual(errors,[]);
         if (noPreview) assert.equal(previewAvailable,false);
         const result = {passed:true, platform:process.platform, previewAvailable,
             sameDoorGeometry:true, originalsUnchanged:true, forgedClearanceRefused:true, exactApproval:true,
             blockedOfflineReplay:true, approvedOfflineReplay:true, savedRevisions:1,
+            rejectedOccupiedDestination:true, rejectedOffFloorDestination:true, rejectedChangedScope:true,
+            worktop:revision.worktop, movedParts:worktopParts,
             original:blocked.bundle.expected, blockedReports:refused.proposals.map(row=>row.after),
-            clearReport:revision.after};
+            moveOnly:moveOnly.after, clearReport:revision.after};
         await record('worktop-result.json',result);
         console.log(JSON.stringify(result));
     } catch (error) {
