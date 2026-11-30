@@ -1,0 +1,78 @@
+{
+  "summary": "Find a nearby worktop position and retain the exact request that led to it.",
+  "modules": [
+    {
+      "title": "Worktop translation and destination checks",
+      "source": "workspace-engine/src/main/java/fraymus/workspace/HumanScaleWorktop.java",
+      "note": "docs/obsidian/302-nearby-worktop.md"
+    },
+    {
+      "title": "Checked review, approval and saved scenes",
+      "source": "workspace-engine/src/main/java/fraymus/workspace/SpatialStore.java",
+      "note": "docs/obsidian/302-nearby-worktop.md"
+    },
+    {
+      "title": "Portable scope and bounded alternative search",
+      "source": "workspace-engine/src/main/java/fraymus/workspace/HumanScaleRevision.java",
+      "note": "docs/obsidian/302-nearby-worktop.md"
+    },
+    {
+      "title": "Recipient and sender review controls",
+      "source": "workspace-desktop/renderer/human-scale-revision.mjs",
+      "note": "docs/obsidian/302-nearby-worktop.md"
+    },
+    {
+      "title": "Alternative search and offline restart test",
+      "source": "workspace-desktop/test/human-scale-worktop-integration.cjs",
+      "note": "docs/obsidian/302-nearby-worktop.md"
+    }
+  ],
+  "screenshots": [
+    {
+      "title": "The recipient requests X 1.85 m and enables the bounded search",
+      "path": "docs/readmes/294/alternative-request.png"
+    },
+    {
+      "title": "The sender reopens the original request and alternative beside a direct proposal for the same destination",
+      "path": "docs/readmes/294/alternative-after-restart.png"
+    },
+    {
+      "title": "The sender approves the exact alternative while preserving the other proposal",
+      "path": "docs/readmes/294/alternative-approved.png"
+    },
+    {
+      "title": "The approved scene reopens offline and the checked route remains clear",
+      "path": "docs/readmes/294/alternative-scene.png"
+    }
+  ],
+  "evidence": [
+    {
+      "title": "Download the occupied worktop handoff",
+      "path": "docs/readmes/294/occupied-handoff.json"
+    },
+    {
+      "title": "Download the alternate proposal",
+      "path": "docs/readmes/294/nearby-proposal.json"
+    },
+    {
+      "title": "Download the reviewed alternatives",
+      "path": "docs/readmes/294/nearby-review.json"
+    },
+    {
+      "title": "Download the approved alternative",
+      "path": "docs/readmes/294/nearby-approved.json"
+    },
+    {
+      "title": "Download the local acceptance result",
+      "path": "docs/readmes/294/nearby-result.json"
+    },
+    {
+      "title": "Download the test without a 3D preview",
+      "path": "docs/readmes/294/no-preview-result.json"
+    },
+    {
+      "title": "Design and reproduction",
+      "path": "docs/publication294/plan.md"
+    }
+  ]
+}

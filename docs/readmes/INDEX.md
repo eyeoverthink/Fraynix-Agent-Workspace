@@ -1,5 +1,7 @@
 [Edition166 — guarded domain and archive rehearsal](../../README-166.md) | [Offline guide](166/index.html)
 
+[Edition 294 — Offer a verified nearby worktop position](../../README-294.md) · [Walkthrough](294/index.html)
+
 [Edition 293 — Compare doorway widening with a verified worktop move](../../README-293.md) · [Walkthrough](293/index.html)
 
 [Edition 292 — Test doorway proposals against a worktop](../../README-292.md) · [Walkthrough](292/index.html)

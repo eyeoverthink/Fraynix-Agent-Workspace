@@ -1,3 +1,7 @@
+## Edition 294 — Offer a verified nearby worktop position
+
+2026-11-30. An opt-in lateral search retained the occupied request at X 1.85 m and found X 2.15 m on candidate five. The sender reproduced the request and outcome, distinguished a direct proposal with the same geometry, approved the exact alternate, and reopened it offline. A fully occupied search failed after ten checks. The display-disabled case and the older widths and Blender regression passed locally. See [README-294](README-294.md) and [the implementation plan](docs/publication294/plan.md).
+
 ## Edition 293 — Compare doorway widening with a verified worktop move
 
 2026-11-30. The worktop, pedestal and toolbox translate laterally as one explicit proposal. Widening alone left the worktop in the path and moving it alone left the jambs. The combined 2.00 m opening and 74 cm worktop move cleared by 12 cm per side, saved one exact approval, and replayed offline. The test refused changed scope, an occupied destination and an off-floor destination. The fallback, legacy and Blender cases passed locally. See [README-293](README-293.md) and [the implementation plan](docs/publication293/plan.md).
