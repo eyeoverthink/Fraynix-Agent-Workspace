@@ -1,0 +1,86 @@
+{
+  "summary": "Compare one exact relocation with width-only and move-only proposals.",
+  "modules": [
+    {
+      "title": "Worktop translation and destination checks",
+      "source": "workspace-engine/src/main/java/fraymus/workspace/HumanScaleWorktop.java",
+      "note": "docs/obsidian/301-doorway-worktop-relocation.md"
+    },
+    {
+      "title": "Checked review, approval and saved scenes",
+      "source": "workspace-engine/src/main/java/fraymus/workspace/SpatialStore.java",
+      "note": "docs/obsidian/301-doorway-worktop-relocation.md"
+    },
+    {
+      "title": "Portable width and relocation scope",
+      "source": "workspace-engine/src/main/java/fraymus/workspace/HumanScaleRevision.java",
+      "note": "docs/obsidian/301-doorway-worktop-relocation.md"
+    },
+    {
+      "title": "Recipient and sender review controls",
+      "source": "workspace-desktop/renderer/human-scale-revision.mjs",
+      "note": "docs/obsidian/301-doorway-worktop-relocation.md"
+    },
+    {
+      "title": "Relocation and offline restart test",
+      "source": "workspace-desktop/test/human-scale-worktop-integration.cjs",
+      "note": "docs/obsidian/301-doorway-worktop-relocation.md"
+    }
+  ],
+  "screenshots": [
+    {
+      "title": "The recipient sets the worktop X target before testing the combined proposal",
+      "path": "docs/readmes/293/relocation-offer.png"
+    },
+    {
+      "title": "Four proposals from the same original reopen in one offline comparison",
+      "path": "docs/readmes/293/relocation-after-restart.png"
+    },
+    {
+      "title": "The sender approves the exact combined proposal",
+      "path": "docs/readmes/293/relocation-approval.png"
+    },
+    {
+      "title": "The approved scene reopens with a clear checked passage",
+      "path": "docs/readmes/293/relocated-worktop-scene.png"
+    }
+  ],
+  "evidence": [
+    {
+      "title": "Download the obstructed handoff",
+      "path": "docs/readmes/293/worktop-handoff.json"
+    },
+    {
+      "title": "Download the reviewed alternatives",
+      "path": "docs/readmes/293/relocation-reviewed.json"
+    },
+    {
+      "title": "Download the approved relocation",
+      "path": "docs/readmes/293/relocation-approved-review.json"
+    },
+    {
+      "title": "Download the local acceptance result",
+      "path": "docs/readmes/293/worktop-result.json"
+    },
+    {
+      "title": "Download the test without a 3D preview",
+      "path": "docs/readmes/293/no-preview-result.json"
+    },
+    {
+      "title": "Download the combined width and worktop proposal",
+      "path": "docs/readmes/293/combined-proposal.json"
+    },
+    {
+      "title": "Download the width-only 2.00 m proposal",
+      "path": "docs/readmes/293/blocked-2.00m-proposal.json"
+    },
+    {
+      "title": "Download the move-only proposal",
+      "path": "docs/readmes/293/move-only-proposal.json"
+    },
+    {
+      "title": "Design and reproduction",
+      "path": "docs/publication293/plan.md"
+    }
+  ]
+}

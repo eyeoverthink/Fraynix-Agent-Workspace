@@ -2,6 +2,6 @@
 
 [Download and run on Mac, Linux or Windows](docs/INSTALL.md) · [Capability guide](README-287.md)
 
-[Edition 292 — Test doorway proposals against a worktop](README-292.md) · [Previous edition](README-291.md) · [Offline guide](docs/readmes/292/index.html) · [Full history](docs/readmes/INDEX.md)
+[Edition 293 — Compare doorway widening with a verified worktop move](README-293.md) · [Previous edition](README-292.md) · [Offline guide](docs/readmes/293/index.html) · [Full history](docs/readmes/INDEX.md)
 
-Replay wider doorway proposals against the full path. Compare a retained worktop obstruction with a clear control and keep the exact approval offline.
+Review doorway width and an explicit worktop move together. Check the destination and the passage before you approve the exact edit.

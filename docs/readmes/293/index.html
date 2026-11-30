@@ -1,0 +1,203 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Fraynix 293 · Compare doorway widening with a verified worktop move</title>
+<style>
+body {background:#101923;color:#e7f0f5;font:16px/1.55 system-ui;margin:0}
+main {max-width:68rem;margin:auto;padding:clamp(16px,5vw,45px)}
+a {color:#9be4d3} h1 {line-height:1.12;font-size:clamp(2rem,5vw,3rem)}
+nav {display:flex;gap:1rem;flex-wrap:wrap} figure {margin:1.35rem 0}
+img {max-width:100%;height:auto;border:1px solid #3b5064;border-radius:8px}
+input,select {font:inherit;max-width:100%;margin:0.3rem 0;padding:0.4rem}
+li {overflow-wrap:anywhere}
+.oracle {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,15rem),1fr));gap:.8rem}
+figure img {display:block}
+.gallery {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,24rem),1fr));gap:1.25rem}
+.gallery figure {margin:0;min-width:0}
+fieldset {border:1px solid #3b5064;border-radius:8px}
+#tool-list {max-height:22rem;overflow:auto}
+#tool-list strong {display:block;color:#9be4d3}
+</style>
+<main><h1>Compare doorway widening with a verified worktop move</h1>
+<p>Review competing edits from one original and reopen the separately approved scene offline.</p>
+<nav><a href="../../../README-293.md">App guide</a><a href="../292/index.html">Edition 292</a>
+<a href="../../publication293/plan.md">Reproduction</a>
+<a href="worktop-handoff.json" download>Download the obstructed handoff</a>
+<a href="relocation-reviewed.json" download>Download the reviewed alternatives</a>
+<a href="relocation-approved-review.json" download>Download the approved relocation</a>
+<a href="worktop-result.json" download>Download the local acceptance result</a>
+<a href="no-preview-result.json" download>Download the test without a 3D preview</a>
+<a href="combined-proposal.json" download>Download the combined width and worktop proposal</a>
+<a href="blocked-2.00m-proposal.json" download>Download the width-only 2.00 m proposal</a>
+<a href="move-only-proposal.json" download>Download the move-only proposal</a><a href="#system">System files</a></nav>
+<figure><img src="relocation-offer.png" alt="The recipient sets the worktop X target before testing the combined proposal"><figcaption>The recipient sets the worktop X target before testing the combined proposal</figcaption></figure>
+<figure><img src="relocation-after-restart.png" alt="Four proposals from the same original reopen in one offline comparison"><figcaption>Four proposals from the same original reopen in one offline comparison</figcaption></figure>
+<figure><img src="relocation-approval.png" alt="The sender approves the exact combined proposal"><figcaption>The sender approves the exact combined proposal</figcaption></figure>
+<figure><img src="relocated-worktop-scene.png" alt="The approved scene reopens with a clear checked passage"><figcaption>The approved scene reopens with a clear checked passage</figcaption></figure>
+<h2 id="system">System files</h2>
+<label>Module <select id="modules"><option value="">Choose a module</option></select></label>
+<p><a id="module-link" hidden>Open source</a></p>
+<label>Filter file inventory <input id="filter" type="search"></label><ul id="files"></ul>
+</main>
+<script id="system-data" type="application/json">{
+  "summary": "Compare one exact relocation with width-only and move-only proposals.",
+  "modules": [
+    {
+      "title": "Worktop translation and destination checks",
+      "source": "workspace-engine/src/main/java/fraymus/workspace/HumanScaleWorktop.java",
+      "note": "docs/obsidian/301-doorway-worktop-relocation.md"
+    },
+    {
+      "title": "Checked review, approval and saved scenes",
+      "source": "workspace-engine/src/main/java/fraymus/workspace/SpatialStore.java",
+      "note": "docs/obsidian/301-doorway-worktop-relocation.md"
+    },
+    {
+      "title": "Portable width and relocation scope",
+      "source": "workspace-engine/src/main/java/fraymus/workspace/HumanScaleRevision.java",
+      "note": "docs/obsidian/301-doorway-worktop-relocation.md"
+    },
+    {
+      "title": "Recipient and sender review controls",
+      "source": "workspace-desktop/renderer/human-scale-revision.mjs",
+      "note": "docs/obsidian/301-doorway-worktop-relocation.md"
+    },
+    {
+      "title": "Relocation and offline restart test",
+      "source": "workspace-desktop/test/human-scale-worktop-integration.cjs",
+      "note": "docs/obsidian/301-doorway-worktop-relocation.md"
+    }
+  ],
+  "screenshots": [
+    {
+      "title": "The recipient sets the worktop X target before testing the combined proposal",
+      "path": "docs/readmes/293/relocation-offer.png"
+    },
+    {
+      "title": "Four proposals from the same original reopen in one offline comparison",
+      "path": "docs/readmes/293/relocation-after-restart.png"
+    },
+    {
+      "title": "The sender approves the exact combined proposal",
+      "path": "docs/readmes/293/relocation-approval.png"
+    },
+    {
+      "title": "The approved scene reopens with a clear checked passage",
+      "path": "docs/readmes/293/relocated-worktop-scene.png"
+    }
+  ],
+  "evidence": [
+    {
+      "title": "Download the obstructed handoff",
+      "path": "docs/readmes/293/worktop-handoff.json"
+    },
+    {
+      "title": "Download the reviewed alternatives",
+      "path": "docs/readmes/293/relocation-reviewed.json"
+    },
+    {
+      "title": "Download the approved relocation",
+      "path": "docs/readmes/293/relocation-approved-review.json"
+    },
+    {
+      "title": "Download the local acceptance result",
+      "path": "docs/readmes/293/worktop-result.json"
+    },
+    {
+      "title": "Download the test without a 3D preview",
+      "path": "docs/readmes/293/no-preview-result.json"
+    },
+    {
+      "title": "Download the combined width and worktop proposal",
+      "path": "docs/readmes/293/combined-proposal.json"
+    },
+    {
+      "title": "Download the width-only 2.00 m proposal",
+      "path": "docs/readmes/293/blocked-2.00m-proposal.json"
+    },
+    {
+      "title": "Download the move-only proposal",
+      "path": "docs/readmes/293/move-only-proposal.json"
+    },
+    {
+      "title": "Design and reproduction",
+      "path": "docs/publication293/plan.md"
+    }
+  ]
+}</script>
+<script id="inventory-data" type="application/json">[
+  {
+    "path": "docs/obsidian/301-doorway-worktop-relocation.canvas",
+    "bytes": 838,
+    "sha256": "d43d38d8ff4dc9a25a3b4aff2d85439b6e1b529fd504ac4d2cddc51ab4ceaac1",
+    "hashKind": "utf8-lf"
+  },
+  {
+    "path": "docs/obsidian/301-doorway-worktop-relocation.md",
+    "bytes": 311,
+    "sha256": "73d324ed263c767e45f0353f88248f35698384d521e1b505d1b04f8eef5b5912",
+    "hashKind": "utf8-lf"
+  },
+  {
+    "path": "docs/publication293/plan.md",
+    "bytes": 2415,
+    "sha256": "0183e55fdd0cffa3841b513e7e09d3d8315dca88f81adfaa320f5bbc98576a9d",
+    "hashKind": "utf8-lf"
+  },
+  {
+    "path": "workspace-desktop/renderer/human-scale-revision.mjs",
+    "bytes": 9518,
+    "sha256": "a204063dd1cc299379a30e3cd069e16a67b1498717fbc81b92d3949356ff1cd6",
+    "hashKind": "utf8-lf"
+  },
+  {
+    "path": "workspace-desktop/test/human-scale-worktop-integration.cjs",
+    "bytes": 17801,
+    "sha256": "3ee3e36a487f457f802824bf7ff0c6ee974288aacb8c3ce3b327c80a66d26646",
+    "hashKind": "utf8-lf"
+  },
+  {
+    "path": "workspace-engine/src/main/java/fraymus/workspace/HumanScaleRevision.java",
+    "bytes": 8049,
+    "sha256": "654eb0bd0481283761b25bb94d5af26f318cbdfdb875f381033da7017f2f0602",
+    "hashKind": "utf8-lf"
+  },
+  {
+    "path": "workspace-engine/src/main/java/fraymus/workspace/HumanScaleWorktop.java",
+    "bytes": 3925,
+    "sha256": "c422e2da657bcdea8f5fd0d222f7c3f1913187935a503b49cc53ba6aeade2615",
+    "hashKind": "utf8-lf"
+  },
+  {
+    "path": "workspace-engine/src/main/java/fraymus/workspace/SpatialStore.java",
+    "bytes": 93812,
+    "sha256": "81c2f47814384f426815fba700cefcaef0908a87af33d64ade67664c6125874a",
+    "hashKind": "utf8-lf"
+  }
+]</script>
+<script>
+const system = JSON.parse(document.querySelector('#system-data').textContent);
+const inventory = JSON.parse(document.querySelector('#inventory-data').textContent);
+const select = document.querySelector('#modules');
+const link = document.querySelector('#module-link');
+const filter = document.querySelector('#filter');
+for (const item of system.modules) select.add(new Option(item.title,item.source));
+select.addEventListener('change',() => {
+  link.hidden=!select.value;
+  if(select.value) link.href='../../../'+select.value;
+});
+function render() {
+  const match=filter.value.toLowerCase();
+  const rows=inventory.filter(row=>row.path.toLowerCase().includes(match)).map(row=>{
+    const item=document.createElement('li');
+    const file=document.createElement('a');
+    file.href='../../../'+row.path;
+    file.textContent=row.path;
+    item.append(file);
+    return item;
+  });
+  document.querySelector('#files').replaceChildren(...rows);
+}
+filter.addEventListener('input',render);
+render();
+</script></html>

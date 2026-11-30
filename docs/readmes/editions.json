@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "latest": 292,
+  "latest": 293,
   "canonicalization": "UTF-8 without BOM; CRLF normalized to LF for text",
   "editions": [
     {
@@ -272670,6 +272670,100 @@
           "path": "docs/readmes/292/worktop-scene.png",
           "sha256": "d983ba5fe81b40be459549b4a939e00b1f6fdc4457c8f115ea63796e165ddeab",
           "kind": "binary"
+        }
+      ]
+    },
+    {
+      "number": 293,
+      "date": "2026-11-30",
+      "title": "Compare doorway widening with a verified worktop move",
+      "status": "published",
+      "markdown": "README-293.md",
+      "markdownSha256": "bafa40dcb2eb0ea7b444c8474039a93a9598563ca7a0274c529b8012d3bd18cf",
+      "snapshotDirectory": "docs/readmes/293",
+      "companion": "docs/readmes/293/index.html",
+      "tag": "readme-293",
+      "sourceBaseline": "299d3c17d7a6db7414b0d656261c51856c8f3c0f",
+      "snapshotFiles": [
+        {
+          "path": "docs/readmes/293/blocked-2.00m-proposal.json",
+          "sha256": "0927cbdca41687b7a82a693501934114513fd72a4ae1835997dc5ae23d8a0c86",
+          "kind": "text"
+        },
+        {
+          "path": "docs/readmes/293/combined-proposal.json",
+          "sha256": "35cd8e49e5832d3d909b0b56825d9e03d2e5b6084c89400ff3e3a11858796f51",
+          "kind": "text"
+        },
+        {
+          "path": "docs/readmes/293/file-inventory.json",
+          "sha256": "c7809e1ab702359048a17e4d4e5ada541de8b920cfa7532e1469bd2d65de230f",
+          "kind": "text"
+        },
+        {
+          "path": "docs/readmes/293/FILE_TREE.md",
+          "sha256": "f0758756bf6076124686ad5b378ffbf8852fbd7de02a613d9aa8e8f12d8314ad",
+          "kind": "text"
+        },
+        {
+          "path": "docs/readmes/293/index.html",
+          "sha256": "0ef1b9c63d3c74eebf5520156cc9620f3e0c1e09288aae7873c168e87c232a2c",
+          "kind": "text"
+        },
+        {
+          "path": "docs/readmes/293/move-only-proposal.json",
+          "sha256": "f9ed90e518cc94631e42d6a80abbce4e295ae52ef2204103da2162ce2ad9ec3e",
+          "kind": "text"
+        },
+        {
+          "path": "docs/readmes/293/no-preview-result.json",
+          "sha256": "e3b32fa872a88f326ef8560646a6ac8c121ccbac48a2bfba55ae6b0af1df3303",
+          "kind": "text"
+        },
+        {
+          "path": "docs/readmes/293/relocated-worktop-scene.png",
+          "sha256": "d515f2e9a09d33f35e2fe35f436999f7066c131b41c54adaa2f732b329a79e60",
+          "kind": "binary"
+        },
+        {
+          "path": "docs/readmes/293/relocation-after-restart.png",
+          "sha256": "31cbb715656c72712350f5ed5782b92253593577e78ed7441845843cee7a2d7e",
+          "kind": "binary"
+        },
+        {
+          "path": "docs/readmes/293/relocation-approval.png",
+          "sha256": "7a12c8a6fb75e5ecf7595c16a6be23238e8cfe8e154a4c6c312fb9449c0cccd0",
+          "kind": "binary"
+        },
+        {
+          "path": "docs/readmes/293/relocation-approved-review.json",
+          "sha256": "7baa3d82f350d202a3b64b0fd0329863a083613b5f239e40d0ef94e3eec7ca69",
+          "kind": "text"
+        },
+        {
+          "path": "docs/readmes/293/relocation-offer.png",
+          "sha256": "b1e17f68283ed44ed1eb868a368c1a17c86f21d6860266d6c5ae6f8abfe1ac62",
+          "kind": "binary"
+        },
+        {
+          "path": "docs/readmes/293/relocation-reviewed.json",
+          "sha256": "882d7a10afa5f44b0ffbbcfb26917ca83b221657fed14c083ec6ae9ef52b9432",
+          "kind": "text"
+        },
+        {
+          "path": "docs/readmes/293/system-map.json",
+          "sha256": "a3f98c21a5aebd320ad68f27c30da00ec40368efec285c1c6414af267f25400f",
+          "kind": "text"
+        },
+        {
+          "path": "docs/readmes/293/worktop-handoff.json",
+          "sha256": "fbb17b488c3e38e0995636f378d185ab20fb634e9df059ce83b8b6e90243ff80",
+          "kind": "text"
+        },
+        {
+          "path": "docs/readmes/293/worktop-result.json",
+          "sha256": "44d5ade76363a468a4a22004d0816c2519bf7b29207cbe050587da30cba11a17",
+          "kind": "text"
         }
       ]
     }
