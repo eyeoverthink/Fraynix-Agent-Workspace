@@ -2,6 +2,7 @@ package fraymus.workspace;
 
 import org.json.JSONObject;
 
+import java.math.BigDecimal;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Path;
 import java.util.UUID;
@@ -10,18 +11,24 @@ import java.util.UUID;
 final class HumanScaleRevision {
     private static final String WIDTH_FORMAT = "fraynix.human-scale-revision-v1";
     private static final String WORKTOP_FORMAT = "fraynix.human-scale-revision-v2";
+    private static final String ALTERNATIVE_FORMAT = "fraynix.human-scale-revision-v3";
+    private static final int SEARCH_STEPS = 5;
     private static final String LEFT = "human-study-left";
     private static final String RIGHT = "human-study-right";
     private static final String HEADER = "human-study-header";
     private static final double EPS = 1e-6;
 
-    record Edit(double width, Double worktopX) {
-        String format() { return worktopX == null ? WIDTH_FORMAT : WORKTOP_FORMAT; }
+    record Edit(double width, Double worktopX, Double requestedX) {
+        String format() {
+            if (requestedX != null) return ALTERNATIVE_FORMAT;
+            return worktopX == null ? WIDTH_FORMAT : WORKTOP_FORMAT;
+        }
     }
 
     record Review(JSONObject proposal, JSONObject before, JSONObject after, JSONObject candidate, JSONObject worktop) {
         JSONObject details(JSONObject row) {
             if (worktop != null) row.put("worktop", worktop);
+            if (proposal.has("alternative")) row.put("alternative", proposal.getJSONObject("alternative"));
             return row;
         }
 
@@ -41,7 +48,51 @@ final class HumanScaleRevision {
         return "";
     }
 
-    static Review replay(JSONObject parent, JSONObject handoff, Edit edit, Path nativeDir) throws Exception {
+    static Review offer(JSONObject parent, JSONObject handoff, Edit edit, boolean findAlternative, Path nativeDir) throws Exception {
+        if (findAlternative && edit.worktopX() == null)
+            throw new IllegalArgumentException("Set a worktop target before looking for an alternative.");
+        try {
+            return measure(parent, handoff, edit, null, nativeDir);
+        } catch (HumanScaleWorktop.Occupied occupied) {
+            if (!findAlternative) throw occupied;
+            return findAlternative(parent, handoff, edit, occupied, nativeDir);
+        }
+    }
+
+    private static Review findAlternative(JSONObject parent, JSONObject handoff, Edit requested,
+                                          HumanScaleWorktop.Occupied occupied, Path nativeDir) throws Exception {
+        BigDecimal center = BigDecimal.valueOf(requested.worktopX());
+        int checked = 0;
+        for (int distance = 1; distance <= SEARCH_STEPS; distance++) {
+            // Prefer positive X when equally distant candidates both pass.
+            for (int direction : new int[]{1, -1}) {
+                double x = center.add(BigDecimal.valueOf((long) direction * distance, 1)).doubleValue();
+                if (Math.abs(x) > 20 || HumanScaleWorktop.isOriginalX(parent, x)) continue;
+                var edit = new Edit(requested.width(), x, requested.worktopX());
+                var alternate = new JSONObject().put("requestedXM", requested.worktopX())
+                        .put("occupiedBy", occupied.sourceId)
+                        .put("occupiedLabel", object(parent, occupied.sourceId).getString("label"))
+                        .put("candidatesChecked", ++checked);
+                try {
+                    var review = measure(parent, handoff, edit, alternate, nativeDir);
+                    if ("clear".equals(review.after().getString("status"))) return review;
+                } catch (HumanScaleWorktop.Occupied | HumanScaleWorktop.OutsideFloor unavailable) {
+                    // Each candidate has an independent destination check.
+                }
+            }
+        }
+        throw new IllegalArgumentException(occupied.getMessage()
+                + " No clear lateral alternative within 0.50 m after " + checked + " checks.");
+    }
+
+    static Review replay(JSONObject parent, JSONObject handoff, JSONObject proposal, Path nativeDir) throws Exception {
+        var edit = edit(proposal);
+        if (edit.requestedX() == null) return measure(parent, handoff, edit, null, nativeDir);
+        return offer(parent, handoff, new Edit(edit.width(), edit.requestedX(), null), true, nativeDir);
+    }
+
+    private static Review measure(JSONObject parent, JSONObject handoff, Edit edit, JSONObject alternative,
+                                  Path nativeDir) throws Exception {
         String text = revisedSource(parent, edit);
         String sourceHash = MeasurementStore.hash(text);
         String id = candidateId(edit, handoff.getString("sha256"), sourceHash);
@@ -56,6 +107,7 @@ final class HumanScaleRevision {
             proposal.put("worktopXM", edit.worktopX());
             worktop = new JSONObject().put("fromXM", HumanScaleWorktop.x(parent)).put("toXM", edit.worktopX());
         }
+        if (alternative != null) proposal.put("alternative", alternative);
         return new Review(HumanScaleHandoff.seal(proposal), handoff.getJSONObject("expected"), measured, candidate, worktop);
     }
 
@@ -69,8 +121,20 @@ final class HumanScaleRevision {
 
     static void check(JSONObject value) {
         SpatialScene.keys(value, "format", "handoffSha256", "sourceSha256", "sourceSceneId", "recipientSceneId",
-                "widthM", "worktopXM", "revisedSourceSha256", "measured", "sha256");
-        if (!edit(value).format().equals(value.getString("format")))
+                "widthM", "worktopXM", "alternative", "revisedSourceSha256", "measured", "sha256");
+        var edit = edit(value);
+        if (edit.requestedX() != null) {
+            var alternative = value.getJSONObject("alternative");
+            SpatialScene.keys(alternative, "requestedXM", "occupiedBy", "occupiedLabel", "candidatesChecked");
+            SpatialScene.text(alternative, "occupiedBy", 80);
+            SpatialScene.text(alternative, "occupiedLabel", 100);
+            double checks = SpatialScene.number(alternative, "candidatesChecked", 1, 2 * SEARCH_STEPS);
+            if (checks != Math.rint(checks) || edit.worktopX() == null ||
+                    Math.abs(edit.worktopX() - edit.requestedX()) > .50 + EPS ||
+                    Math.abs(edit.worktopX() - edit.requestedX()) < EPS)
+                throw new IllegalArgumentException("Invalid worktop alternative scope.");
+        }
+        if (!edit.format().equals(value.getString("format")))
             throw new IllegalArgumentException("Doorway proposal format differs from its declared edit scope.");
         for (String key : new String[]{"handoffSha256", "sourceSha256", "revisedSourceSha256", "sha256"}) {
             if (!value.getString(key).matches("[0-9a-f]{64}"))
@@ -87,7 +151,9 @@ final class HumanScaleRevision {
     static Edit edit(JSONObject value) {
         double width = SpatialScene.number(value, "widthM", .60, 2.60);
         Double worktopX = value.has("worktopXM") ? SpatialScene.number(value, "worktopXM", -20, 20) : null;
-        return new Edit(width, worktopX);
+        Double requested = value.has("alternative") ?
+                SpatialScene.number(value.getJSONObject("alternative"), "requestedXM", -20, 20) : null;
+        return new Edit(width, worktopX, requested);
     }
 
     static void bind(JSONObject handoff, JSONObject proposal) {
@@ -104,8 +170,9 @@ final class HumanScaleRevision {
     }
 
     static String candidateId(Edit edit, String handoffSha256, String sourceSha256) {
-        return UUID.nameUUIDFromBytes((edit.format() + ":" + handoffSha256 + ":" + sourceSha256)
-                .getBytes(StandardCharsets.UTF_8)).toString();
+        String identity = edit.format() + ":" + handoffSha256 + ":" + sourceSha256;
+        if (edit.requestedX() != null) identity += ":" + metres(edit.requestedX());
+        return UUID.nameUUIDFromBytes(identity.getBytes(StandardCharsets.UTF_8)).toString();
     }
 
     static String revisedSource(JSONObject parent, Edit edit) {
@@ -138,7 +205,7 @@ final class HumanScaleRevision {
     }
 
     private static String metres(double value) {
-        return java.math.BigDecimal.valueOf(value).stripTrailingZeros().toPlainString();
+        return BigDecimal.valueOf(value).stripTrailingZeros().toPlainString();
     }
 
     static JSONObject object(JSONObject scene, String id) {

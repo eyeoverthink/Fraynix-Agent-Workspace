@@ -13,6 +13,25 @@ final class HumanScaleWorktop {
 
     private HumanScaleWorktop() {}
 
+    static final class Occupied extends IllegalArgumentException {
+        final String sourceId;
+
+        Occupied(String sourceId, String label) {
+            super("Relocated worktop assembly intersects " + label + ".");
+            this.sourceId = sourceId;
+        }
+    }
+
+    static final class OutsideFloor extends IllegalArgumentException {
+        OutsideFloor() {
+            super("Relocated worktop assembly must remain within the floor footprint.");
+        }
+    }
+
+    static boolean isOriginalX(JSONObject scene, double x) {
+        return near(x, x(scene));
+    }
+
     static double x(JSONObject scene) {
         return coordinate(HumanScaleRevision.object(scene, TOP), 0);
     }
@@ -37,7 +56,7 @@ final class HumanScaleWorktop {
             body.getJSONArray("position").put(0, coordinate(body, 0) + delta);
         if (!(within(top, floor, 0) && within(top, floor, 2) &&
                 within(base, floor, 0) && within(base, floor, 2)))
-            throw new IllegalArgumentException("Relocated worktop assembly must remain within the floor footprint.");
+            throw new OutsideFloor();
     }
 
     static void checkDestination(JSONObject scene, SpatialPhysics world) {
@@ -51,7 +70,7 @@ final class HumanScaleWorktop {
                 world.space.pairTest(body, world.bodies.get(other.getString("id")),
                         contact -> penetrates[0] |= contact.getDistance1() < -.001f);
                 if (penetrates[0])
-                    throw new IllegalArgumentException("Relocated worktop assembly intersects " + other.getString("label") + ".");
+                    throw new Occupied(key, other.getString("label"));
             }
         }
     }

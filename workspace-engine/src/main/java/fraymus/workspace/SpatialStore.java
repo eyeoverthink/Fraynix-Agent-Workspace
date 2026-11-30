@@ -311,12 +311,13 @@ public final class SpatialStore implements AutoCloseable {
     }
 
     synchronized JSONObject offerHumanScaleRevision(JSONObject input) throws Exception {
-        SpatialScene.keys(input,"id","widthM","worktopXM");
+        SpatialScene.keys(input,"id","widthM","worktopXM","findAlternative");
         var source=read(input.getString("id"));
         var handoff=source.optJSONObject("humanScaleHandoff");
         if (handoff==null) throw new IllegalArgumentException("Open a verified recipient handoff before proposing a revision.");
         HumanScaleHandoff.replay(source,nativeDir);
-        var review=HumanScaleRevision.replay(source,handoff,HumanScaleRevision.edit(input),nativeDir);
+        boolean findAlternative=input.has("findAlternative") && input.getBoolean("findAlternative");
+        var review=HumanScaleRevision.offer(source,handoff,HumanScaleRevision.edit(input),findAlternative,nativeDir);
         return review.summary().put("download",HumanScaleHandoff.download(review.proposal()));
     }
 
@@ -373,7 +374,7 @@ public final class SpatialStore implements AutoCloseable {
         boolean hasApproval = false;
         for (var proposal : proposals) {
             HumanScaleRevision.bind(handoff, proposal);
-            var replay = HumanScaleRevision.replay(source, handoff, HumanScaleRevision.edit(proposal), nativeDir);
+            var replay = HumanScaleRevision.replay(source, handoff, proposal, nativeDir);
             HumanScaleRevision.compare(replay, proposal);
             reviews.add(replay);
             if (proposal.getString("sha256").equals(selected)) choice = replay;

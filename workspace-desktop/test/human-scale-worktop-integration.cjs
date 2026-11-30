@@ -122,6 +122,12 @@ async function main() {
         });
         const occupied = await call('import',{text:JSON.stringify(obstacleFixture)});
         const occupiedHandoff = await call('human-scale-export',{id:occupied.id});
+        await fs.writeFile(file('occupied-handoff.json'),occupiedHandoff.text);
+        const exhaustedFixture = structuredClone(obstacleFixture);
+        exhaustedFixture.objects.at(-1).size = [1.03,.8,.35];
+        const exhausted = await call('import',{text:JSON.stringify(exhaustedFixture)});
+        const exhaustedHandoff = await call('human-scale-export',{id:exhausted.id});
+        const sourceCount = (await call('list')).scenes.length;
 
         await open(recipient);
         await page.locator('#human-scale-import').setInputFiles(file('worktop-handoff.json'));
@@ -177,6 +183,39 @@ async function main() {
         const clear = await call('human-scale-import',{text:JSON.stringify(control.bundle)});
         const valid = await call('human-scale-revision-offer',{id:clear.sceneId,widthM:2});
         assert.deepEqual(valid.after,combined.measured);
+        const exhaustedRecipient = await call('human-scale-import',{text:exhaustedHandoff.text});
+        await assert.rejects(call('human-scale-revision-offer',{
+            id:exhaustedRecipient.sceneId,widthM:2,worktopXM:1.85,findAlternative:true
+        }),/No clear lateral alternative within 0.50 m after 10 checks/);
+        await assert.rejects(call('human-scale-revision-offer',{id:imported,widthM:2,findAlternative:true}),/Set a worktop target/);
+        const exactOptIn = await call('human-scale-revision-offer',{id:imported,widthM:2,worktopXM:1.85,findAlternative:true});
+        assert.deepEqual(exactOptIn.proposal,combined);
+
+        await page.locator('#human-scale-import').setInputFiles(file('occupied-handoff.json'));
+        await wait('#human-scale-handoff-status','Native replay matched the handoff');
+        await page.waitForFunction(id=>document.getElementById('spatial-scenes')?.value===id,occupiedRecipient.sceneId);
+        const proposalPanel = page.locator('#human-scale-revision');
+        if (!(await proposalPanel.evaluate(el=>el.open))) await proposalPanel.locator('summary').click();
+        await page.locator('#doorway-relocate').check();
+        await page.locator('#doorway-worktop-x').fill('1.85');
+        await page.locator('#doorway-alternative').check();
+        await capture('alternative-request.png');
+        await page.locator('#doorway-propose button').click();
+        await wait('#doorway-status',prefix);
+        const alternatePath = file('nearby-proposal.json');
+        const alternateText = await fs.readFile((await page.locator('#doorway-status').textContent()).slice(prefix.length),'utf8');
+        await fs.writeFile(alternatePath,alternateText);
+        const alternate = JSON.parse(alternateText);
+        assert.equal(alternate.format,'fraynix.human-scale-revision-v3');
+        assert.equal(alternate.worktopXM,2.15);
+        assert.deepEqual(alternate.alternative,{requestedXM:1.85,occupiedBy:'relocation-obstacle',
+            occupiedLabel:'Relocation obstacle',candidatesChecked:5});
+        assert.equal(alternate.measured.status,'clear');
+        assert.deepEqual(alternate.measured.nativeBlockers,[]);
+        close(alternate.measured.sideClearanceM,.12);
+        const direct = await call('human-scale-revision-offer',{id:occupiedRecipient.sceneId,widthM:2,worktopXM:2.15});
+        assert.equal(direct.proposal.revisedSourceSha256,alternate.revisedSourceSha256);
+        assert.notEqual(direct.proposal.sha256,alternate.sha256);
 
         await open(sender);
         await reviewScene(blocked.id);
@@ -201,7 +240,7 @@ async function main() {
         assert(refused.proposals.every(row => row.approvalBlock && !row.sceneId));
         for (const row of refused.proposals)
             await assert.rejects(approve(blocked.id,row.proposal.sha256),/Worktop still blocks the tested path/);
-        assert.equal((await call('list')).scenes.length,3);
+        assert.equal((await call('list')).scenes.length,sourceCount);
         await capture('width-only-blocked.png');
         await stage(blocked.id,moveOnly.download.text);
         await page.locator('#doorway-proposal-file').setInputFiles(combinedPath);
@@ -213,7 +252,7 @@ async function main() {
         assert.equal(pending.proposals[3].approvalBlock,undefined);
         close(pending.proposals[3].worktop.fromXM,1.11);
         close(pending.proposals[3].worktop.toXM,1.85);
-        assert.equal((await call('list')).scenes.length,3);
+        assert.equal((await call('list')).scenes.length,sourceCount);
         await record('relocation-reviewed.json',pending);
 
         await open(sender);
@@ -234,7 +273,7 @@ async function main() {
         assert.deepEqual(approved.proposals.map(row=>row.status),['not-chosen','not-chosen','not-chosen','approved']);
         assert.equal(revision.proposal.sha256,combined.sha256);
         assert.deepEqual(await approve(blocked.id,combined.sha256),approved);
-        assert.equal((await call('list')).scenes.length,4);
+        assert.equal((await call('list')).scenes.length,sourceCount+1);
         await record('relocation-approved-review.json',approved);
         await capture('relocation-approval.png');
 
@@ -270,8 +309,58 @@ async function main() {
         await page.locator('#human-scale-recheck').click();
         await wait('#human-scale-report','Clear passage');
         await capture('relocated-worktop-scene.png','#human-scale-panel');
+        await reviewScene(occupied.id);
+        await assert.rejects(stage(occupied.id,reseal({...alternate,worktopXM:2.25})),/fresh native replay differs/i);
+        await assert.rejects(stage(occupied.id,reseal({...alternate,
+            alternative:{...alternate.alternative,requestedXM:2.15}})),/Invalid worktop alternative scope/i);
+        await assert.rejects(stage(occupied.id,reseal({...alternate,
+            alternative:{...alternate.alternative,requestedXM:2.25}})),/fresh native replay differs/i);
+        await stage(occupied.id,direct.download.text);
+        await page.locator('#doorway-proposal-file').setInputFiles(alternatePath);
+        await wait('#doorway-status','2 verified proposals. Select one to approve.');
+        assert.equal(await page.locator('#doorway-approve').isDisabled(),true);
+        const alternateReview = await review(occupied.id);
+        assert.deepEqual(alternateReview.proposals[1].alternative,alternate.alternative);
+        assert.equal((await call('list')).scenes.length,sourceCount+1);
+        await open(sender);
+        await reviewScene(occupied.id);
+        await page.locator('#doorway-recheck').click();
+        await wait('#doorway-status','2 verified proposals. Select one to approve.');
+        await wait('#doorway-comparison','Requested 1.85 m · hit Relocation obstacle · 5 candidates checked');
+        assert.deepEqual(await review(occupied.id),alternateReview);
+        await record('nearby-review.json',alternateReview);
+        await capture('alternative-after-restart.png');
+        await page.getByRole('radio',{name:'Select 2.00 m proposal with worktop at 2.15 m, alternate for 1.85 m',exact:true}).check();
+        await page.locator('#doorway-approve').click();
+        await wait('#doorway-status','Saved a separate doorway revision.');
+        const alternativeApproved = await review(occupied.id);
+        const preferred = alternativeApproved.proposals[1];
+        assert.deepEqual(alternativeApproved.proposals.map(row=>row.status),['not-chosen','approved']);
+        assert.equal(preferred.proposal.sha256,alternate.sha256);
+        assert.equal((await call('list')).scenes.length,sourceCount+2);
+        await assert.rejects(approve(occupied.id,direct.proposal.sha256),/already has an approved doorway revision/);
+        await record('nearby-approved.json',alternativeApproved);
+        await capture('alternative-approved.png');
+        await open(sender);
+        assert.deepEqual(await review(occupied.id),alternativeApproved);
+        assert.deepEqual(await call('read',{id:occupied.id}),occupied);
+        const restarted = await call('read',{id:preferred.sceneId});
+        assert.deepEqual(restarted.humanScaleRevision,alternate);
+        assert.equal((await call('human-scale-recheck',{id:preferred.sceneId})).status,'clear');
+        await reviewScene(occupied.id);
+        await page.locator('#doorway-recheck').click();
+        await wait('#doorway-status','Approved revision and retained alternatives rechecked.');
+        await page.locator('#doorway-open-revision').click();
+        await page.waitForFunction(id=>document.getElementById('spatial-scenes')?.value===id,preferred.sceneId);
+        await page.locator('#human-scale-recheck').click();
+        await wait('#human-scale-report','Clear passage');
+        await capture('alternative-scene.png','#human-scale-panel');
         assert.deepEqual(errors,[]);
         if (noPreview) assert.equal(previewAvailable,false);
+        await record('nearby-result.json',{passed:true,platform:process.platform,previewAvailable,
+            choice:preferred.worktop, search:preferred.alternative, measured:preferred.after,
+            exactApproval:true, offlineBeforeAndAfter:true, forgedScopeRefused:true, requestedPositionRefused:true,
+            exactRequestKeptWhenClear:true, exhaustedAfter:10, originalUnchanged:true, savedRevisions:1});
         const result = {passed:true, platform:process.platform, previewAvailable,
             sameDoorGeometry:true, originalsUnchanged:true, forgedClearanceRefused:true, exactApproval:true,
             blockedOfflineReplay:true, approvedOfflineReplay:true, savedRevisions:1,

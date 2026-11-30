@@ -7,6 +7,7 @@
 .doorway-table table { width: 100%; border-collapse: collapse; font-size: 11px; }
 .doorway-table th, .doorway-table td { padding: 7px 8px; text-align: left; border-bottom: 1px solid var(--line); }
 .doorway-table thead th { color: var(--muted); }
+.doorway-table td small { display: block; color: var(--muted); margin-top: 2px; }
 .doorway-table th[scope="row"], .doorway-table td:nth-child(2) { white-space: nowrap; }
 .doorway-table th label { display: flex; gap: 7px; align-items: center; cursor: pointer; font-weight: normal; }
 .doorway-table input[type="radio"] { margin: 0; accent-color: var(--teal); }

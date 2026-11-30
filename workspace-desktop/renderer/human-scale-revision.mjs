@@ -18,6 +18,9 @@ export class HumanScaleRevisionPanel {
                 <label id="doorway-worktop-field" hidden>Target worktop X · m
                     <input id="doorway-worktop-x" type="number" min="-20" max="20" step="0.01" value="1.85" disabled required>
                 </label>
+                <label id="doorway-alternative-field" class="doorway-relocate" hidden>
+                    <input id="doorway-alternative" type="checkbox" disabled> Find nearby position if occupied
+                </label>
                 <button type="submit">Test and export proposal</button>
             </form>
             <div id="doorway-sender" class="spatial-task" hidden>
@@ -47,16 +50,23 @@ export class HumanScaleRevisionPanel {
         this.openApproved = find('#doorway-open-revision');
         this.relocate = find('#doorway-relocate');
         this.targetX = find('#doorway-worktop-x');
+        this.alternative = find('#doorway-alternative');
         this.relocate.onchange = () => {
             find('#doorway-worktop-field').hidden = !this.relocate.checked;
             this.targetX.disabled = !this.relocate.checked;
+            find('#doorway-alternative-field').hidden = this.targetX.disabled;
+            this.alternative.disabled = this.targetX.disabled;
+            if (this.alternative.disabled) this.alternative.checked = false;
         };
 
         this.propose.oninput = () => this.show({}, 'Proposal settings changed. Test this edit before sharing it.');
         this.propose.onsubmit = event => {
             event.preventDefault();
             const edit = { widthM: find('#doorway-width').valueAsNumber };
-            if (this.relocate.checked) edit.worktopXM = this.targetX.valueAsNumber;
+            if (this.relocate.checked) {
+                edit.worktopXM = this.targetX.valueAsNumber;
+                if (this.alternative.checked) edit.findAlternative = true;
+            }
             return this.action(async id => {
                 const result = await owner.call('human-scale-revision-offer', { id, ...edit });
                 this.show({ before: result.before, proposals: [result] },
@@ -154,7 +164,8 @@ export class HumanScaleRevisionPanel {
                 input.value = digest;
                 input.checked = digest === this.selected;
                 const scope = entry.worktop ? ' with worktop at ' + size(entry.worktop.toXM) : '';
-                input.setAttribute('aria-label', 'Select ' + size(report.openingWidthM) + ' proposal' + scope);
+                const alternative = entry.alternative ? ', alternate for ' + size(entry.alternative.requestedXM) : '';
+                input.setAttribute('aria-label', 'Select ' + size(report.openingWidthM) + ' proposal' + scope + alternative);
                 input.onchange = () => {
                     this.selected = digest;
                     this.updateActions();
@@ -170,10 +181,19 @@ export class HumanScaleRevisionPanel {
         const blockers = report.nativeBlockers.map(key => blockerNames[key] ?? key).join(', ');
         const worktop = entry?.worktop ? size(entry.worktop.fromXM) + ' → ' + size(entry.worktop.toXM) :
             entry ? 'Unchanged' : 'Original';
-        for (const text of [size(report.openingWidthM), report.status, gap(report.sideClearanceM),
-            gap(report.headClearanceM), worktop, blockers || 'None', entry?.approvalBlock ?? displayState[entry?.status] ?? '']) {
+        for (const text of [size(report.openingWidthM), report.status, gap(report.sideClearanceM), gap(report.headClearanceM)])
             row.insertCell().textContent = text;
+        const placement = row.insertCell();
+        placement.textContent = worktop;
+        if (entry?.alternative) {
+            const {requestedXM, occupiedLabel, candidatesChecked} = entry.alternative;
+            const reason = document.createElement('small');
+            reason.textContent = 'Requested ' + size(requestedXM) + ' · hit ' + occupiedLabel +
+                ' · ' + candidatesChecked + (candidatesChecked === 1 ? ' candidate checked' : ' candidates checked');
+            placement.append(reason);
         }
+        row.insertCell().textContent = blockers || 'None';
+        row.insertCell().textContent = entry?.approvalBlock ?? displayState[entry?.status] ?? '';
     }
 
     selectedRow() {
