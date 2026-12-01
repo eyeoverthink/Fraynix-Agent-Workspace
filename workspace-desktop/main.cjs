@@ -1388,6 +1388,11 @@ ipcMain.handle('workspace:request',async(event,input)=>{
         return nativeExports.save(input.command,extension,data.text,
           {sceneId:input.args.id,recordSha256:data.recordSha256},data.fileSha256);
       }
+      if(input.command==='worktop-mission-export'){
+        const data=await api('/api/spatial/worktop-mission-export',input.args);
+        return nativeExports.save(input.command,'fraynix-worktop-mission.json',data.text,
+          {missionId:input.args.id,recordSha256:data.recordSha256},data.fileSha256);
+      }
       if(input.command==='human-scale-revision-offer'){
         const result=await api('/api/spatial/'+input.command,input.args);
         const {download,...review}=result;
@@ -1397,7 +1402,7 @@ ipcMain.handle('workspace:request',async(event,input)=>{
         return review;
       }
       if(['human-scale-return','human-scale-return-history','human-scale-revision-import','human-scale-revision-review',
-          'human-scale-revision-approve','worktop-mission-chat','worktop-mission-latest','worktop-mission-approve'].includes(input.command))
+          'human-scale-revision-approve','worktop-mission-chat','worktop-mission-latest','worktop-mission-approve','worktop-mission-replay'].includes(input.command))
         return api('/api/spatial/'+input.command,input.args);
       if(['human-scale','human-scale-recheck','human-scale-import'].includes(input.command)){
         const result=await api('/api/spatial/'+input.command,input.args||{});

@@ -175,9 +175,13 @@ final class HumanScaleHandoff {
     }
 
     static JSONObject download(JSONObject payload) {
+        return download(payload, MAX_BYTES, "The human-scale handoff exceeds 256 KiB.");
+    }
+
+    static JSONObject download(JSONObject payload, int maxBytes, String limitMessage) {
         String text = MapCheckpoint.canonical(payload) + "\n";
-        if (text.getBytes(StandardCharsets.UTF_8).length > MAX_BYTES)
-            throw new IllegalArgumentException("The human-scale handoff exceeds 256 KiB.");
+        if (text.getBytes(StandardCharsets.UTF_8).length > maxBytes)
+            throw new IllegalArgumentException(limitMessage);
         return new JSONObject().put("text", text).put("fileSha256", MeasurementStore.hash(text))
                 .put("recordSha256", payload.getString("sha256"));
     }

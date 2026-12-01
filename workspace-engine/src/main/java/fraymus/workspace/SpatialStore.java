@@ -17,13 +17,14 @@ public final class SpatialStore implements AutoCloseable {
     private final RecipientMissionStore recipientMissions;
     private final HumanScaleReturns humanScaleReturns;
     private final WorktopMission worktopMissions;
+    private final WorktopMissionArchive worktopArchives;
     private final Map<String,ImageSceneAssembly.Plan> verifiedTiltPlans = new HashMap<>();
     final HeightStudyStore heightStudies;
     private final Path file,nativeDir;private final LinkedHashMap<String,JSONObject> scenes=new LinkedHashMap<>(),runs=new LinkedHashMap<>();
     private final ExecutorService worker=Executors.newSingleThreadExecutor(r->{var t=new Thread(r,"spatial-native-owner");t.setDaemon(true);return t;});
     private final AtomicBoolean cancelled=new AtomicBoolean();private String active="";private JSONObject current;private volatile boolean closed;
     public SpatialStore(Path project) throws Exception { this(project, new TileWorkshop(project)); }
-    SpatialStore(Path project, TileWorkshop library) throws Exception {this.library=library;recipientMissions=new RecipientMissionStore(project);worktopMissions=new WorktopMission(project);placements=new SpatialPlacement(project);recipientEdits=new SpatialPlacement(project,"recipient-edits");exchange=new PlacementExchange(project);carries=new SpatialCarryStore(project);heightStudies=new HeightStudyStore(project);file=project.resolve("spatial/state.json");humanScaleReturns=new HumanScaleReturns(file.resolveSibling("human-scale-returns"));nativeDir=project.resolve("native");if(Files.exists(file)){var data=new JSONObject(Files.readString(file));for(Object raw:data.getJSONArray("scenes")){var s=(JSONObject)raw;validateDefinition(s);scenes.put(s.getString("id"),s);}for(Object raw:data.getJSONArray("runs")){var r=(JSONObject)raw;if(Set.of("executing","prepared").contains(r.getString("status")))r.put("status","interrupted").put("reason","Process ended; resume creates a separate native attempt from the immutable import");runs.put(r.getString("id"),r);}persist();}}
+    SpatialStore(Path project, TileWorkshop library) throws Exception {this.library=library;recipientMissions=new RecipientMissionStore(project);worktopMissions=new WorktopMission(project);worktopArchives=new WorktopMissionArchive(project);placements=new SpatialPlacement(project);recipientEdits=new SpatialPlacement(project,"recipient-edits");exchange=new PlacementExchange(project);carries=new SpatialCarryStore(project);heightStudies=new HeightStudyStore(project);file=project.resolve("spatial/state.json");humanScaleReturns=new HumanScaleReturns(file.resolveSibling("human-scale-returns"));nativeDir=project.resolve("native");if(Files.exists(file)){var data=new JSONObject(Files.readString(file));for(Object raw:data.getJSONArray("scenes")){var s=(JSONObject)raw;validateDefinition(s);scenes.put(s.getString("id"),s);}for(Object raw:data.getJSONArray("runs")){var r=(JSONObject)raw;if(Set.of("executing","prepared").contains(r.getString("status")))r.put("status","interrupted").put("reason","Process ended; resume creates a separate native attempt from the immutable import");runs.put(r.getString("id"),r);}persist();}}
     private static JSONObject copy(JSONObject x){return new JSONObject(x.toString());}
     private Path glbFile(String id) {
         if (!UUID.fromString(id).toString().equals(id)) throw new IllegalArgumentException("Invalid spatial import identity.");
@@ -356,7 +357,7 @@ public final class SpatialStore implements AutoCloseable {
         } catch (IllegalArgumentException refused) {
             return refuseWorktopMission(mission, refused.getMessage());
         }
-        if (options.stream().noneMatch(option -> worktopMissionBlock(option).isEmpty()))
+        if (options.stream().noneMatch(option -> WorktopMission.approvalBlock(option).isEmpty()))
             return refuseWorktopMission(mission, "No worktop option leaves a clear pedestrian passage.");
         mission.remove("question");
         mission.put("phase", "review").put("comparison", HumanScaleRevision.comparisonPayload(options));
@@ -380,7 +381,7 @@ public final class SpatialStore implements AutoCloseable {
         String selected = input.getString("sha256");
         var choice = options.stream().filter(option -> selected.equals(option.proposal().getString("sha256")))
                 .findFirst().orElseThrow(() -> new IllegalArgumentException("Approve an exact option in this worktop mission."));
-        String block = worktopMissionBlock(choice);
+        String block = WorktopMission.approvalBlock(choice);
         if (!block.isEmpty()) throw new IllegalStateException(block);
         var approval = mission.optJSONObject("approval");
         if (approval != null && !selected.equals(approval.getString("sha256")))
@@ -403,6 +404,29 @@ public final class SpatialStore implements AutoCloseable {
         if (needsScene) retainScene(choice.candidate().put("humanScaleRevision", choice.proposal())
                 .put("importedAt", Instant.now().toString()));
         return worktopMissionReview(mission, options);
+    }
+
+    synchronized JSONObject exportWorktopMission(JSONObject input) throws Exception {
+        SpatialScene.keys(input, "id");
+        var mission = worktopMissions.read(input.getString("id"));
+        if (!"review".equals(mission.getString("phase")) || !mission.has("approval"))
+            throw new IllegalStateException("Approve and save the worktop scene before exporting its package.");
+        var source = boundWorktopScene(mission);
+        var handoff = boundWorktopHandoff(mission, source);
+        var options = replayWorktopMission(mission, source, handoff);
+        String selected = mission.getJSONObject("approval").getString("sha256");
+        var choice = options.stream().filter(option -> selected.equals(option.proposal().getString("sha256")))
+                .findFirst().orElseThrow(() -> new IllegalStateException("The recorded choice is outside the verified comparison."));
+        String revisedId = approvedDoorwayScene(choice);
+        if (revisedId == null || !WorktopMission.approvalBlock(choice).isEmpty())
+            throw new IllegalStateException("Approve and save the worktop scene before exporting its package.");
+        HumanScaleHandoff.replay(read(revisedId), nativeDir);
+        return WorktopMissionArchive.issue(mission, handoff, revisedId);
+    }
+
+    synchronized JSONObject replayWorktopArchive(JSONObject input) throws Exception {
+        SpatialScene.keys(input, "text");
+        return worktopArchives.replay(input.has("text") ? input.getString("text") : null, nativeDir);
     }
 
     private JSONObject showWorktopMission(JSONObject mission) throws Exception {
@@ -434,15 +458,13 @@ public final class SpatialStore implements AutoCloseable {
     }
 
     private List<HumanScaleRevision.Review> replayWorktopMission(JSONObject mission, JSONObject scene) throws Exception {
-        var handoff = boundWorktopHandoff(mission, scene);
-        var transfer = HumanScaleRevision.parseTransfer(mission.getJSONObject("comparison").toString());
-        return HumanScaleRevision.verifyTransfer(scene, handoff, transfer, nativeDir);
+        return replayWorktopMission(mission, scene, boundWorktopHandoff(mission, scene));
     }
 
-    private static String worktopMissionBlock(HumanScaleRevision.Review option) {
-        String block = HumanScaleRevision.approvalBlock(option);
-        return block.isEmpty() && !"clear".equals(option.after().getString("status"))
-                ? "This worktop mission requires a clear pedestrian passage." : block;
+    private List<HumanScaleRevision.Review> replayWorktopMission(JSONObject mission, JSONObject scene, JSONObject handoff)
+            throws Exception {
+        var transfer = HumanScaleRevision.parseTransfer(mission.getJSONObject("comparison").toString());
+        return HumanScaleRevision.verifyTransfer(scene, handoff, transfer, nativeDir);
     }
 
     private JSONObject worktopMissionReview(JSONObject mission, List<HumanScaleRevision.Review> options) {
@@ -456,7 +478,7 @@ public final class SpatialStore implements AutoCloseable {
             committed |= sceneId != null;
             var row = option.summary().put("status", sceneId != null ? "approved" : "pending");
             row.remove("before");
-            String block = worktopMissionBlock(option);
+            String block = WorktopMission.approvalBlock(option);
             if (!chosen && !selected.isEmpty()) {
                 row.put("status", "not-chosen");
                 if (block.isEmpty()) block = "Another exact option was approved for this mission.";

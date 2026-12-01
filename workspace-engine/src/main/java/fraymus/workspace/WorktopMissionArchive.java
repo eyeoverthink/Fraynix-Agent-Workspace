@@ -1,0 +1,112 @@
+package fraymus.workspace;
+
+import org.json.JSONArray;
+import org.json.JSONObject;
+
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.LinkOption;
+import java.nio.file.Path;
+import java.time.Instant;
+import java.util.UUID;
+
+/** A checked, read-only handoff from an approved local worktop mission. */
+final class WorktopMissionArchive {
+    private static final String FORMAT = "fraynix.worktop-mission-archive-v1";
+    static final int MAX_BYTES = 320 * 1024;
+
+    private final Path latest;
+
+    WorktopMissionArchive(Path project) {
+        latest = project.resolve("spatial/worktop-mission-replay/latest.json");
+    }
+
+    static JSONObject issue(JSONObject mission, JSONObject handoff, String revisedId) {
+        var archive = HumanScaleHandoff.seal(new JSONObject().put("format", FORMAT)
+                .put("missionId", mission.getString("id"))
+                .put("requestedAt", mission.getString("requestedAt"))
+                .put("request", mission.getString("request"))
+                .put("answers", mission.getJSONArray("answers"))
+                .put("parameters", mission.getJSONObject("parameters"))
+                .put("handoff", handoff)
+                .put("comparison", mission.getJSONObject("comparison"))
+                .put("approval", mission.getJSONObject("approval"))
+                .put("revisedSceneId", revisedId));
+        HumanScaleHandoff.parse(handoff.toString());
+        return HumanScaleHandoff.download(archive, MAX_BYTES, "The approved worktop package exceeds 320 KiB.");
+    }
+
+    JSONObject replay(String text, Path nativeDir) throws Exception {
+        boolean importing = text != null;
+        if (importing && text.getBytes(StandardCharsets.UTF_8).length > MAX_BYTES)
+            throw new IllegalArgumentException("Choose an approved worktop package up to 320 KiB.");
+        if (!importing && !Files.exists(latest, LinkOption.NOFOLLOW_LINKS)) return new JSONObject();
+        var archive = importing ? new JSONObject(text) : AgentFiles042.loadChecked(latest);
+        var report = verify(archive, nativeDir);
+        if (importing) AgentFiles042.saveChecked(latest, archive);
+        return report;
+    }
+
+    private static JSONObject verify(JSONObject archive, Path nativeDir) throws Exception {
+        SpatialScene.keys(archive, "format", "missionId", "requestedAt", "request", "answers", "parameters",
+                "handoff", "comparison", "approval", "revisedSceneId", "sha256");
+        if (!FORMAT.equals(archive.getString("format")) || !HumanScaleHandoff.checksumMatches(archive))
+            throw new IllegalArgumentException("The worktop package format or checksum differs.");
+        String missionId = archive.getString("missionId");
+        if (!UUID.fromString(missionId).toString().equals(missionId))
+            throw new IllegalArgumentException("The worktop mission identity is invalid.");
+        String request = SpatialScene.text(archive, "request", 600);
+        var inputs = new JSONObject().put("parameters", new JSONObject());
+        WorktopMission.intake(inputs, request);
+        var answers = archive.getJSONArray("answers");
+        if (answers.length() > 24) throw new IllegalArgumentException("The worktop package has too many answers.");
+        for (Object answer : answers) {
+            String reply = SpatialScene.text(new JSONObject().put("answer", answer), "answer", 600);
+            WorktopMission.intake(inputs, reply);
+        }
+        if (!WorldFrames.hash(inputs.getJSONObject("parameters")).equals(WorldFrames.hash(archive.getJSONObject("parameters"))) ||
+                inputs.getJSONObject("parameters").length() != 4)
+            throw new IllegalArgumentException("The worktop request and answers differ from the retained measurements requested.");
+
+        var approval = archive.getJSONObject("approval");
+        SpatialScene.keys(approval, "sha256", "approvedAt");
+        var requestedAt = Instant.parse(SpatialScene.text(archive, "requestedAt", 64));
+        var approvedAt = Instant.parse(SpatialScene.text(approval, "approvedAt", 64));
+        if (approvedAt.isBefore(requestedAt)) throw new IllegalArgumentException("The worktop approval predates its request.");
+
+        var handoff = HumanScaleHandoff.parse(archive.getJSONObject("handoff").toString());
+        var source = SpatialScene.parse(handoff.getString("sceneText"), handoff.getString("sourceSceneId"));
+        var freshHandoff = HumanScaleHandoff.issue(source, HumanScaleHandoff.replay(source, nativeDir));
+        if (!freshHandoff.getString("sha256").equals(handoff.getString("sha256")))
+            throw new IllegalArgumentException("Fresh native measurements differ from the worktop package source.");
+        var comparison = HumanScaleRevision.parseTransfer(archive.getJSONObject("comparison").toString());
+        var options = HumanScaleRevision.comparePlacements(source, handoff, WorktopMission.edit(inputs), nativeDir);
+        if (comparison.bundle() == null ||
+                !HumanScaleRevision.comparisonPayload(options).getString("sha256").equals(comparison.bundle().getString("sha256")))
+            throw new IllegalArgumentException("Fresh native replay differs from the worktop package comparison.");
+
+        String selected = approval.getString("sha256");
+        var choice = options.stream().filter(row -> selected.equals(row.proposal().getString("sha256")))
+                .findFirst().orElseThrow(() -> new IllegalArgumentException("The recorded choice is outside the verified comparison."));
+        if (!WorktopMission.approvalBlock(choice).isEmpty())
+            throw new IllegalArgumentException("The recorded choice fails the worktop approval checks.");
+        var candidate = choice.candidate().put("humanScaleRevision", choice.proposal());
+        if (!candidate.getString("id").equals(archive.getString("revisedSceneId")))
+            throw new IllegalArgumentException("The recorded revised scene differs from the verified choice.");
+        var measured = HumanScaleHandoff.portable(HumanScaleHandoff.replay(candidate, nativeDir));
+
+        var rows = new JSONArray();
+        for (var row : options) rows.put(new JSONObject().put("worktopXM", row.proposal().get("worktopXM"))
+                .put("sha256", row.proposal().getString("sha256"))
+                .put("chosen", row == choice)
+                .put("after", row.after())
+                .put("margins", row.proposal().getJSONObject("measuredMargins"))
+                .put("shortfall", WorktopMission.approvalBlock(row)));
+        return new JSONObject().put("packageSha256", archive.getString("sha256"))
+                .put("missionId", missionId).put("sourceTitle", source.getString("title"))
+                .put("request", request).put("answers", answers)
+                .put("recordedApproval", approval).put("revisedSceneId", candidate.getString("id"))
+                .put("revisedSourceSha256", candidate.getString("sourceSha256"))
+                .put("measured", measured).put("options", rows);
+    }
+}

@@ -845,7 +845,8 @@ public final class WorkspaceServer implements AutoCloseable {
                          "/api/spatial/human-scale-revision-offer", "/api/spatial/human-scale-revision-import",
                          "/api/spatial/human-scale-revision-review", "/api/spatial/human-scale-revision-approve",
                          "/api/spatial/worktop-mission-chat", "/api/spatial/worktop-mission-latest",
-                         "/api/spatial/worktop-mission-approve" -> {
+                         "/api/spatial/worktop-mission-approve", "/api/spatial/worktop-mission-export",
+                         "/api/spatial/worktop-mission-replay" -> {
                         if (agency.busy() || sharedBusy043() || goals.workflowReserved() || goals.ownsSpatial())
                             throw new IllegalStateException("Finish active work before running the human scale check.");
                         result=switch(route) {
@@ -862,6 +863,8 @@ public final class WorkspaceServer implements AutoCloseable {
                             case "/api/spatial/worktop-mission-chat" -> spatial.worktopMissionChat(input);
                             case "/api/spatial/worktop-mission-latest" -> spatial.latestWorktopMission(input);
                             case "/api/spatial/worktop-mission-approve" -> spatial.approveWorktopMission(input);
+                            case "/api/spatial/worktop-mission-export" -> spatial.exportWorktopMission(input);
+                            case "/api/spatial/worktop-mission-replay" -> spatial.replayWorktopArchive(input);
                             default -> spatial.createHumanScale(input);
                         };
                     }

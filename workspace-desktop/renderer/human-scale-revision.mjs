@@ -49,6 +49,7 @@ export class HumanScaleRevisionPanel {
                 <button id="doorway-mission-reopen" type="button">Reopen worktop mission</button>
                 <button id="doorway-approve" type="button" class="primary" disabled>Approve and save revision</button>
                 <button id="doorway-open-revision" type="button" hidden>Open approved scene</button>
+                <button id="doorway-mission-export" type="button" hidden>Export approved mission</button>
             </div>
             <p id="doorway-mission-request" class="spatial-note" hidden></p>
             <p id="doorway-status" class="spatial-note" role="status"></p>
@@ -72,6 +73,7 @@ export class HumanScaleRevisionPanel {
         this.table = find('.doorway-table');
         this.approve = find('#doorway-approve');
         this.openApproved = find('#doorway-open-revision');
+        this.exportMission = find('#doorway-mission-export');
         this.relocate = find('#doorway-relocate');
         this.targetX = find('#doorway-worktop-x');
         this.alternative = find('#doorway-alternative');
@@ -155,6 +157,11 @@ export class HumanScaleRevisionPanel {
                         'Approved. Saved a separate doorway revision.');
             });
         };
+        this.exportMission.onclick = () => this.action(async () => {
+            if (this.mission?.phase !== 'approved') return;
+            const saved = await owner.call('worktop-mission-export', { id: this.mission.id });
+            this.status.textContent = 'Saved verified worktop package to ' + saved.path;
+        });
         this.openApproved.onclick = () => {
             const sceneId = this.selectedRow()?.sceneId;
             if (sceneId) return this.action(() => owner.open(sceneId));
@@ -388,5 +395,6 @@ export class HumanScaleRevisionPanel {
         const row = this.selectedRow();
         this.approve.disabled = row?.status !== 'pending' || Boolean(row.approvalBlock);
         this.openApproved.hidden = row?.status !== 'approved';
+        this.exportMission.hidden = this.mission?.phase !== 'approved';
     }
 }

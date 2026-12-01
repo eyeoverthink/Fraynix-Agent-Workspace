@@ -97,6 +97,12 @@ final class WorktopMission {
                 .asComparison();
     }
 
+    static String approvalBlock(HumanScaleRevision.Review option) {
+        String block = HumanScaleRevision.approvalBlock(option);
+        return block.isEmpty() && !"clear".equals(option.after().getString("status"))
+                ? "This worktop mission requires a clear pedestrian passage." : block;
+    }
+
     JSONObject latest() throws Exception {
         var path = directory.resolve("latest.json");
         if (!Files.exists(path, LinkOption.NOFOLLOW_LINKS)) return null;

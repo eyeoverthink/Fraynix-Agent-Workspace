@@ -39,6 +39,17 @@ export class HumanScalePanel {
                 <button id="human-scale-receipt" type="button" disabled>Export replay receipt</button>
             </div>
             <p id="human-scale-handoff-status" class="spatial-note" role="status"></p>
+            <details id="worktop-archive">
+                <summary>Approved worktop packages</summary>
+                <div class="spatial-task">
+                    <label class="spatial-file">Replay worktop package<input id="worktop-archive-file" type="file"
+                        accept=".json,application/json" aria-label="Replay worktop package"></label>
+                    <button id="worktop-archive-open" type="button">Recheck saved package</button>
+                </div>
+                <p id="worktop-archive-status" class="spatial-note" role="status"></p>
+                <p id="worktop-archive-request" class="spatial-note" hidden></p>
+                <ul id="worktop-archive-options" hidden></ul>
+            </details>
             <details id="human-scale-returns" hidden>
                 <summary>Returned replay receipts</summary>
                 <div class="spatial-task">
@@ -72,6 +83,15 @@ export class HumanScalePanel {
                 this.show(result.report);
             });
         };
+        this.archive=this.root.querySelector('#worktop-archive');
+        const archiveFile=this.archive.querySelector('#worktop-archive-file');
+        archiveFile.onchange=()=>{
+            const file=archiveFile.files[0];
+            archiveFile.value='';
+            if (!file) return;
+            return this.replayArchive(file);
+        };
+        this.archive.querySelector('#worktop-archive-open').onclick=()=>this.replayArchive();
         const returned=this.root.querySelector('#human-scale-return-import');
         returned.onchange=()=>{
             const file=returned.files[0];
@@ -114,6 +134,48 @@ export class HumanScalePanel {
             } catch (error) {
                 this.report.textContent=error.message;
                 throw error;
+            }
+        });
+    }
+
+    async fromArchiveChat(text) {
+        if (!/^(?:open|replay|recheck) (?:the )?(?:saved )?worktop package[.!]?$/i.test(text)) return false;
+        await this.owner.open();
+        this.root.open=true;
+        this.archive.open=true;
+        await this.replayArchive();
+        this.owner.announce(this.archive.querySelector('#worktop-archive-status').textContent);
+        return true;
+    }
+
+    replayArchive(file) {
+        return this.owner.action(async()=>{
+            const status=this.archive.querySelector('#worktop-archive-status');
+            const request=this.archive.querySelector('#worktop-archive-request');
+            const options=this.archive.querySelector('#worktop-archive-options');
+            request.hidden=options.hidden=true;
+            options.replaceChildren();
+            status.textContent='Checking the scene, request and recorded choice…';
+            try {
+                if (file?.size>320*1024) throw Error('Choose an approved worktop package up to 320 KiB.');
+                const args=file ? {text:await file.text()} : {};
+                const result=await this.owner.call('worktop-mission-replay',args);
+                if (!result.packageSha256) {
+                    status.textContent='Open a worktop package to verify it in this project.';
+                    return;
+                }
+                status.textContent='Native replay matched the recorded choice · '+result.sourceTitle+' · '+result.packageSha256.slice(0,12);
+                request.textContent=result.request+(result.answers.length ? ' · Follow-ups: '+result.answers.join(' · ') : '');
+                request.hidden=options.hidden=false;
+                for (const row of result.options) {
+                    const item=document.createElement('li');
+                    item.textContent=(row.chosen ? 'Recorded choice · ' : 'Alternative · ')+'X '+metre(row.worktopXM)+
+                        ' · Floor '+centimetre(row.margins.floorM)+' · Obstacles ≥ '+centimetre(row.margins.obstacleGap.lowerBoundM)+
+                        ' · Passage '+row.after.status+(row.shortfall ? ' · '+row.shortfall : '');
+                    options.append(item);
+                }
+            } catch (error) {
+                status.textContent=error.message.replace(/^Error invoking remote method '[^']+': (?:Error: )?/, '');
             }
         });
     }
