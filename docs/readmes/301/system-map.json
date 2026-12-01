@@ -1,0 +1,62 @@
+{
+  "summary": "Connect a Chat request to the bounded Spatial search and an exact approval.",
+  "modules": [
+    {
+      "title": "Typed intake and checked local checkpoints",
+      "source": "workspace-engine/src/main/java/fraymus/workspace/WorktopMission.java",
+      "note": "docs/obsidian/309-chat-worktop-mission.md"
+    },
+    {
+      "title": "Checked review, approval and saved scenes",
+      "source": "workspace-engine/src/main/java/fraymus/workspace/SpatialStore.java",
+      "note": "docs/obsidian/309-chat-worktop-mission.md"
+    },
+    {
+      "title": "Portable scope and bounded alternative search",
+      "source": "workspace-engine/src/main/java/fraymus/workspace/HumanScaleRevision.java",
+      "note": "docs/obsidian/309-chat-worktop-mission.md"
+    },
+    {
+      "title": "Recipient and sender review controls",
+      "source": "workspace-desktop/renderer/human-scale-revision.mjs",
+      "note": "docs/obsidian/309-chat-worktop-mission.md"
+    },
+    {
+      "title": "Chat worktop mission and offline restart test",
+      "source": "workspace-desktop/test/worktop-mission-integration.cjs",
+      "note": "docs/obsidian/309-chat-worktop-mission.md"
+    }
+  ],
+  "screenshots": [
+    {
+      "title": "Chat asks for the missing obstacle gap and remembers the original scene",
+      "path": "docs/readmes/301/worktop-clarification.png"
+    },
+    {
+      "title": "Review compares the two directions and enables approval for the qualifying position",
+      "path": "docs/readmes/301/worktop-pending.png"
+    },
+    {
+      "title": "The exact choice reopens after restarting the desktop offline",
+      "path": "docs/readmes/301/worktop-approved-restart.png"
+    },
+    {
+      "title": "A 6.5 cm minimum finds no eligible position within the 50 cm search",
+      "path": "docs/readmes/301/worktop-refused.png"
+    }
+  ],
+  "evidence": [
+    {
+      "title": "Download the Windows mission test and exact approval",
+      "path": "docs/readmes/301/worktop-mission.json"
+    },
+    {
+      "title": "Download the mission test with the 3D preview disabled",
+      "path": "docs/readmes/301/no-preview-worktop-mission.json"
+    },
+    {
+      "title": "Design and reproduction",
+      "path": "docs/publication301/plan.md"
+    }
+  ]
+}

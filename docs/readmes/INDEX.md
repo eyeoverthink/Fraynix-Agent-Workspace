@@ -1,5 +1,7 @@
 [Edition166 — guarded domain and archive rehearsal](../../README-166.md) | [Offline guide](166/index.html)
 
+[Edition 301 — Review a worktop move from Chat](../../README-301.md) · [Walkthrough](301/index.html)
+
 [Edition 300 — Search farther when worktop margins fall short](../../README-300.md) · [Walkthrough](300/index.html)
 
 [Edition 299 — Require minimum floor and obstacle margins for worktop approval](../../README-299.md) · [Walkthrough](299/index.html)

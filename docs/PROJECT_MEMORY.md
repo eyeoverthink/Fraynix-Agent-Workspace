@@ -1,3 +1,7 @@
+## Edition 301 — Review a worktop move from Chat
+
+2026-12-01. Chat binds a worktop request to a verified local Spatial scene and persists clarification, the bounded comparison and exact approval. Windows offline tests rejected changed source bytes, ambiguous input, an unknown digest and a below-minimum option. X 2.35 m qualified with a 22.5 cm floor margin and at least 6.4 cm to obstacles. Four full desktop restarts covered clarification, review, changed source and committed replay. The source stayed identical and the tests also passed with the preview disabled. See [README-301](../README-301.md) and [the implementation plan](publication301/plan.md).
+
 ## Edition 300 CI follow-up
 
 2026-12-01. The first portable run omitted the Edition 299 comparison from its sparse checkout, so the compatibility check could not open the file. The runner now includes that edition’s archive directory. A local check of the sparse rules confirms that they include the archived comparison and the test, with the Edition 300 archive outside the selection. [First hosted failure](https://github.com/eyeoverthink/Fraynix-Agent-Workspace/actions/runs/46724068691/job/142917065305)

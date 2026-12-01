@@ -1,0 +1,173 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Fraynix 301 · Review a worktop move from Chat</title>
+<style>
+body {background:#101923;color:#e7f0f5;font:16px/1.55 system-ui;margin:0}
+main {max-width:68rem;margin:auto;padding:clamp(16px,5vw,45px)}
+a {color:#9be4d3} h1 {line-height:1.12;font-size:clamp(2rem,5vw,3rem)}
+nav {display:flex;gap:1rem;flex-wrap:wrap} figure {margin:1.35rem 0}
+img {max-width:100%;height:auto;border:1px solid #3b5064;border-radius:8px}
+input,select {font:inherit;max-width:100%;margin:0.3rem 0;padding:0.4rem}
+li {overflow-wrap:anywhere}
+.oracle {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,15rem),1fr));gap:.8rem}
+figure img {display:block}
+.gallery {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,24rem),1fr));gap:1.25rem}
+.gallery figure {margin:0;min-width:0}
+fieldset {border:1px solid #3b5064;border-radius:8px}
+#tool-list {max-height:22rem;overflow:auto}
+#tool-list strong {display:block;color:#9be4d3}
+</style>
+<main><h1>Review a worktop move from Chat</h1>
+<p>Continue the original Chat request, compare the measured options and reopen the exact approval offline.</p>
+<nav><a href="../../../README-301.md">App guide</a><a href="../300/index.html">Edition 300</a>
+<a href="../../publication301/plan.md">Reproduction</a>
+<a href="worktop-mission.json" download>Download the Windows mission test and exact approval</a>
+<a href="no-preview-worktop-mission.json" download>Download the mission test with the 3D preview disabled</a><a href="#system">System files</a></nav>
+<figure><img src="worktop-clarification.png" alt="Chat asks for the missing obstacle gap and remembers the original scene"><figcaption>Chat asks for the missing obstacle gap and remembers the original scene</figcaption></figure>
+<figure><img src="worktop-pending.png" alt="Review compares the two directions and enables approval for the qualifying position"><figcaption>Review compares the two directions and enables approval for the qualifying position</figcaption></figure>
+<figure><img src="worktop-approved-restart.png" alt="The exact choice reopens after restarting the desktop offline"><figcaption>The exact choice reopens after restarting the desktop offline</figcaption></figure>
+<figure><img src="worktop-refused.png" alt="A 6.5 cm minimum finds no eligible position within the 50 cm search"><figcaption>A 6.5 cm minimum finds no eligible position within the 50 cm search</figcaption></figure>
+<h2 id="system">System files</h2>
+<label>Module <select id="modules"><option value="">Choose a module</option></select></label>
+<p><a id="module-link" hidden>Open source</a></p>
+<label>Filter file inventory <input id="filter" type="search"></label><ul id="files"></ul>
+</main>
+<script id="system-data" type="application/json">{
+  "summary": "Connect a Chat request to the bounded Spatial search and an exact approval.",
+  "modules": [
+    {
+      "title": "Typed intake and checked local checkpoints",
+      "source": "workspace-engine/src/main/java/fraymus/workspace/WorktopMission.java",
+      "note": "docs/obsidian/309-chat-worktop-mission.md"
+    },
+    {
+      "title": "Checked review, approval and saved scenes",
+      "source": "workspace-engine/src/main/java/fraymus/workspace/SpatialStore.java",
+      "note": "docs/obsidian/309-chat-worktop-mission.md"
+    },
+    {
+      "title": "Portable scope and bounded alternative search",
+      "source": "workspace-engine/src/main/java/fraymus/workspace/HumanScaleRevision.java",
+      "note": "docs/obsidian/309-chat-worktop-mission.md"
+    },
+    {
+      "title": "Recipient and sender review controls",
+      "source": "workspace-desktop/renderer/human-scale-revision.mjs",
+      "note": "docs/obsidian/309-chat-worktop-mission.md"
+    },
+    {
+      "title": "Chat worktop mission and offline restart test",
+      "source": "workspace-desktop/test/worktop-mission-integration.cjs",
+      "note": "docs/obsidian/309-chat-worktop-mission.md"
+    }
+  ],
+  "screenshots": [
+    {
+      "title": "Chat asks for the missing obstacle gap and remembers the original scene",
+      "path": "docs/readmes/301/worktop-clarification.png"
+    },
+    {
+      "title": "Review compares the two directions and enables approval for the qualifying position",
+      "path": "docs/readmes/301/worktop-pending.png"
+    },
+    {
+      "title": "The exact choice reopens after restarting the desktop offline",
+      "path": "docs/readmes/301/worktop-approved-restart.png"
+    },
+    {
+      "title": "A 6.5 cm minimum finds no eligible position within the 50 cm search",
+      "path": "docs/readmes/301/worktop-refused.png"
+    }
+  ],
+  "evidence": [
+    {
+      "title": "Download the Windows mission test and exact approval",
+      "path": "docs/readmes/301/worktop-mission.json"
+    },
+    {
+      "title": "Download the mission test with the 3D preview disabled",
+      "path": "docs/readmes/301/no-preview-worktop-mission.json"
+    },
+    {
+      "title": "Design and reproduction",
+      "path": "docs/publication301/plan.md"
+    }
+  ]
+}</script>
+<script id="inventory-data" type="application/json">[
+  {
+    "path": "docs/obsidian/309-chat-worktop-mission.canvas",
+    "bytes": 829,
+    "sha256": "244f900a3939f88afc6228886c45cd6b131d98448a490e9bfde9b2e6dbd7ac42",
+    "hashKind": "utf8-lf"
+  },
+  {
+    "path": "docs/obsidian/309-chat-worktop-mission.md",
+    "bytes": 362,
+    "sha256": "f8cf7a45baf46d264e09a91fa39bbc7f7218386b5e37676fcee0c731eb7fab2e",
+    "hashKind": "utf8-lf"
+  },
+  {
+    "path": "docs/publication301/plan.md",
+    "bytes": 2242,
+    "sha256": "58102a2bfb3c2956f1508f7c09eba1f4c5b61c0c8eee65a832f654df65933ca9",
+    "hashKind": "utf8-lf"
+  },
+  {
+    "path": "workspace-desktop/renderer/human-scale-revision.mjs",
+    "bytes": 21068,
+    "sha256": "715fa82827e1cbe07f617b4d47c46bada4a7a925e560dd430302c32a8a29ab97",
+    "hashKind": "utf8-lf"
+  },
+  {
+    "path": "workspace-desktop/test/worktop-mission-integration.cjs",
+    "bytes": 11352,
+    "sha256": "978201f9bcfa8bfe2ed4e516342d935cac1d63ed1d4045116cf1fca8abe3a829",
+    "hashKind": "utf8-lf"
+  },
+  {
+    "path": "workspace-engine/src/main/java/fraymus/workspace/HumanScaleRevision.java",
+    "bytes": 28720,
+    "sha256": "2ab8c4744be8c04f8d62ae9ab434e3080ce87495df89c1814e1331e02b022ac1",
+    "hashKind": "utf8-lf"
+  },
+  {
+    "path": "workspace-engine/src/main/java/fraymus/workspace/SpatialStore.java",
+    "bytes": 104431,
+    "sha256": "f82ba5eb66708d72f1b367f9bad406d70825a17fa114b28680ab3a3c4ba5395a",
+    "hashKind": "utf8-lf"
+  },
+  {
+    "path": "workspace-engine/src/main/java/fraymus/workspace/WorktopMission.java",
+    "bytes": 6318,
+    "sha256": "543cd1512c4360ebc1a3154a35074a72372757c7f463f887eb19e93fb188e0b1",
+    "hashKind": "utf8-lf"
+  }
+]</script>
+<script>
+const system = JSON.parse(document.querySelector('#system-data').textContent);
+const inventory = JSON.parse(document.querySelector('#inventory-data').textContent);
+const select = document.querySelector('#modules');
+const link = document.querySelector('#module-link');
+const filter = document.querySelector('#filter');
+for (const item of system.modules) select.add(new Option(item.title,item.source));
+select.addEventListener('change',() => {
+  link.hidden=!select.value;
+  if(select.value) link.href='../../../'+select.value;
+});
+function render() {
+  const match=filter.value.toLowerCase();
+  const rows=inventory.filter(row=>row.path.toLowerCase().includes(match)).map(row=>{
+    const item=document.createElement('li');
+    const file=document.createElement('a');
+    file.href='../../../'+row.path;
+    file.textContent=row.path;
+    item.append(file);
+    return item;
+  });
+  document.querySelector('#files').replaceChildren(...rows);
+}
+filter.addEventListener('input',render);
+render();
+</script></html>

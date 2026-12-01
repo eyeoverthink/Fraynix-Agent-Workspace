@@ -1,0 +1,452 @@
+{
+  "offline": true,
+  "model": false,
+  "clarificationAfterRestart": true,
+  "conflictingAnswerRefused": true,
+  "sourceChangeRefused": true,
+  "wrongApprovalRefused": true,
+  "lowerMarginRefused": true,
+  "approvalIdempotent": true,
+  "originalUnchanged": true,
+  "originalSceneCount": 2,
+  "finalSceneCount": 3,
+  "refusal": "No position meets the required floor and obstacle margins within 50 cm. X 1.35 m · Below required margins · obstacle 5.4 cm (minimum 6.5 cm). X 2.25 m · Below required margins · obstacle 1.4 cm (minimum 6.5 cm).",
+  "approved": {
+    "phase": "approved",
+    "request": "Find a worktop position near X 1.85 m. Keep the 1.82 m doorway clear, with at least 12 cm to the floor edge.",
+    "comparison": {
+      "sha256": "980556fb75fc59714c459dd64dc00f91131760eac38437298cd3cd369e0de08a",
+      "format": "fraynix.human-scale-worktop-comparison-v3",
+      "proposals": [
+        {
+          "handoffSha256": "d5b81a0dcee6a9e8d5ab18e256d0e337c3457efb30b8b1aefdf4f55f154a8c57",
+          "widthM": 1.82,
+          "minimumMargins": {
+            "floorM": 0.12,
+            "obstacleM": 0.06
+          },
+          "recipientSceneId": "1364ac20-45b4-3f4a-b41e-ddbc3f0d1c05",
+          "measured": {
+            "pathStartM": [
+              0,
+              0.8799999952316284,
+              1.2860799990594387
+            ],
+            "worktopToStatureRatio": 0.5113636391345134,
+            "openingHeightM": 1.8,
+            "worktopHeightM": 0.9,
+            "nativeBlockers": [],
+            "meshSha256": "020306e7d28de69543c321a28f0ba511da64caf073818d66ede233e9a0a58ce3",
+            "tightMarginM": 0.025,
+            "openingWidthM": 1.8199999999999998,
+            "sideClearanceM": 0.030000004768371502,
+            "meshVertices": 1640,
+            "figureSizeM": [
+              1.7599999904632568,
+              1.7599999904632568,
+              0.3044799938797951
+            ],
+            "pathEndM": [
+              0,
+              0.8799999952316284,
+              -1.2860799990594387
+            ],
+            "headClearanceM": 0.04000000953674321,
+            "status": "clear"
+          },
+          "revisedSourceSha256": "34a9699b28765f17be3fff6e54dfb75ceb479ced4cf91d14970805c4d48dbd5b",
+          "sha256": "831b6bcce5b9495177b0a21a7bc35466a70d276c505ef9d52b74c414124a28d3",
+          "format": "fraynix.human-scale-revision-v6",
+          "alternative": {
+            "occupiedLabel": "Rear shelf bracket",
+            "occupiedBy": "rear-bracket",
+            "requestedXM": 1.85,
+            "candidatesChecked": 5,
+            "floorMarginM": 0.63,
+            "searchChecks": 5
+          },
+          "sourceSceneId": "860d86f6-aa30-49d2-9b4d-0c82afba4ea1",
+          "sourceSha256": "3374744a8ecfa280159c2c678dc9eb1810344a5551a572b54e83f63b9b84ca5d",
+          "measuredMargins": {
+            "floorM": 0.63,
+            "obstacleGap": {
+              "lowerBoundM": 0.054,
+              "partId": "human-study-worktop",
+              "partLabel": "Work surface",
+              "obstacleId": "rear-bracket",
+              "obstacleLabel": "Rear shelf bracket"
+            }
+          },
+          "worktopXM": 1.35
+        },
+        {
+          "handoffSha256": "d5b81a0dcee6a9e8d5ab18e256d0e337c3457efb30b8b1aefdf4f55f154a8c57",
+          "widthM": 1.82,
+          "minimumMargins": {
+            "floorM": 0.12,
+            "obstacleM": 0.06
+          },
+          "recipientSceneId": "1364ac20-45b4-3f4a-b41e-ddbc3f0d1c05",
+          "measured": {
+            "pathStartM": [
+              0,
+              0.8799999952316284,
+              1.2860799990594387
+            ],
+            "worktopToStatureRatio": 0.5113636391345134,
+            "openingHeightM": 1.8,
+            "worktopHeightM": 0.9,
+            "nativeBlockers": [],
+            "meshSha256": "020306e7d28de69543c321a28f0ba511da64caf073818d66ede233e9a0a58ce3",
+            "tightMarginM": 0.025,
+            "openingWidthM": 1.8199999999999998,
+            "sideClearanceM": 0.030000004768371502,
+            "meshVertices": 1640,
+            "figureSizeM": [
+              1.7599999904632568,
+              1.7599999904632568,
+              0.3044799938797951
+            ],
+            "pathEndM": [
+              0,
+              0.8799999952316284,
+              -1.2860799990594387
+            ],
+            "headClearanceM": 0.04000000953674321,
+            "status": "clear"
+          },
+          "revisedSourceSha256": "64a4c7156caf6f1c92c9cb60107f2e2524764ab3d28a29c983b1e65a16ecce44",
+          "sha256": "ffffdd9cace40b5448d3cea2e0f088f9b6748259c3970271eecf861ad39f67f1",
+          "format": "fraynix.human-scale-revision-v6",
+          "alternative": {
+            "occupiedLabel": "Rear shelf bracket",
+            "nearestBelowMinimum": {
+              "reason": "Below required margins · obstacle 1.4 cm (minimum 6 cm).",
+              "xM": 2.25
+            },
+            "occupiedBy": "rear-bracket",
+            "requestedXM": 1.85,
+            "candidatesChecked": 5,
+            "floorMarginM": 0.225,
+            "searchChecks": 5
+          },
+          "sourceSceneId": "860d86f6-aa30-49d2-9b4d-0c82afba4ea1",
+          "sourceSha256": "3374744a8ecfa280159c2c678dc9eb1810344a5551a572b54e83f63b9b84ca5d",
+          "measuredMargins": {
+            "floorM": 0.225,
+            "obstacleGap": {
+              "lowerBoundM": 0.064,
+              "partId": "human-study-worktop",
+              "partLabel": "Work surface",
+              "obstacleId": "upper-rail",
+              "obstacleLabel": "Offset upper rail"
+            }
+          },
+          "worktopXM": 2.35
+        }
+      ]
+    },
+    "requestedAt": "2026-12-01T20:38:59.389956400Z",
+    "approval": {
+      "sha256": "ffffdd9cace40b5448d3cea2e0f088f9b6748259c3970271eecf861ad39f67f1",
+      "approvedAt": "2026-12-01T20:39:07.647770Z"
+    },
+    "review": {
+      "before": {
+        "pathStartM": [
+          0,
+          0.8799999952316284,
+          1.2860799990594387
+        ],
+        "worktopToStatureRatio": 0.5113636391345134,
+        "openingHeightM": 1.8,
+        "worktopHeightM": 0.9,
+        "nativeBlockers": [
+          "human-study-left",
+          "human-study-right",
+          "human-study-worktop"
+        ],
+        "meshSha256": "020306e7d28de69543c321a28f0ba511da64caf073818d66ede233e9a0a58ce3",
+        "tightMarginM": 0.025,
+        "openingWidthM": 0.88,
+        "sideClearanceM": -0.4399999952316284,
+        "meshVertices": 1640,
+        "figureSizeM": [
+          1.7599999904632568,
+          1.7599999904632568,
+          0.3044799938797951
+        ],
+        "pathEndM": [
+          0,
+          0.8799999952316284,
+          -1.2860799990594387
+        ],
+        "headClearanceM": 0.04000000953674321,
+        "status": "blocked"
+      },
+      "proposals": [
+        {
+          "proposal": {
+            "handoffSha256": "d5b81a0dcee6a9e8d5ab18e256d0e337c3457efb30b8b1aefdf4f55f154a8c57",
+            "widthM": 1.82,
+            "minimumMargins": {
+              "floorM": 0.12,
+              "obstacleM": 0.06
+            },
+            "recipientSceneId": "1364ac20-45b4-3f4a-b41e-ddbc3f0d1c05",
+            "measured": {
+              "pathStartM": [
+                0,
+                0.8799999952316284,
+                1.2860799990594387
+              ],
+              "worktopToStatureRatio": 0.5113636391345134,
+              "openingHeightM": 1.8,
+              "worktopHeightM": 0.9,
+              "nativeBlockers": [],
+              "meshSha256": "020306e7d28de69543c321a28f0ba511da64caf073818d66ede233e9a0a58ce3",
+              "tightMarginM": 0.025,
+              "openingWidthM": 1.8199999999999998,
+              "sideClearanceM": 0.030000004768371502,
+              "meshVertices": 1640,
+              "figureSizeM": [
+                1.7599999904632568,
+                1.7599999904632568,
+                0.3044799938797951
+              ],
+              "pathEndM": [
+                0,
+                0.8799999952316284,
+                -1.2860799990594387
+              ],
+              "headClearanceM": 0.04000000953674321,
+              "status": "clear"
+            },
+            "revisedSourceSha256": "34a9699b28765f17be3fff6e54dfb75ceb479ced4cf91d14970805c4d48dbd5b",
+            "sha256": "831b6bcce5b9495177b0a21a7bc35466a70d276c505ef9d52b74c414124a28d3",
+            "format": "fraynix.human-scale-revision-v6",
+            "alternative": {
+              "occupiedLabel": "Rear shelf bracket",
+              "occupiedBy": "rear-bracket",
+              "requestedXM": 1.85,
+              "candidatesChecked": 5,
+              "floorMarginM": 0.63,
+              "searchChecks": 5
+            },
+            "sourceSceneId": "860d86f6-aa30-49d2-9b4d-0c82afba4ea1",
+            "sourceSha256": "3374744a8ecfa280159c2c678dc9eb1810344a5551a572b54e83f63b9b84ca5d",
+            "measuredMargins": {
+              "floorM": 0.63,
+              "obstacleGap": {
+                "lowerBoundM": 0.054,
+                "partId": "human-study-worktop",
+                "partLabel": "Work surface",
+                "obstacleId": "rear-bracket",
+                "obstacleLabel": "Rear shelf bracket"
+              }
+            },
+            "worktopXM": 1.35
+          },
+          "minimumMargins": {
+            "floorM": 0.12,
+            "obstacleM": 0.06
+          },
+          "alternative": {
+            "occupiedLabel": "Rear shelf bracket",
+            "occupiedBy": "rear-bracket",
+            "requestedXM": 1.85,
+            "candidatesChecked": 5,
+            "floorMarginM": 0.63,
+            "searchChecks": 5
+          },
+          "floorMarginM": 0.63,
+          "approvalBlock": "Below required margins · obstacle 5.4 cm (minimum 6 cm).",
+          "after": {
+            "pathStartM": [
+              0,
+              0.8799999952316284,
+              1.2860799990594387
+            ],
+            "worktopToStatureRatio": 0.5113636391345134,
+            "openingHeightM": 1.8,
+            "worktopHeightM": 0.9,
+            "nativeBlockers": [],
+            "meshSha256": "020306e7d28de69543c321a28f0ba511da64caf073818d66ede233e9a0a58ce3",
+            "tightMarginM": 0.025,
+            "openingWidthM": 1.8199999999999998,
+            "sideClearanceM": 0.030000004768371502,
+            "meshVertices": 1640,
+            "figureSizeM": [
+              1.7599999904632568,
+              1.7599999904632568,
+              0.3044799938797951
+            ],
+            "pathEndM": [
+              0,
+              0.8799999952316284,
+              -1.2860799990594387
+            ],
+            "headClearanceM": 0.04000000953674321,
+            "status": "clear"
+          },
+          "worktop": {
+            "toXM": 1.35,
+            "fromXM": 1.1099999952316284
+          },
+          "obstacleGap": {
+            "lowerBoundM": 0.054,
+            "partId": "human-study-worktop",
+            "partLabel": "Work surface",
+            "obstacleId": "rear-bracket",
+            "obstacleLabel": "Rear shelf bracket"
+          },
+          "status": "not-chosen"
+        },
+        {
+          "proposal": {
+            "handoffSha256": "d5b81a0dcee6a9e8d5ab18e256d0e337c3457efb30b8b1aefdf4f55f154a8c57",
+            "widthM": 1.82,
+            "minimumMargins": {
+              "floorM": 0.12,
+              "obstacleM": 0.06
+            },
+            "recipientSceneId": "1364ac20-45b4-3f4a-b41e-ddbc3f0d1c05",
+            "measured": {
+              "pathStartM": [
+                0,
+                0.8799999952316284,
+                1.2860799990594387
+              ],
+              "worktopToStatureRatio": 0.5113636391345134,
+              "openingHeightM": 1.8,
+              "worktopHeightM": 0.9,
+              "nativeBlockers": [],
+              "meshSha256": "020306e7d28de69543c321a28f0ba511da64caf073818d66ede233e9a0a58ce3",
+              "tightMarginM": 0.025,
+              "openingWidthM": 1.8199999999999998,
+              "sideClearanceM": 0.030000004768371502,
+              "meshVertices": 1640,
+              "figureSizeM": [
+                1.7599999904632568,
+                1.7599999904632568,
+                0.3044799938797951
+              ],
+              "pathEndM": [
+                0,
+                0.8799999952316284,
+                -1.2860799990594387
+              ],
+              "headClearanceM": 0.04000000953674321,
+              "status": "clear"
+            },
+            "revisedSourceSha256": "64a4c7156caf6f1c92c9cb60107f2e2524764ab3d28a29c983b1e65a16ecce44",
+            "sha256": "ffffdd9cace40b5448d3cea2e0f088f9b6748259c3970271eecf861ad39f67f1",
+            "format": "fraynix.human-scale-revision-v6",
+            "alternative": {
+              "occupiedLabel": "Rear shelf bracket",
+              "nearestBelowMinimum": {
+                "reason": "Below required margins · obstacle 1.4 cm (minimum 6 cm).",
+                "xM": 2.25
+              },
+              "occupiedBy": "rear-bracket",
+              "requestedXM": 1.85,
+              "candidatesChecked": 5,
+              "floorMarginM": 0.225,
+              "searchChecks": 5
+            },
+            "sourceSceneId": "860d86f6-aa30-49d2-9b4d-0c82afba4ea1",
+            "sourceSha256": "3374744a8ecfa280159c2c678dc9eb1810344a5551a572b54e83f63b9b84ca5d",
+            "measuredMargins": {
+              "floorM": 0.225,
+              "obstacleGap": {
+                "lowerBoundM": 0.064,
+                "partId": "human-study-worktop",
+                "partLabel": "Work surface",
+                "obstacleId": "upper-rail",
+                "obstacleLabel": "Offset upper rail"
+              }
+            },
+            "worktopXM": 2.35
+          },
+          "minimumMargins": {
+            "floorM": 0.12,
+            "obstacleM": 0.06
+          },
+          "alternative": {
+            "occupiedLabel": "Rear shelf bracket",
+            "nearestBelowMinimum": {
+              "reason": "Below required margins · obstacle 1.4 cm (minimum 6 cm).",
+              "xM": 2.25
+            },
+            "occupiedBy": "rear-bracket",
+            "requestedXM": 1.85,
+            "candidatesChecked": 5,
+            "floorMarginM": 0.225,
+            "searchChecks": 5
+          },
+          "sceneId": "c6952a5d-ca05-333c-b390-4c808077dbf9",
+          "floorMarginM": 0.225,
+          "after": {
+            "pathStartM": [
+              0,
+              0.8799999952316284,
+              1.2860799990594387
+            ],
+            "worktopToStatureRatio": 0.5113636391345134,
+            "openingHeightM": 1.8,
+            "worktopHeightM": 0.9,
+            "nativeBlockers": [],
+            "meshSha256": "020306e7d28de69543c321a28f0ba511da64caf073818d66ede233e9a0a58ce3",
+            "tightMarginM": 0.025,
+            "openingWidthM": 1.8199999999999998,
+            "sideClearanceM": 0.030000004768371502,
+            "meshVertices": 1640,
+            "figureSizeM": [
+              1.7599999904632568,
+              1.7599999904632568,
+              0.3044799938797951
+            ],
+            "pathEndM": [
+              0,
+              0.8799999952316284,
+              -1.2860799990594387
+            ],
+            "headClearanceM": 0.04000000953674321,
+            "status": "clear"
+          },
+          "worktop": {
+            "toXM": 2.35,
+            "fromXM": 1.1099999952316284
+          },
+          "obstacleGap": {
+            "lowerBoundM": 0.064,
+            "partId": "human-study-worktop",
+            "partLabel": "Work surface",
+            "obstacleId": "upper-rail",
+            "obstacleLabel": "Offset upper rail"
+          },
+          "status": "approved"
+        }
+      ],
+      "status": "approved"
+    },
+    "answers": [
+      "Obstacle gap 6 cm or 7 cm",
+      "Obstacle gap 60 mm"
+    ],
+    "id": "8dd0b3e5-48b6-456f-952a-595f567456a4",
+    "source": {
+      "handoffSha256": "d5b81a0dcee6a9e8d5ab18e256d0e337c3457efb30b8b1aefdf4f55f154a8c57",
+      "sourceSha256": "3374744a8ecfa280159c2c678dc9eb1810344a5551a572b54e83f63b9b84ca5d",
+      "id": "860d86f6-aa30-49d2-9b4d-0c82afba4ea1",
+      "title": "Workshop with staggered brackets"
+    },
+    "parameters": {
+      "widthM": 1.82,
+      "floorM": 0.12,
+      "worktopXM": 1.85,
+      "obstacleM": 0.06
+    }
+  },
+  "previewAvailable": false
+}
