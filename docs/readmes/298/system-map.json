@@ -1,0 +1,84 @@
+{
+  "summary": "Compare conservative clearance around the final worktop placement.",
+  "modules": [
+    {
+      "title": "Worktop translation and destination checks",
+      "source": "workspace-engine/src/main/java/fraymus/workspace/HumanScaleWorktop.java",
+      "note": "docs/obsidian/306-worktop-obstacle-gap.md"
+    },
+    {
+      "title": "Oriented-box obstacle gap",
+      "source": "workspace-engine/src/main/java/fraymus/workspace/WorktopObstacleGap.java",
+      "note": "docs/obsidian/306-worktop-obstacle-gap.md"
+    },
+    {
+      "title": "Checked review, approval and saved scenes",
+      "source": "workspace-engine/src/main/java/fraymus/workspace/SpatialStore.java",
+      "note": "docs/obsidian/306-worktop-obstacle-gap.md"
+    },
+    {
+      "title": "Portable scope and bounded alternative search",
+      "source": "workspace-engine/src/main/java/fraymus/workspace/HumanScaleRevision.java",
+      "note": "docs/obsidian/306-worktop-obstacle-gap.md"
+    },
+    {
+      "title": "Recipient and sender review controls",
+      "source": "workspace-desktop/renderer/human-scale-revision.mjs",
+      "note": "docs/obsidian/306-worktop-obstacle-gap.md"
+    },
+    {
+      "title": "Staggered fixture and offline approval test",
+      "source": "workspace-desktop/test/human-scale-staggered-integration.cjs",
+      "note": "docs/obsidian/306-worktop-obstacle-gap.md"
+    },
+    {
+      "title": "Obstacle geometry unit tests",
+      "source": "workspace-engine/src/test/java/fraymus/workspace/WorktopObstacleGapTest.java",
+      "note": "docs/obsidian/306-worktop-obstacle-gap.md"
+    }
+  ],
+  "screenshots": [
+    {
+      "title": "Both options show their conservative obstacle gaps in the sender review",
+      "path": "docs/readmes/298/staggered-review.png"
+    },
+    {
+      "title": "The sender approves the option with the wider floor and obstacle margins",
+      "path": "docs/readmes/298/staggered-approval.png"
+    },
+    {
+      "title": "The approval and obstacle gaps reappear after offline restart",
+      "path": "docs/readmes/298/staggered-offline-replay.png"
+    },
+    {
+      "title": "The approved scene passes its native passage check again",
+      "path": "docs/readmes/298/staggered-approved-scene.png"
+    }
+  ],
+  "evidence": [
+    {
+      "title": "Download the authored scene handoff",
+      "path": "docs/readmes/298/staggered-handoff.json"
+    },
+    {
+      "title": "Download the verified comparison",
+      "path": "docs/readmes/298/staggered-comparison.json"
+    },
+    {
+      "title": "Download the exact approval with reproduced margins",
+      "path": "docs/readmes/298/staggered-approved.json"
+    },
+    {
+      "title": "Download the obstacle gap results",
+      "path": "docs/readmes/298/staggered-result.json"
+    },
+    {
+      "title": "Download the test without a 3D preview",
+      "path": "docs/readmes/298/no-preview-staggered-result.json"
+    },
+    {
+      "title": "Design and reproduction",
+      "path": "docs/publication298/plan.md"
+    }
+  ]
+}

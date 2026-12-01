@@ -1,0 +1,244 @@
+{
+  "passed": true,
+  "platform": "win32",
+  "previewAvailable": false,
+  "requestX": 1.85,
+  "widthM": 1.82,
+  "trials": [
+    {
+      "x": 1.95,
+      "outcome": "Rear shelf bracket"
+    },
+    {
+      "x": 1.75,
+      "outcome": "Rear shelf bracket"
+    },
+    {
+      "x": 2.05,
+      "outcome": "Rear shelf bracket"
+    },
+    {
+      "x": 1.65,
+      "outcome": "Rear shelf bracket"
+    },
+    {
+      "x": 2.15,
+      "outcome": "Offset upper rail"
+    },
+    {
+      "x": 1.55,
+      "outcome": "Rear shelf bracket"
+    },
+    {
+      "x": 2.25,
+      "outcome": "clear",
+      "measured": {
+        "pathStartM": [
+          0,
+          0.8799999952316284,
+          1.2860799990594387
+        ],
+        "worktopToStatureRatio": 0.5113636391345134,
+        "openingHeightM": 1.8,
+        "worktopHeightM": 0.9,
+        "nativeBlockers": [],
+        "meshSha256": "020306e7d28de69543c321a28f0ba511da64caf073818d66ede233e9a0a58ce3",
+        "tightMarginM": 0.025,
+        "openingWidthM": 1.8199999999999998,
+        "sideClearanceM": 0.030000004768371502,
+        "meshVertices": 1640,
+        "figureSizeM": [
+          1.7599999904632568,
+          1.7599999904632568,
+          0.3044799938797951
+        ],
+        "pathEndM": [
+          0,
+          0.8799999952316284,
+          -1.2860799990594387
+        ],
+        "headClearanceM": 0.04000000953674321,
+        "status": "clear"
+      }
+    },
+    {
+      "x": 1.45,
+      "outcome": "Rear shelf bracket"
+    },
+    {
+      "x": 2.35,
+      "outcome": "outside floor"
+    },
+    {
+      "x": 1.35,
+      "outcome": "clear",
+      "measured": {
+        "pathStartM": [
+          0,
+          0.8799999952316284,
+          1.2860799990594387
+        ],
+        "worktopToStatureRatio": 0.5113636391345134,
+        "openingHeightM": 1.8,
+        "worktopHeightM": 0.9,
+        "nativeBlockers": [],
+        "meshSha256": "020306e7d28de69543c321a28f0ba511da64caf073818d66ede233e9a0a58ce3",
+        "tightMarginM": 0.025,
+        "openingWidthM": 1.8199999999999998,
+        "sideClearanceM": 0.030000004768371502,
+        "meshVertices": 1640,
+        "figureSizeM": [
+          1.7599999904632568,
+          1.7599999904632568,
+          0.3044799938797951
+        ],
+        "pathEndM": [
+          0,
+          0.8799999952316284,
+          -1.2860799990594387
+        ],
+        "headClearanceM": 0.04000000953674321,
+        "status": "clear"
+      }
+    }
+  ],
+  "tight": {
+    "pathStartM": [
+      0,
+      0.8799999952316284,
+      1.2860799990594387
+    ],
+    "worktopToStatureRatio": 0.5113636391345134,
+    "openingHeightM": 1.8,
+    "worktopHeightM": 0.9,
+    "nativeBlockers": [],
+    "meshSha256": "020306e7d28de69543c321a28f0ba511da64caf073818d66ede233e9a0a58ce3",
+    "tightMarginM": 0.025,
+    "openingWidthM": 1.7799999999999998,
+    "sideClearanceM": 0.010000004768371484,
+    "meshVertices": 1640,
+    "figureSizeM": [
+      1.7599999904632568,
+      1.7599999904632568,
+      0.3044799938797951
+    ],
+    "pathEndM": [
+      0,
+      0.8799999952316284,
+      -1.2860799990594387
+    ],
+    "headClearanceM": 0.04000000953674321,
+    "status": "tight"
+  },
+  "nearest": 2.25,
+  "choices": [
+    {
+      "x": 1.35,
+      "offset": 0.5,
+      "floor": 0.63,
+      "checks": 5,
+      "gap": 0.054,
+      "witness": {
+        "id": "rear-bracket",
+        "label": "Rear shelf bracket",
+        "position": [
+          1.77,
+          0.85,
+          -0.88
+        ],
+        "size": [
+          0.08,
+          0.1,
+          0.1
+        ]
+      }
+    },
+    {
+      "x": 2.25,
+      "offset": 0.4,
+      "floor": 0.075,
+      "checks": 4,
+      "gap": 0.014,
+      "witness": {
+        "id": "lower-post",
+        "label": "Lower support post",
+        "position": [
+          1.85,
+          0.4,
+          -0.65
+        ],
+        "size": [
+          0.12,
+          0.8,
+          0.22
+        ]
+      }
+    }
+  ],
+  "obstacles": [
+    {
+      "id": "rear-bracket",
+      "label": "Rear shelf bracket",
+      "position": [
+        1.77,
+        0.85,
+        -0.88
+      ],
+      "size": [
+        0.08,
+        0.1,
+        0.1
+      ]
+    },
+    {
+      "id": "lower-post",
+      "label": "Lower support post",
+      "position": [
+        1.85,
+        0.4,
+        -0.65
+      ],
+      "size": [
+        0.12,
+        0.8,
+        0.22
+      ]
+    },
+    {
+      "id": "upper-rail",
+      "label": "Offset upper rail",
+      "position": [
+        1.99,
+        0.98,
+        -0.58
+      ],
+      "size": [
+        0.08,
+        0.12,
+        0.08
+      ]
+    }
+  ],
+  "selected": 1.35,
+  "approvedSha256": "7f1d50cce8c27e2033028ca15f845e73dc8aeea20ecfcccf3426665cdd9a2504",
+  "obstacleGaps": [
+    {
+      "lowerBoundM": 0.054,
+      "partId": "human-study-worktop",
+      "partLabel": "Work surface",
+      "obstacleId": "rear-bracket",
+      "obstacleLabel": "Rear shelf bracket"
+    },
+    {
+      "lowerBoundM": 0.014,
+      "partId": "human-study-worktop",
+      "partLabel": "Work surface",
+      "obstacleId": "lower-post",
+      "obstacleLabel": "Lower support post"
+    }
+  ],
+  "originalUnchanged": true,
+  "nonTargetGeometryUnchanged": true,
+  "oneRevision": true,
+  "offlineBeforeAndAfter": true
+}

@@ -1,3 +1,7 @@
+## Edition 298 — Compare conservative obstacle gaps before worktop approval
+
+2026-12-01. Added a conservative box-collider gap with the limiting assembly part and obstacle. The staggered scene reproduced at least 5.4 cm to the rear bracket and 1.4 cm to the lower post. The same exact approval and measured gaps reopened offline with or without the 3D preview. Geometry checks covered diagonal, rotated and touching boxes. The Windows recorded-workflow regression passed locally with its longer test timeout. See [README-298](../README-298.md) and [the implementation plan](publication298/plan.md).
+
 ## Edition 297 — Verify a worktop comparison in a tight staggered scene
 
 2026-11-30. Tested ten candidates in a compact scene with three staggered obstructions. X 1.35 m and 2.25 m both cleared a 1.82 m doorway with 3 cm per side and 4 cm overhead. Their floor margins were 63 cm and 7.5 cm. The 1.78 m doorway control was refused by the comparison. The longer move was approved explicitly, the other option stayed in the record, and both reappeared offline with the original protected. See [README-297](../README-297.md) and [the implementation plan](publication297/plan.md).

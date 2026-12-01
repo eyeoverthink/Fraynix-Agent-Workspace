@@ -1,0 +1,210 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Fraynix 298 · Compare conservative obstacle gaps before worktop approval</title>
+<style>
+body {background:#101923;color:#e7f0f5;font:16px/1.55 system-ui;margin:0}
+main {max-width:68rem;margin:auto;padding:clamp(16px,5vw,45px)}
+a {color:#9be4d3} h1 {line-height:1.12;font-size:clamp(2rem,5vw,3rem)}
+nav {display:flex;gap:1rem;flex-wrap:wrap} figure {margin:1.35rem 0}
+img {max-width:100%;height:auto;border:1px solid #3b5064;border-radius:8px}
+input,select {font:inherit;max-width:100%;margin:0.3rem 0;padding:0.4rem}
+li {overflow-wrap:anywhere}
+.oracle {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,15rem),1fr));gap:.8rem}
+figure img {display:block}
+.gallery {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,24rem),1fr));gap:1.25rem}
+.gallery figure {margin:0;min-width:0}
+fieldset {border:1px solid #3b5064;border-radius:8px}
+#tool-list {max-height:22rem;overflow:auto}
+#tool-list strong {display:block;color:#9be4d3}
+</style>
+<main><h1>Compare conservative obstacle gaps before worktop approval</h1>
+<p>Compare floor margin, passage clearance, and the limiting obstacles before approval.</p>
+<nav><a href="../../../README-298.md">App guide</a><a href="../297/index.html">Edition 297</a>
+<a href="../../publication298/plan.md">Reproduction</a>
+<a href="staggered-handoff.json" download>Download the authored scene handoff</a>
+<a href="staggered-comparison.json" download>Download the verified comparison</a>
+<a href="staggered-approved.json" download>Download the exact approval with reproduced margins</a>
+<a href="staggered-result.json" download>Download the obstacle gap results</a>
+<a href="no-preview-staggered-result.json" download>Download the test without a 3D preview</a><a href="#system">System files</a></nav>
+<figure><img src="staggered-review.png" alt="Both options show their conservative obstacle gaps in the sender review"><figcaption>Both options show their conservative obstacle gaps in the sender review</figcaption></figure>
+<figure><img src="staggered-approval.png" alt="The sender approves the option with the wider floor and obstacle margins"><figcaption>The sender approves the option with the wider floor and obstacle margins</figcaption></figure>
+<figure><img src="staggered-offline-replay.png" alt="The approval and obstacle gaps reappear after offline restart"><figcaption>The approval and obstacle gaps reappear after offline restart</figcaption></figure>
+<figure><img src="staggered-approved-scene.png" alt="The approved scene passes its native passage check again"><figcaption>The approved scene passes its native passage check again</figcaption></figure>
+<h2 id="system">System files</h2>
+<label>Module <select id="modules"><option value="">Choose a module</option></select></label>
+<p><a id="module-link" hidden>Open source</a></p>
+<label>Filter file inventory <input id="filter" type="search"></label><ul id="files"></ul>
+</main>
+<script id="system-data" type="application/json">{
+  "summary": "Compare conservative clearance around the final worktop placement.",
+  "modules": [
+    {
+      "title": "Worktop translation and destination checks",
+      "source": "workspace-engine/src/main/java/fraymus/workspace/HumanScaleWorktop.java",
+      "note": "docs/obsidian/306-worktop-obstacle-gap.md"
+    },
+    {
+      "title": "Oriented-box obstacle gap",
+      "source": "workspace-engine/src/main/java/fraymus/workspace/WorktopObstacleGap.java",
+      "note": "docs/obsidian/306-worktop-obstacle-gap.md"
+    },
+    {
+      "title": "Checked review, approval and saved scenes",
+      "source": "workspace-engine/src/main/java/fraymus/workspace/SpatialStore.java",
+      "note": "docs/obsidian/306-worktop-obstacle-gap.md"
+    },
+    {
+      "title": "Portable scope and bounded alternative search",
+      "source": "workspace-engine/src/main/java/fraymus/workspace/HumanScaleRevision.java",
+      "note": "docs/obsidian/306-worktop-obstacle-gap.md"
+    },
+    {
+      "title": "Recipient and sender review controls",
+      "source": "workspace-desktop/renderer/human-scale-revision.mjs",
+      "note": "docs/obsidian/306-worktop-obstacle-gap.md"
+    },
+    {
+      "title": "Staggered fixture and offline approval test",
+      "source": "workspace-desktop/test/human-scale-staggered-integration.cjs",
+      "note": "docs/obsidian/306-worktop-obstacle-gap.md"
+    },
+    {
+      "title": "Obstacle geometry unit tests",
+      "source": "workspace-engine/src/test/java/fraymus/workspace/WorktopObstacleGapTest.java",
+      "note": "docs/obsidian/306-worktop-obstacle-gap.md"
+    }
+  ],
+  "screenshots": [
+    {
+      "title": "Both options show their conservative obstacle gaps in the sender review",
+      "path": "docs/readmes/298/staggered-review.png"
+    },
+    {
+      "title": "The sender approves the option with the wider floor and obstacle margins",
+      "path": "docs/readmes/298/staggered-approval.png"
+    },
+    {
+      "title": "The approval and obstacle gaps reappear after offline restart",
+      "path": "docs/readmes/298/staggered-offline-replay.png"
+    },
+    {
+      "title": "The approved scene passes its native passage check again",
+      "path": "docs/readmes/298/staggered-approved-scene.png"
+    }
+  ],
+  "evidence": [
+    {
+      "title": "Download the authored scene handoff",
+      "path": "docs/readmes/298/staggered-handoff.json"
+    },
+    {
+      "title": "Download the verified comparison",
+      "path": "docs/readmes/298/staggered-comparison.json"
+    },
+    {
+      "title": "Download the exact approval with reproduced margins",
+      "path": "docs/readmes/298/staggered-approved.json"
+    },
+    {
+      "title": "Download the obstacle gap results",
+      "path": "docs/readmes/298/staggered-result.json"
+    },
+    {
+      "title": "Download the test without a 3D preview",
+      "path": "docs/readmes/298/no-preview-staggered-result.json"
+    },
+    {
+      "title": "Design and reproduction",
+      "path": "docs/publication298/plan.md"
+    }
+  ]
+}</script>
+<script id="inventory-data" type="application/json">[
+  {
+    "path": "docs/obsidian/306-worktop-obstacle-gap.canvas",
+    "bytes": 830,
+    "sha256": "cd19598b48dc93e132ffcc23c9dbd89a784457d5257fd88affdd9b18f1b7eb85",
+    "hashKind": "utf8-lf"
+  },
+  {
+    "path": "docs/obsidian/306-worktop-obstacle-gap.md",
+    "bytes": 356,
+    "sha256": "658d08d11249ef0c9d098d9dbc2889153ee40d36611413a66bf228222abd05e4",
+    "hashKind": "utf8-lf"
+  },
+  {
+    "path": "docs/publication298/plan.md",
+    "bytes": 2126,
+    "sha256": "acf40e151ab4c838f6739fad471aad28acb849a2bb79eebd4ed76f8e14585340",
+    "hashKind": "utf8-lf"
+  },
+  {
+    "path": "workspace-desktop/renderer/human-scale-revision.mjs",
+    "bytes": 14357,
+    "sha256": "9e4f8e4a2c4140e260eada69f0bcb8a38da3c5f199aec840669f419f2c7aa073",
+    "hashKind": "utf8-lf"
+  },
+  {
+    "path": "workspace-desktop/test/human-scale-staggered-integration.cjs",
+    "bytes": 15068,
+    "sha256": "7fca8ed5b602a08ef8f4e1835b9564f01a7fa56a52886571fdb5b16895ed3991",
+    "hashKind": "utf8-lf"
+  },
+  {
+    "path": "workspace-engine/src/main/java/fraymus/workspace/HumanScaleRevision.java",
+    "bytes": 17677,
+    "sha256": "1c31a6fe12bfa8131663206d8c4c5dbdcbda8f2b15eadd695ae962929246d372",
+    "hashKind": "utf8-lf"
+  },
+  {
+    "path": "workspace-engine/src/main/java/fraymus/workspace/HumanScaleWorktop.java",
+    "bytes": 5166,
+    "sha256": "2a4ec940f06ba2c7b0d31e5f39f9838f8fe9bdad518d3917ed54b12e3077d34e",
+    "hashKind": "utf8-lf"
+  },
+  {
+    "path": "workspace-engine/src/main/java/fraymus/workspace/SpatialStore.java",
+    "bytes": 95196,
+    "sha256": "d0a73189e6ff31834deac5b3b525626dd4c0c8c58e8c65777b0b3768314b24e5",
+    "hashKind": "utf8-lf"
+  },
+  {
+    "path": "workspace-engine/src/main/java/fraymus/workspace/WorktopObstacleGap.java",
+    "bytes": 4559,
+    "sha256": "d428d2b812a7a4d8b75da22943e727c1cfe143876d69b2c8546d76636c4654a6",
+    "hashKind": "utf8-lf"
+  },
+  {
+    "path": "workspace-engine/src/test/java/fraymus/workspace/WorktopObstacleGapTest.java",
+    "bytes": 2154,
+    "sha256": "a92c446bfabb1063b72592f86f52a7882be738d660aec5d20515631ce42630b7",
+    "hashKind": "utf8-lf"
+  }
+]</script>
+<script>
+const system = JSON.parse(document.querySelector('#system-data').textContent);
+const inventory = JSON.parse(document.querySelector('#inventory-data').textContent);
+const select = document.querySelector('#modules');
+const link = document.querySelector('#module-link');
+const filter = document.querySelector('#filter');
+for (const item of system.modules) select.add(new Option(item.title,item.source));
+select.addEventListener('change',() => {
+  link.hidden=!select.value;
+  if(select.value) link.href='../../../'+select.value;
+});
+function render() {
+  const match=filter.value.toLowerCase();
+  const rows=inventory.filter(row=>row.path.toLowerCase().includes(match)).map(row=>{
+    const item=document.createElement('li');
+    const file=document.createElement('a');
+    file.href='../../../'+row.path;
+    file.textContent=row.path;
+    item.append(file);
+    return item;
+  });
+  document.querySelector('#files').replaceChildren(...rows);
+}
+filter.addEventListener('input',render);
+render();
+</script></html>
