@@ -149,7 +149,7 @@ $('media-motion-mode').onclick=()=>showMedia('motion');
 $('media-timeline-mode').onclick=()=>showMedia('timeline');
 $('media-avatar-mode').onclick=()=>safe(()=>openWorkspaceCapability('avatar-studio'));
 $('media-tab').onclick=()=>setCanvasMode('media');
-const spatial=new SpatialPanel({call:(command,args={})=>request('spatial',{command,args}),pushCall:(command,args={})=>request('push',{command,args}),goalCall:(command,args={})=>request('javaGoal',{command,args}),notice,activate:setCanvasMode,goal:g=>goalsPanel.accept(g),announce:text=>message(text),layout:updateLayout,
+const spatial=new SpatialPanel({call:(command,args={})=>request('spatial',{command,args}),pushCall:(command,args={})=>request('push',{command,args}),goalCall:(command,args={})=>request('javaGoal',{command,args}),notice,activate:setCanvasMode,goal:g=>goalsPanel.accept(g),announce:text=>message(text),layout:updateLayout,onScene:()=>shell.updateContext(),
  openShotTimeline:async id=>{
   showMedia('timeline');
   await timelineEditor.pending;

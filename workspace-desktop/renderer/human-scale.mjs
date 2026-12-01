@@ -39,12 +39,17 @@ export class HumanScalePanel {
                 <button id="human-scale-receipt" type="button" disabled>Export replay receipt</button>
             </div>
             <p id="human-scale-handoff-status" class="spatial-note" role="status"></p>
+            <div id="worktop-origin" class="spatial-task" hidden>
+                <p id="worktop-origin-label" class="spatial-note"></p>
+                <button id="worktop-origin-recheck" type="button">Recheck original worktop evidence</button>
+            </div>
             <details id="worktop-archive">
                 <summary>Approved worktop packages</summary>
                 <div class="spatial-task">
                     <label class="spatial-file">Replay worktop package<input id="worktop-archive-file" type="file"
                         accept=".json,application/json" aria-label="Replay worktop package"></label>
                     <button id="worktop-archive-open" type="button">Recheck saved package</button>
+                    <button id="worktop-archive-copy" type="button" class="primary" hidden>Make editable copy</button>
                 </div>
                 <p id="worktop-archive-status" class="spatial-note" role="status"></p>
                 <p id="worktop-archive-request" class="spatial-note" hidden></p>
@@ -84,6 +89,27 @@ export class HumanScalePanel {
             });
         };
         this.archive=this.root.querySelector('#worktop-archive');
+        this.archiveStatus=this.archive.querySelector('#worktop-archive-status');
+        this.archiveCopy=this.archive.querySelector('#worktop-archive-copy');
+        this.origin=this.root.querySelector('#worktop-origin');
+        this.originLabel=this.origin.querySelector('#worktop-origin-label');
+        this.archiveCopy.onclick=()=>{
+            const sha256=this.archiveHash;
+            return this.owner.action(async()=>{
+                try {
+                    const copy=await owner.call('worktop-mission-fork',{sha256});
+                    await owner.open(copy.id);
+                    this.archiveCopy.hidden=true;
+                    this.archiveStatus.textContent='Editable worktop copy opened. Ask Chat for a new worktop position to review.';
+                } catch (error) {
+                    this.archiveStatus.textContent=error.message.replace(/^Error invoking remote method '[^']+': (?:Error: )?/, '');
+                }
+            });
+        };
+        this.origin.querySelector('#worktop-origin-recheck').onclick=()=>{
+            this.archive.open=true;
+            return this.replayArchive(undefined,this.sceneId);
+        };
         const archiveFile=this.archive.querySelector('#worktop-archive-file');
         archiveFile.onchange=()=>{
             const file=archiveFile.files[0];
@@ -148,24 +174,27 @@ export class HumanScalePanel {
         return true;
     }
 
-    replayArchive(file) {
+    replayArchive(file, originId) {
         return this.owner.action(async()=>{
-            const status=this.archive.querySelector('#worktop-archive-status');
+            const status=this.archiveStatus;
             const request=this.archive.querySelector('#worktop-archive-request');
             const options=this.archive.querySelector('#worktop-archive-options');
-            request.hidden=options.hidden=true;
+            request.hidden=options.hidden=this.archiveCopy.hidden=true;
             options.replaceChildren();
             status.textContent='Checking the scene, request and recorded choice…';
             try {
                 if (file?.size>320*1024) throw Error('Choose an approved worktop package up to 320 KiB.');
                 const args=file ? {text:await file.text()} : {};
-                const result=await this.owner.call('worktop-mission-replay',args);
+                const result=originId ? await this.owner.call('worktop-mission-origin',{id:originId}) :
+                    await this.owner.call('worktop-mission-replay',args);
                 if (!result.packageSha256) {
                     status.textContent='Open a worktop package to verify it in this project.';
                     return;
                 }
                 status.textContent='Native replay matched the recorded choice · '+result.sourceTitle+' · '+result.packageSha256.slice(0,12);
                 request.textContent=result.request+(result.answers.length ? ' · Follow-ups: '+result.answers.join(' · ') : '');
+                this.archiveHash=result.packageSha256;
+                this.archiveCopy.hidden=Boolean(originId);
                 request.hidden=options.hidden=false;
                 for (const row of result.options) {
                     const item=document.createElement('li');
@@ -235,11 +264,16 @@ export class HumanScalePanel {
     bind(scene) {
         this.sceneId=scene?.objects?.some(item=>item.sourceId==='human-reference')?scene.id:null;
         this.handoff=scene?.humanScaleHandoff;
+        const original=scene?.worktopOrigin;
+        this.origin.hidden=!original;
+        this.originLabel.textContent=original ?
+            (scene.worktopLocalApproval ? 'Locally approved revision' : 'Editable recipient copy')+
+                ' · Original package '+original.packageSha256.slice(0,12) : '';
         this.revisions.bind(this.sceneId?scene:null);
         this.recheck.disabled=!this.sceneId;
-        this.bundleButton.disabled=!this.sceneId;
+        this.bundleButton.disabled=!this.sceneId||Boolean(original);
         this.receiptButton.disabled=!this.handoff;
-        this.returns.hidden=!this.sceneId||Boolean(this.handoff);
+        this.returns.hidden=!this.sceneId||Boolean(this.handoff)||Boolean(original);
         this.returnRecords.replaceChildren();
         this.returnStatus.title='';
         this.returnStatus.textContent='';

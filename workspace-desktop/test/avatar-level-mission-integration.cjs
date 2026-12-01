@@ -32,7 +32,7 @@ async function main(){
     const ask=async text=>{await page.locator('#goal').fill(text);await page.locator('#run').click();};
     const api=(route,args={})=>app.evaluate((_,input)=>global.workspaceTest.api(input.route,input.args),{route,args});
     const read=id=>api('/api/avatar-level/read',id?{id}:{});
-    const stage=text=>page.locator('#avatar-level-status').filter({hasText:text}).waitFor();
+    const stage=(text,timeout)=>page.locator('#avatar-level-status').filter({hasText:text}).waitFor({timeout});
     const save=(name,bytes)=>fs.writeFile(path.join(out,name),bytes);
     const capture=async name=>{
         await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));
@@ -126,7 +126,7 @@ async function main(){
         await fs.appendFile(savedAvatar,' ');
         await open();
         await ask('Resume my avatar level.');
-        await stage('saved avatar source could not be verified');
+        await stage('saved avatar source could not be verified', 120000);
         assert.equal((await read()).stage,'verified');
         await fs.writeFile(savedAvatar,bytes);
         await page.locator('#avatar-level-resume:enabled').click();

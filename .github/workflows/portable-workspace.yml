@@ -63,6 +63,7 @@ jobs:
             workspace-engine
             docs/datasets/delfys75-013
             docs/readmes/299
+            docs/readmes/302
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
@@ -126,6 +127,14 @@ jobs:
         env:
           LIBGL_ALWAYS_SOFTWARE: '1'
         run: xvfb-run -a node workspace-desktop/test/worktop-archive-integration.cjs build/portable-smoke/worktop-archive
+      - name: Verify editable worktop copy and fresh local approval
+        if: matrix.suite == 'runtime' && runner.os != 'Linux'
+        run: node workspace-desktop/test/worktop-recipient-integration.cjs build/portable-smoke/worktop-recipient
+      - name: Verify editable worktop copy and fresh local approval on Linux
+        if: matrix.suite == 'runtime' && runner.os == 'Linux'
+        env:
+          LIBGL_ALWAYS_SOFTWARE: '1'
+        run: xvfb-run -a node workspace-desktop/test/worktop-recipient-integration.cjs build/portable-smoke/worktop-recipient
       - name: Verify exact doorway approval and bounded worktop alternatives
         if: matrix.suite == 'runtime' && runner.os != 'Linux'
         run: |

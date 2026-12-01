@@ -231,6 +231,8 @@ export class HumanScaleRevisionPanel {
     bind(scene) {
         this.clearMission();
         this.id = scene?.id;
+        this.recipientCopy = Boolean(scene?.worktopOrigin);
+        this.sender.querySelector(".spatial-file").hidden = this.recipientCopy;
         this.relocate.checked = false;
         this.floorMinimum.value = '';
         this.obstacleMinimum.value = '';
@@ -395,6 +397,7 @@ export class HumanScaleRevisionPanel {
         const row = this.selectedRow();
         this.approve.disabled = row?.status !== 'pending' || Boolean(row.approvalBlock);
         this.openApproved.hidden = row?.status !== 'approved';
-        this.exportMission.hidden = this.mission?.phase !== 'approved';
+        this.exportMission.hidden = this.mission?.phase !== 'approved' || Boolean(this.mission.source?.worktopPackageSha256);
+        this.sender.querySelector('#doorway-recheck').hidden = this.recipientCopy && !this.mission;
     }
 }

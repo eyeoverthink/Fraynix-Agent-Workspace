@@ -1402,7 +1402,8 @@ ipcMain.handle('workspace:request',async(event,input)=>{
         return review;
       }
       if(['human-scale-return','human-scale-return-history','human-scale-revision-import','human-scale-revision-review',
-          'human-scale-revision-approve','worktop-mission-chat','worktop-mission-latest','worktop-mission-approve','worktop-mission-replay'].includes(input.command))
+          'human-scale-revision-approve','worktop-mission-chat','worktop-mission-latest','worktop-mission-approve','worktop-mission-replay',
+          'worktop-mission-fork','worktop-mission-origin'].includes(input.command))
         return api('/api/spatial/'+input.command,input.args);
       if(['human-scale','human-scale-recheck','human-scale-import'].includes(input.command)){
         const result=await api('/api/spatial/'+input.command,input.args||{});

@@ -10,7 +10,7 @@ import java.nio.file.Path;
 import java.time.Instant;
 import java.util.UUID;
 
-/** A checked, read-only handoff from an approved local worktop mission. */
+/** A portable worktop receipt and the original evidence for local copies. */
 final class WorktopMissionArchive {
     private static final String FORMAT = "fraynix.worktop-mission-archive-v1";
     static final int MAX_BYTES = 320 * 1024;
@@ -20,6 +20,54 @@ final class WorktopMissionArchive {
     WorktopMissionArchive(Path project) {
         latest = project.resolve("spatial/worktop-mission-replay/latest.json");
     }
+
+    record Fork(JSONObject candidate, JSONObject origin) {}
+
+    Fork fork(String expected, Path nativeDir) throws Exception {
+        if (!Files.isRegularFile(latest, LinkOption.NOFOLLOW_LINKS))
+            throw new IllegalStateException("Replay an approved worktop package before making an editable copy.");
+        var archive = AgentFiles042.loadChecked(latest);
+        if (!expected.equals(archive.getString("sha256")))
+            throw new IllegalStateException("The saved worktop package changed. Review it again before copying.");
+        var verified = verify(archive, nativeDir);
+        var candidate = verified.candidate();
+        var origin = new JSONObject().put("packageSha256", expected)
+                .put("rootId", forkId(expected))
+                .put("originalSceneId", candidate.getString("id"))
+                .put("originalSourceSha256", candidate.getString("sourceSha256"))
+                .put("recordedApproval", archive.getJSONObject("approval"));
+        var pinned = evidenceFile(expected);
+        if (Files.exists(pinned, LinkOption.NOFOLLOW_LINKS)) {
+            if (!archive.similar(evidence(expected)))
+                throw new IllegalStateException("The pinned worktop package differs from its verified copy.");
+        } else AgentFiles042.saveChecked(pinned, archive);
+        return new Fork(SpatialScene.parse(candidate.getString("sourceText"), origin.getString("rootId")), origin);
+    }
+
+    JSONObject evidence(String sha) {
+        try {
+            var archive = AgentFiles042.loadChecked(evidenceFile(sha));
+            if (sha.equals(archive.getString("sha256")) && HumanScaleHandoff.checksumMatches(archive)) return archive;
+        } catch (Exception error) {
+            throw new IllegalStateException("The original worktop package is unavailable or changed.", error);
+        }
+        throw new IllegalStateException("The original worktop package is unavailable or changed.");
+    }
+
+    JSONObject replayOrigin(String sha, Path nativeDir) throws Exception {
+        return verify(evidence(sha), nativeDir).report();
+    }
+
+    private Path evidenceFile(String sha) {
+        if (!sha.matches("[0-9a-f]{64}")) throw new IllegalArgumentException("The worktop package identity is invalid.");
+        return latest.resolveSibling("sources").resolve(sha + ".json");
+    }
+
+    static String forkId(String sha) {
+        return UUID.nameUUIDFromBytes(("worktop-mission-copy-v1:" + sha).getBytes(StandardCharsets.UTF_8)).toString();
+    }
+
+    private record Verified(JSONObject report, JSONObject candidate) {}
 
     static JSONObject issue(JSONObject mission, JSONObject handoff, String revisedId) {
         var archive = HumanScaleHandoff.seal(new JSONObject().put("format", FORMAT)
@@ -42,12 +90,12 @@ final class WorktopMissionArchive {
             throw new IllegalArgumentException("Choose an approved worktop package up to 320 KiB.");
         if (!importing && !Files.exists(latest, LinkOption.NOFOLLOW_LINKS)) return new JSONObject();
         var archive = importing ? new JSONObject(text) : AgentFiles042.loadChecked(latest);
-        var report = verify(archive, nativeDir);
+        var verified = verify(archive, nativeDir);
         if (importing) AgentFiles042.saveChecked(latest, archive);
-        return report;
+        return verified.report();
     }
 
-    private static JSONObject verify(JSONObject archive, Path nativeDir) throws Exception {
+    private static Verified verify(JSONObject archive, Path nativeDir) throws Exception {
         SpatialScene.keys(archive, "format", "missionId", "requestedAt", "request", "answers", "parameters",
                 "handoff", "comparison", "approval", "revisedSceneId", "sha256");
         if (!FORMAT.equals(archive.getString("format")) || !HumanScaleHandoff.checksumMatches(archive))
@@ -102,11 +150,12 @@ final class WorktopMissionArchive {
                 .put("after", row.after())
                 .put("margins", row.proposal().getJSONObject("measuredMargins"))
                 .put("shortfall", WorktopMission.approvalBlock(row)));
-        return new JSONObject().put("packageSha256", archive.getString("sha256"))
+        var report = new JSONObject().put("packageSha256", archive.getString("sha256"))
                 .put("missionId", missionId).put("sourceTitle", source.getString("title"))
                 .put("request", request).put("answers", answers)
                 .put("recordedApproval", approval).put("revisedSceneId", candidate.getString("id"))
                 .put("revisedSourceSha256", candidate.getString("sourceSha256"))
                 .put("measured", measured).put("options", rows);
+        return new Verified(report, candidate);
     }
 }

@@ -59,7 +59,8 @@ public final class SpatialStore implements AutoCloseable {
         validateDefinition(scene);
         if (scene.has("imageAssembly")) validateImageAssembly(scene);
         if (scene.has("humanScaleHandoff")) HumanScaleHandoff.checkBinding(scene,scene.getJSONObject("humanScaleHandoff"));
-        if (scene.has("humanScaleRevision")) validateHumanScaleRevision(scene);
+        if (scene.has("worktopOrigin")) validateWorktopOrigin(scene);
+        else if (scene.has("humanScaleRevision")) validateHumanScaleRevision(scene);
         if (scene.has("reconstruction")) {
             try {
                 var proof=scene.getJSONObject("reconstruction");
@@ -338,7 +339,8 @@ public final class SpatialStore implements AutoCloseable {
                 var handoff = senderHandoff(scene);
                 mission.put("source", new JSONObject().put("id", selected).put("title", scene.getString("title"))
                         .put("sourceSha256", scene.getString("sourceSha256"))
-                        .put("handoffSha256", handoff.getString("sha256")));
+                        .put("handoffSha256", handoff.getString("sha256"))
+                        .put("worktopPackageSha256", worktopPackageSha(scene)));
             } catch (IllegalArgumentException unsuitable) {
                 // The clarification keeps the typed values while waiting for a verified original.
             }
@@ -392,7 +394,11 @@ public final class SpatialStore implements AutoCloseable {
                     !selected.equals(revision.optString("sha256")))
                 throw new IllegalStateException("This source already has a different approved doorway revision.");
         }
-        boolean needsScene = approvedDoorwayScene(choice) == null;
+        String existingId = approvedDoorwayScene(choice);
+        if (existingId != null && scene.has("worktopOrigin") && !mission.getString("id").equals(
+                scenes.get(existingId).getJSONObject("worktopLocalApproval").getString("missionId")))
+            throw new IllegalStateException("This exact edit is already approved in another local worktop mission.");
+        boolean needsScene = existingId == null;
         if (needsScene) {
             available();
             if (scenes.size() >= 32) throw new IllegalStateException("Spatial import history limit reached (32)");
@@ -401,8 +407,14 @@ public final class SpatialStore implements AutoCloseable {
             mission.put("approval", new JSONObject().put("sha256", selected).put("approvedAt", Instant.now().toString()));
             worktopMissions.save(mission);
         }
-        if (needsScene) retainScene(choice.candidate().put("humanScaleRevision", choice.proposal())
-                .put("importedAt", Instant.now().toString()));
+        if (needsScene) {
+            var candidate = choice.candidate().put("humanScaleRevision", choice.proposal())
+                    .put("importedAt", Instant.now().toString());
+            if (scene.has("worktopOrigin"))
+                candidate.put("worktopOrigin", scene.getJSONObject("worktopOrigin"))
+                        .put("worktopLocalApproval", localWorktopApproval(mission));
+            retainScene(candidate);
+        }
         return worktopMissionReview(mission, options);
     }
 
@@ -412,6 +424,8 @@ public final class SpatialStore implements AutoCloseable {
         if (!"review".equals(mission.getString("phase")) || !mission.has("approval"))
             throw new IllegalStateException("Approve and save the worktop scene before exporting its package.");
         var source = boundWorktopScene(mission);
+        if (source.has("worktopOrigin"))
+            throw new IllegalStateException("This recipient revision keeps its evidence in the local worktop review.");
         var handoff = boundWorktopHandoff(mission, source);
         var options = replayWorktopMission(mission, source, handoff);
         String selected = mission.getJSONObject("approval").getString("sha256");
@@ -427,6 +441,82 @@ public final class SpatialStore implements AutoCloseable {
     synchronized JSONObject replayWorktopArchive(JSONObject input) throws Exception {
         SpatialScene.keys(input, "text");
         return worktopArchives.replay(input.has("text") ? input.getString("text") : null, nativeDir);
+    }
+
+    synchronized JSONObject forkWorktopArchive(JSONObject input) throws Exception {
+        SpatialScene.keys(input, "sha256");
+        available();
+        var fork = worktopArchives.fork(input.getString("sha256"), nativeDir);
+        var existing = scenes.get(fork.candidate().getString("id"));
+        if (existing != null) {
+            if (!fork.origin().similar(existing.optJSONObject("worktopOrigin")))
+                throw new IllegalStateException("The editable copy differs from the original evidence.");
+            return read(existing.getString("id"));
+        }
+        if (scenes.size() >= 32) throw new IllegalStateException("Spatial import history limit reached (32)");
+        return retainScene(fork.candidate().put("worktopOrigin", fork.origin()).put("importedAt", Instant.now().toString()));
+    }
+
+    synchronized JSONObject replayWorktopOrigin(JSONObject input) throws Exception {
+        SpatialScene.keys(input, "id");
+        var scene = read(input.getString("id"));
+        String archive = worktopPackageSha(scene);
+        if (archive == null) throw new IllegalArgumentException("Open an editable worktop copy with attached evidence.");
+        return worktopArchives.replayOrigin(archive, nativeDir);
+    }
+
+    private static String worktopPackageSha(JSONObject scene) {
+        return scene.has("worktopOrigin") ? scene.getJSONObject("worktopOrigin").getString("packageSha256") : null;
+    }
+
+    private static JSONObject localWorktopApproval(JSONObject mission) {
+        return copy(mission.getJSONObject("approval")).put("missionId", mission.getString("id"));
+    }
+
+    private void validateWorktopOrigin(JSONObject scene) {
+        var origin = scene.getJSONObject("worktopOrigin");
+        String archiveSha = origin.getString("packageSha256");
+        var archive = worktopArchives.evidence(archiveSha);
+        var root = scenes.get(WorktopMissionArchive.forkId(archiveSha));
+        var recorded = archive.getJSONObject("approval");
+        if (root == null || !origin.getString("rootId").equals(root.getString("id")) ||
+                !origin.similar(root.optJSONObject("worktopOrigin")) ||
+                !recorded.similar(origin.getJSONObject("recordedApproval")) ||
+                !archive.getString("revisedSceneId").equals(origin.getString("originalSceneId")) ||
+                !root.getString("sourceSha256").equals(origin.getString("originalSourceSha256")) ||
+                root.has("humanScaleRevision") || root.has("worktopLocalApproval"))
+            throw new IllegalStateException("The editable worktop copy differs from the original package.");
+        boolean originalChoice = false;
+        for (Object item : archive.getJSONObject("comparison").getJSONArray("proposals")) {
+            var proposal = (JSONObject) item;
+            if (recorded.getString("sha256").equals(proposal.getString("sha256")))
+                originalChoice = root.getString("sourceSha256").equals(proposal.getString("revisedSourceSha256"));
+        }
+        if (!originalChoice) throw new IllegalStateException("The editable copy no longer matches the recorded choice.");
+        validateDefinition(root);
+        var current = scene;
+        for (int depth = 0; !current.getString("id").equals(root.getString("id")); depth++) {
+            if (depth >= 32 || !origin.similar(current.optJSONObject("worktopOrigin")))
+                throw new IllegalStateException("The local worktop revision chain differs from its attached evidence.");
+            validateHumanScaleRevision(current);
+            var approval = current.getJSONObject("worktopLocalApproval");
+            var proposal = current.getJSONObject("humanScaleRevision");
+            var parent = scenes.get(proposal.getString("sourceSceneId"));
+            try {
+                var mission = worktopMissions.read(approval.getString("missionId"));
+                var source = mission.getJSONObject("source");
+                if (!"review".equals(mission.getString("phase")) ||
+                        !localWorktopApproval(mission).similar(approval) ||
+                        !proposal.getString("sha256").equals(approval.getString("sha256")) ||
+                        !parent.getString("id").equals(source.getString("id")) ||
+                        !parent.getString("sourceSha256").equals(source.getString("sourceSha256")) ||
+                        !archiveSha.equals(source.optString("worktopPackageSha256")))
+                    throw new IllegalStateException("The fresh local worktop approval differs from this revision.");
+            } catch (Exception error) {
+                throw new IllegalStateException("The fresh local worktop approval is missing or changed.", error);
+            }
+            current = parent;
+        }
     }
 
     private JSONObject showWorktopMission(JSONObject mission) throws Exception {
@@ -445,7 +535,8 @@ public final class SpatialStore implements AutoCloseable {
     private JSONObject boundWorktopScene(JSONObject mission) {
         var source = mission.getJSONObject("source");
         var scene = read(source.getString("id"));
-        if (!source.getString("sourceSha256").equals(scene.getString("sourceSha256")))
+        if (!source.getString("sourceSha256").equals(scene.getString("sourceSha256")) ||
+                !Objects.equals(source.optString("worktopPackageSha256", null), worktopPackageSha(scene)))
             throw new IllegalStateException("The selected scene changed since this worktop mission was bound.");
         return scene;
     }
@@ -516,9 +607,15 @@ public final class SpatialStore implements AutoCloseable {
         return review.summary().put("download",HumanScaleHandoff.download(review.proposal()));
     }
 
+    private static void requireSenderProposalChannel(JSONObject scene) {
+        if (scene.has("worktopOrigin"))
+            throw new IllegalArgumentException("Use Chat to measure a new recipient worktop edit and approve it locally.");
+    }
+
     synchronized JSONObject stageHumanScaleRevision(JSONObject input) throws Exception {
         SpatialScene.keys(input, "id", "text");
         var source = read(input.getString("id"));
+        requireSenderProposalChannel(source);
         var transfer = HumanScaleRevision.parseTransfer(input.getString("text"));
         var handoff = senderHandoff(source);
         var proposals = doorwayProposals(source);
@@ -540,6 +637,7 @@ public final class SpatialStore implements AutoCloseable {
         if (approval) SpatialScene.keys(input, "id", "sha256");
         else SpatialScene.keys(input, "id");
         var source = read(input.getString("id"));
+        requireSenderProposalChannel(source);
         var proposals = doorwayProposals(source);
         if (proposals.isEmpty()) {
             if (approval) throw new IllegalArgumentException("Import and review a doorway proposal first.");
@@ -609,6 +707,8 @@ public final class SpatialStore implements AutoCloseable {
         if (existing == null) return null;
         if (!review.proposal().similar(existing.optJSONObject("humanScaleRevision")))
             throw new IllegalStateException("The existing doorway revision differs from the reviewed proposal.");
+        var parent = scenes.get(review.proposal().getString("sourceSceneId"));
+        if (parent != null && parent.has("worktopOrigin")) validate(existing);
         return id;
     }
 
@@ -623,6 +723,9 @@ public final class SpatialStore implements AutoCloseable {
                 !scene.getString("sourceText").equals(HumanScaleRevision.revisedSource(parent,edit)))
             throw new IllegalStateException("The saved doorway revision differs from its protected source.");
         validateDefinition(parent);
+        if (parent.has("worktopOrigin") && (!parent.getJSONObject("worktopOrigin").similar(scene.optJSONObject("worktopOrigin")) ||
+                !scene.has("worktopLocalApproval")))
+            throw new IllegalStateException("A recipient worktop revision needs its attached evidence and a fresh local approval.");
     }
 
     private Path revisionReviewFile(String sourceId) {
