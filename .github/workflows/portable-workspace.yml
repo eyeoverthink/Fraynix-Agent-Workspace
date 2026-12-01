@@ -129,6 +129,9 @@ jobs:
           if ($LASTEXITCODE -ne 0) { throw 'Mesa extraction failed' }
           Copy-Item "$mesa\x64\opengl32.dll", "$mesa\x64\libgallium_wgl.dll" "$env:JAVA_HOME\bin"
           'GALLIUM_DRIVER=llvmpipe' | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+      - name: Verify tile editing, shared sprites and offline export after restart on Windows
+        if: matrix.suite == 'workflows' && runner.os == 'Windows'
+        run: node workspace-desktop/test/media-tile-integration.cjs build/portable-smoke/media-tiles
       - name: Verify mesh components, collider refit and browser trace
         if: matrix.suite == 'runtime' && runner.os != 'Linux'
         run: node workspace-desktop/test/spatial-components-integration.cjs build/portable-smoke/spatial-components
@@ -446,7 +449,7 @@ jobs:
           LIBGL_ALWAYS_SOFTWARE: '1'
         run: xvfb-run -a node workspace-desktop/test/spatial-mesh-edit-integration.cjs build/portable-smoke/spatial-mesh-edit
       - name: Verify tile editing, shared sprites and offline export after restart
-        if: matrix.suite == 'workflows' && runner.os != 'Linux'
+        if: matrix.suite == 'workflows' && runner.os == 'macOS'
         run: node workspace-desktop/test/media-tile-integration.cjs build/portable-smoke/media-tiles
       - name: Verify tile editing and exported play on a virtual display
         if: matrix.suite == 'workflows' && runner.os == 'Linux'

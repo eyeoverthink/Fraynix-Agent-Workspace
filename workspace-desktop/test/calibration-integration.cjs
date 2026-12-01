@@ -1,9 +1,31 @@
 'use strict';
 const {_electron}=require('playwright'),fs=require('node:fs/promises'),path=require('node:path'),os=require('node:os'),assert=require('node:assert/strict');
+const {appendFileSync}=require('node:fs');
 async function launch(project,extraArgs=[]){
- const env={...process.env,FRAYNIX_WORKSPACE_PROJECT:project,FRAYNIX_WORKSPACE_TEST:'1',FRAYNIX_WORKSPACE_OFFLINE:'1'};delete env.ELECTRON_RUN_AS_NODE;
- const app=await _electron.launch({args:[...extraArgs,path.resolve(__dirname,'..','main.cjs')],env,timeout:60000});for(const stream of [app.process().stdout,app.process().stderr])stream.on('data',data=>require('node:fs').appendFileSync(path.join(project,'test-desktop-process.log'),data));const page=await app.firstWindow();
- await app.evaluate(async()=>{for(let i=0;i<200&&!global.workspaceTest;i++)await new Promise(r=>setTimeout(r,100));if(!global.workspaceTest)throw Error('Workspace not ready');});return {app,page};
+ const env={...process.env,FRAYNIX_WORKSPACE_PROJECT:project,FRAYNIX_WORKSPACE_TEST:'1',FRAYNIX_WORKSPACE_OFFLINE:'1'};
+ delete env.ELECTRON_RUN_AS_NODE;
+ const app=await _electron.launch({args:[...extraArgs,path.resolve(__dirname,'..','main.cjs')],env,timeout:60000});
+ const child=app.process();
+ const log=path.join(project,'test-desktop-process.log');
+ for (const stream of [child.stdout,child.stderr]) stream.on('data',data=>appendFileSync(log,data));
+ try {
+  const page=await app.firstWindow();
+  const deadline=performance.now()+20000;
+  while (performance.now()<deadline) {
+   try {
+    if (await app.evaluate(()=>Boolean(global.workspaceTest))) return {app,page};
+   } catch (error) {
+    // The inspector can replace its evaluation context before the app publishes readiness.
+    if (!/Execution context was destroyed/.test(error.message) || child.exitCode!==null || child.signalCode!==null)
+     throw error;
+   }
+   await new Promise(resolve=>setTimeout(resolve,100));
+  }
+  throw Error('Workspace not ready');
+ } catch (error) {
+  await app.close().catch(()=>{});
+  throw error;
+ }
 }
 async function fixtures(api){
  const trainingScene=await api('/api/scene/save',{title:'Training · 25 degrees',parameters:{angleDeg:25,friction:0}});

@@ -18,7 +18,7 @@ async function main() {
     const project = await fs.mkdtemp(path.join(os.tmpdir(), 'Fraynix tile author '));
     const destination = await fs.mkdtemp(path.join(os.tmpdir(), 'Fraynix tile import '));
     await fs.mkdir(output, {recursive:true});
-    let {app, page} = await launch(project, args);
+    let app, page;
     const call = (route, body = {}) => app.evaluate((_, request) =>
         global.workspaceTest.api('/api/media-tiles/' + request.route, request.body), {route,body});
     const status = text => page.waitForFunction(text => document.querySelector('#tile-status').textContent.includes(text), text);
@@ -122,6 +122,7 @@ async function main() {
     }
 
     try {
+        ({app,page} = await launch(project,args));
         await page.locator('#media-tab').click();
         const beacon = path.join(output,'amber-beacon.png'), slate = path.join(output,'cobalt-slate.png');
         await makePNG(beacon,['#dc8e48','#ffd69c','#fff0cb']);
@@ -303,8 +304,12 @@ async function main() {
         await fs.writeFile(path.join(output,'tile-evidence.json'),JSON.stringify(proof,null,2)+'\n');
         console.log(JSON.stringify(proof));
     } catch (error) {
-        const lastStatus = await page.locator('#tile-status').textContent({timeout:1500}).catch(() => '');
+        const lastStatus = await page?.locator('#tile-status').textContent({timeout:1500}).catch(() => '');
         console.error('Tile editor status:', lastStatus);
+        for (const [prefix, directory] of [['author',project],['recipient',destination]]) {
+            for (const name of ['engine.log','desktop-startup.log','test-desktop-process.log'])
+                await fs.copyFile(path.join(directory,name),path.join(output,prefix+'-'+name)).catch(()=>{});
+        }
         throw error;
     } finally {
         await app?.close().catch(()=>{});

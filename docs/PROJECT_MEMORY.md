@@ -1,3 +1,7 @@
+## Edition 298 CI follow-up
+
+2026-12-01. The first portable Windows workflow lost its Electron inspector context during tile-recipient startup. The test launcher now polls readiness across a context reset while the process is alive and collects startup logs when the tile test fails. The full tile export, clean-project import, and staggered worktop replay passed locally with the change. The Windows tile test runs immediately after setup in CI. [First hosted failure](https://github.com/eyeoverthink/Fraynix-Agent-Workspace/actions/runs/46690642473/job/142796779509)
+
 ## Edition 298 — Compare conservative obstacle gaps before worktop approval
 
 2026-12-01. Added a conservative box-collider gap with the limiting assembly part and obstacle. The staggered scene reproduced at least 5.4 cm to the rear bracket and 1.4 cm to the lower post. The same exact approval and measured gaps reopened offline with or without the 3D preview. Geometry checks covered diagonal, rotated and touching boxes. The Windows recorded-workflow regression passed locally with its longer test timeout. See [README-298](../README-298.md) and [the implementation plan](publication298/plan.md).
