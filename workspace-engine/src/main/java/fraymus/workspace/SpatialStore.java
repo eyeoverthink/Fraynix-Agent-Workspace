@@ -16,13 +16,14 @@ public final class SpatialStore implements AutoCloseable {
     private final PlacementExchange exchange;
     private final RecipientMissionStore recipientMissions;
     private final HumanScaleReturns humanScaleReturns;
+    private final WorktopMission worktopMissions;
     private final Map<String,ImageSceneAssembly.Plan> verifiedTiltPlans = new HashMap<>();
     final HeightStudyStore heightStudies;
     private final Path file,nativeDir;private final LinkedHashMap<String,JSONObject> scenes=new LinkedHashMap<>(),runs=new LinkedHashMap<>();
     private final ExecutorService worker=Executors.newSingleThreadExecutor(r->{var t=new Thread(r,"spatial-native-owner");t.setDaemon(true);return t;});
     private final AtomicBoolean cancelled=new AtomicBoolean();private String active="";private JSONObject current;private volatile boolean closed;
     public SpatialStore(Path project) throws Exception { this(project, new TileWorkshop(project)); }
-    SpatialStore(Path project, TileWorkshop library) throws Exception {this.library=library;recipientMissions=new RecipientMissionStore(project);placements=new SpatialPlacement(project);recipientEdits=new SpatialPlacement(project,"recipient-edits");exchange=new PlacementExchange(project);carries=new SpatialCarryStore(project);heightStudies=new HeightStudyStore(project);file=project.resolve("spatial/state.json");humanScaleReturns=new HumanScaleReturns(file.resolveSibling("human-scale-returns"));nativeDir=project.resolve("native");if(Files.exists(file)){var data=new JSONObject(Files.readString(file));for(Object raw:data.getJSONArray("scenes")){var s=(JSONObject)raw;validateDefinition(s);scenes.put(s.getString("id"),s);}for(Object raw:data.getJSONArray("runs")){var r=(JSONObject)raw;if(Set.of("executing","prepared").contains(r.getString("status")))r.put("status","interrupted").put("reason","Process ended; resume creates a separate native attempt from the immutable import");runs.put(r.getString("id"),r);}persist();}}
+    SpatialStore(Path project, TileWorkshop library) throws Exception {this.library=library;recipientMissions=new RecipientMissionStore(project);worktopMissions=new WorktopMission(project);placements=new SpatialPlacement(project);recipientEdits=new SpatialPlacement(project,"recipient-edits");exchange=new PlacementExchange(project);carries=new SpatialCarryStore(project);heightStudies=new HeightStudyStore(project);file=project.resolve("spatial/state.json");humanScaleReturns=new HumanScaleReturns(file.resolveSibling("human-scale-returns"));nativeDir=project.resolve("native");if(Files.exists(file)){var data=new JSONObject(Files.readString(file));for(Object raw:data.getJSONArray("scenes")){var s=(JSONObject)raw;validateDefinition(s);scenes.put(s.getString("id"),s);}for(Object raw:data.getJSONArray("runs")){var r=(JSONObject)raw;if(Set.of("executing","prepared").contains(r.getString("status")))r.put("status","interrupted").put("reason","Process ended; resume creates a separate native attempt from the immutable import");runs.put(r.getString("id"),r);}persist();}}
     private static JSONObject copy(JSONObject x){return new JSONObject(x.toString());}
     private Path glbFile(String id) {
         if (!UUID.fromString(id).toString().equals(id)) throw new IllegalArgumentException("Invalid spatial import identity.");
@@ -308,6 +309,165 @@ public final class SpatialStore implements AutoCloseable {
         if (scene.has("humanScaleHandoff"))
             throw new IllegalArgumentException("Select the original sender scene to review returns.");
         return HumanScaleHandoff.issue(scene,HumanScaleHandoff.replay(scene,nativeDir));
+    }
+
+    synchronized JSONObject worktopMissionChat(JSONObject input) throws Exception {
+        SpatialScene.keys(input, "mode", "text", "sceneId");
+        String mode = input.getString("mode");
+        String text = SpatialScene.text(input, "text", 600);
+        if (!Set.of("start", "answer", "resume").contains(mode))
+            throw new IllegalArgumentException("Choose a worktop request, answer or resume.");
+
+        var mission = "start".equals(mode) ? WorktopMission.begin(text) : worktopMissions.latest();
+        if (mission == null) return new JSONObject();
+        if (!"clarification".equals(mission.getString("phase")))
+            return "answer".equals(mode) ? new JSONObject() : showWorktopMission(mission);
+        if ("answer".equals(mode)) {
+            var replies = mission.getJSONArray("answers");
+            if (replies.length() >= 24) throw new IllegalStateException("Start a new worktop mission to add more answers.");
+            replies.put(text);
+        }
+        if (!"resume".equals(mode)) WorktopMission.intake(mission, text);
+
+        var source = mission.optJSONObject("source");
+        var selected = input.optString("sceneId");
+        if (source == null && !selected.isBlank()) {
+            var scene = read(selected);
+            try {
+                var handoff = senderHandoff(scene);
+                mission.put("source", new JSONObject().put("id", selected).put("title", scene.getString("title"))
+                        .put("sourceSha256", scene.getString("sourceSha256"))
+                        .put("handoffSha256", handoff.getString("sha256")));
+            } catch (IllegalArgumentException unsuitable) {
+                // The clarification keeps the typed values while waiting for a verified original.
+            }
+        }
+        String question = WorktopMission.question(mission);
+        mission.put("question", question);
+        worktopMissions.save(mission);
+        if ("start".equals(mode)) worktopMissions.markLatest(mission);
+        if (!question.isEmpty()) return mission;
+
+        var scene = boundWorktopScene(mission);
+        var handoff = boundWorktopHandoff(mission, scene);
+        List<HumanScaleRevision.Review> options;
+        try {
+            options = HumanScaleRevision.comparePlacements(scene, handoff, WorktopMission.edit(mission), nativeDir);
+        } catch (IllegalArgumentException refused) {
+            return refuseWorktopMission(mission, refused.getMessage());
+        }
+        if (options.stream().noneMatch(option -> worktopMissionBlock(option).isEmpty()))
+            return refuseWorktopMission(mission, "No worktop option leaves a clear pedestrian passage.");
+        mission.remove("question");
+        mission.put("phase", "review").put("comparison", HumanScaleRevision.comparisonPayload(options));
+        worktopMissions.save(mission);
+        return worktopMissionReview(mission, options);
+    }
+
+    synchronized JSONObject latestWorktopMission(JSONObject input) throws Exception {
+        SpatialScene.keys(input, "id");
+        var mission = input.has("id") ? worktopMissions.read(input.getString("id")) : worktopMissions.latest();
+        return mission == null ? new JSONObject() : showWorktopMission(mission);
+    }
+
+    synchronized JSONObject approveWorktopMission(JSONObject input) throws Exception {
+        SpatialScene.keys(input, "id", "sha256");
+        var mission = worktopMissions.read(input.getString("id"));
+        if (!"review".equals(mission.getString("phase")))
+            throw new IllegalStateException("Verify a worktop comparison before approving a placement.");
+        var scene = boundWorktopScene(mission);
+        var options = replayWorktopMission(mission, scene);
+        String selected = input.getString("sha256");
+        var choice = options.stream().filter(option -> selected.equals(option.proposal().getString("sha256")))
+                .findFirst().orElseThrow(() -> new IllegalArgumentException("Approve an exact option in this worktop mission."));
+        String block = worktopMissionBlock(choice);
+        if (!block.isEmpty()) throw new IllegalStateException(block);
+        var approval = mission.optJSONObject("approval");
+        if (approval != null && !selected.equals(approval.getString("sha256")))
+            throw new IllegalStateException("This worktop mission already has a different exact approval.");
+        for (var prior : scenes.values()) {
+            var revision = prior.optJSONObject("humanScaleRevision");
+            if (revision != null && scene.getString("id").equals(revision.optString("sourceSceneId")) &&
+                    !selected.equals(revision.optString("sha256")))
+                throw new IllegalStateException("This source already has a different approved doorway revision.");
+        }
+        boolean needsScene = approvedDoorwayScene(choice) == null;
+        if (needsScene) {
+            available();
+            if (scenes.size() >= 32) throw new IllegalStateException("Spatial import history limit reached (32)");
+        }
+        if (approval == null) {
+            mission.put("approval", new JSONObject().put("sha256", selected).put("approvedAt", Instant.now().toString()));
+            worktopMissions.save(mission);
+        }
+        if (needsScene) retainScene(choice.candidate().put("humanScaleRevision", choice.proposal())
+                .put("importedAt", Instant.now().toString()));
+        return worktopMissionReview(mission, options);
+    }
+
+    private JSONObject showWorktopMission(JSONObject mission) throws Exception {
+        var scene = mission.has("source") ? boundWorktopScene(mission) : null;
+        if (!"review".equals(mission.getString("phase"))) return mission;
+        return worktopMissionReview(mission, replayWorktopMission(mission, scene));
+    }
+
+    private JSONObject refuseWorktopMission(JSONObject mission, String reason) throws Exception {
+        mission.remove("question");
+        mission.put("phase", "refused").put("reason", reason);
+        worktopMissions.save(mission);
+        return mission;
+    }
+
+    private JSONObject boundWorktopScene(JSONObject mission) {
+        var source = mission.getJSONObject("source");
+        var scene = read(source.getString("id"));
+        if (!source.getString("sourceSha256").equals(scene.getString("sourceSha256")))
+            throw new IllegalStateException("The selected scene changed since this worktop mission was bound.");
+        return scene;
+    }
+
+    private JSONObject boundWorktopHandoff(JSONObject mission, JSONObject scene) throws Exception {
+        var handoff = senderHandoff(scene);
+        if (!mission.getJSONObject("source").getString("handoffSha256").equals(handoff.getString("sha256")))
+            throw new IllegalStateException("The verified scene measurements changed since this worktop mission was bound.");
+        return handoff;
+    }
+
+    private List<HumanScaleRevision.Review> replayWorktopMission(JSONObject mission, JSONObject scene) throws Exception {
+        var handoff = boundWorktopHandoff(mission, scene);
+        var transfer = HumanScaleRevision.parseTransfer(mission.getJSONObject("comparison").toString());
+        return HumanScaleRevision.verifyTransfer(scene, handoff, transfer, nativeDir);
+    }
+
+    private static String worktopMissionBlock(HumanScaleRevision.Review option) {
+        String block = HumanScaleRevision.approvalBlock(option);
+        return block.isEmpty() && !"clear".equals(option.after().getString("status"))
+                ? "This worktop mission requires a clear pedestrian passage." : block;
+    }
+
+    private JSONObject worktopMissionReview(JSONObject mission, List<HumanScaleRevision.Review> options) {
+        var rows = new JSONArray();
+        var approval = mission.optJSONObject("approval");
+        String selected = approval == null ? "" : approval.getString("sha256");
+        boolean committed = false;
+        for (var option : options) {
+            boolean chosen = option.proposal().getString("sha256").equals(selected);
+            String sceneId = chosen ? approvedDoorwayScene(option) : null;
+            committed |= sceneId != null;
+            var row = option.summary().put("status", sceneId != null ? "approved" : "pending");
+            row.remove("before");
+            String block = worktopMissionBlock(option);
+            if (!chosen && !selected.isEmpty()) {
+                row.put("status", "not-chosen");
+                if (block.isEmpty()) block = "Another exact option was approved for this mission.";
+            }
+            if (!block.isEmpty()) row.put("approvalBlock", block);
+            if (sceneId != null) row.put("sceneId", sceneId);
+            rows.put(row);
+        }
+        return copy(mission).put("phase", committed ? "approved" : "review")
+                .put("review", new JSONObject().put("status", committed ? "approved" : "pending")
+                        .put("before", options.getFirst().before()).put("proposals", rows));
     }
 
     synchronized JSONObject offerHumanScaleRevision(JSONObject input) throws Exception {

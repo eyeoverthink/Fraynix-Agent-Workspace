@@ -679,6 +679,7 @@ async function submitWorkspaceChat() {
  }
  const selectedModel=state?.models.some(m=>m.name===$('model').value)?$('model').value:'';
  if(isRouteShotRequest(goal)){await spatial.routeShot.fromChat();return;}
+ if(await spatial.humanScale.revisions.fromChat(goal))return;
  if(isLoadingAisleRequest(goal)){await spatial.loadingAisle.fromChat(goal);return;}
  if(await spatial.loadingAisle.answerFromChat(goal))return;
  if(isRecipientApproachRequest(goal)&&!selectedModel&&!colliderQuestion){await spatial.action(()=>spatial.recipient.compareFromChat(goal));return;}

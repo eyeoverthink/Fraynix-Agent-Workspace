@@ -3,6 +3,17 @@ const gap = value => (value * 100).toFixed(1) + ' cm';
 const direction = row => row.worktop.toXM < row.alternative.requestedXM ? 'lower X' : 'higher X';
 const displayState = { pending: 'Awaiting choice', approved: 'Approved', 'not-chosen': 'Not chosen' };
 const blockerNames = { 'human-study-left': 'left jamb', 'human-study-right': 'right jamb', 'human-study-header': 'door header', 'human-study-worktop': 'worktop' };
+const errorMessage = error => error.message.replace(/^Error invoking remote method '[^']+': (?:Error: )?/, '');
+
+function worktopChatMode(text) {
+    if (/^(?:show|open|resume|continue)(?: the| my)?(?: latest| saved)? worktop (?:mission|review)[.!]?$/i.test(text))
+        return 'resume';
+    if (/\bworktop\b/i.test(text) && /\b(?:find|move|place|position|compare|adjust|relocate)\b/i.test(text))
+        return 'start';
+    if (/^(?:x\b|target x\b|doorway (?:width|clear)|door opening|(?:minimum )?floor (?:margin|edge|clearance)|(?:minimum )?obstacle (?:gap|margin|clearance))/i.test(text))
+        return 'answer';
+    return '';
+}
 
 export class HumanScaleRevisionPanel {
     constructor(owner, parent) {
@@ -35,9 +46,11 @@ export class HumanScaleRevisionPanel {
                 <label class="spatial-file">Import doorway proposal<input id="doorway-proposal-file" type="file"
                     accept=".json,application/json" aria-label="Import doorway proposal"></label>
                 <button id="doorway-recheck" type="button">Recheck saved proposals</button>
+                <button id="doorway-mission-reopen" type="button">Reopen worktop mission</button>
                 <button id="doorway-approve" type="button" class="primary" disabled>Approve and save revision</button>
                 <button id="doorway-open-revision" type="button" hidden>Open approved scene</button>
             </div>
+            <p id="doorway-mission-request" class="spatial-note" hidden></p>
             <p id="doorway-status" class="spatial-note" role="status"></p>
             <div id="doorway-placements" hidden></div>
             <div class="doorway-table" hidden>
@@ -53,6 +66,7 @@ export class HumanScaleRevisionPanel {
         this.propose = find('#doorway-propose');
         this.sender = find('#doorway-sender');
         this.status = find('#doorway-status');
+        this.missionRequest = find('#doorway-mission-request');
         this.comparison = find('#doorway-comparison');
         this.placements = find('#doorway-placements');
         this.table = find('.doorway-table');
@@ -117,18 +131,28 @@ export class HumanScaleRevisionPanel {
             return this.action(async id => {
                 if (file.size > 16384) throw Error('Choose a doorway proposal up to 16 KiB.');
                 const review = await owner.call('human-scale-revision-import', { id, text: await file.text() });
+                this.clearMission();
                 this.show(review, review.duplicate ? 'Proposal already retained. Measurements rechecked.' : undefined);
             });
         };
         find('#doorway-recheck').onclick = () => this.action(async id => {
-            this.show(await owner.call('human-scale-revision-review', { id }));
+            if (this.mission) this.showMission(await owner.call('worktop-mission-latest', { id: this.mission.id }));
+            else this.show(await owner.call('human-scale-revision-review', { id }));
+        });
+        find('#doorway-mission-reopen').onclick = () => this.action(async () => {
+            const mission = await owner.call('worktop-mission-latest');
+            if (mission.id) await this.presentMission(mission);
+            else this.show({}, 'There is no saved worktop mission. Start one in Chat.');
         });
         this.approve.onclick = () => {
             const choice = this.selectedRow();
             if (choice?.status !== 'pending' || choice.approvalBlock) return;
             return this.action(async id => {
-                this.show(await owner.call('human-scale-revision-approve', { id, sha256: choice.proposal.sha256 }),
-                    'Approved. Saved a separate doorway revision.');
+                if (this.mission) {
+                    this.showMission(await owner.call('worktop-mission-approve',
+                        { id: this.mission.id, sha256: choice.proposal.sha256 }));
+                } else this.show(await owner.call('human-scale-revision-approve', { id, sha256: choice.proposal.sha256 }),
+                        'Approved. Saved a separate doorway revision.');
             });
         };
         this.openApproved.onclick = () => {
@@ -137,20 +161,68 @@ export class HumanScaleRevisionPanel {
         };
     }
 
+    async fromChat(text) {
+        const mode = worktopChatMode(text);
+        if (!mode) return false;
+        try {
+            const active = this.owner.scene;
+            const sceneId = this.owner.worldMode ? undefined : active?.id;
+            const mission = await this.owner.call('worktop-mission-chat', { mode, text, sceneId });
+            if (!mission.id) {
+                if (mode === 'answer') return false;
+                this.owner.announce('There is no saved worktop mission. Ask me to find a worktop position.');
+            } else {
+                await this.presentMission(mission);
+                if (mission.phase === 'refused') this.owner.announce(mission.reason);
+                else if (mission.phase === 'clarification') this.owner.announce(mission.question || 'Say “Resume worktop mission” to run the saved request.');
+                else if (mission.phase === 'approved') this.owner.announce('The exact worktop approval was rechecked. You can open the approved scene.');
+                else this.owner.announce('I checked the worktop options in ' + mission.source.title + '. Review the measurements and select the exact placement to approve.');
+            }
+        } catch (error) {
+            this.owner.announce(errorMessage(error));
+        }
+        return true;
+    }
+
+    async presentMission(mission) {
+        if (mission.source) {
+            await this.owner.open(mission.source.id);
+            this.root.parentElement.open = true;
+            this.root.open = true;
+        }
+        this.showMission(mission);
+    }
+
+    clearMission() {
+        this.mission = null;
+        this.missionRequest.hidden = true;
+        this.missionRequest.textContent = '';
+    }
+
+    showMission(mission) {
+        this.mission = mission;
+        this.missionRequest.textContent = 'Chat request · ' + mission.request;
+        this.missionRequest.hidden = false;
+        if (mission.phase === 'clarification') this.show({}, mission.question || 'Resume in Chat to test the saved request.');
+        else if (mission.phase === 'refused') this.show({}, mission.reason);
+        else if (mission.phase === 'approved') this.show(mission.review, 'Exact worktop placement approved. Saved a separate scene.');
+        else this.show(mission.review);
+    }
+
     action(work) {
         return this.owner.action(async () => {
             if (!this.id) return;
             try {
                 await work(this.id);
             } catch (error) {
-                const message = error.message.replace(/^Error invoking remote method '[^']+': (?:Error: )?/, '');
-                this.show({}, message);
+                this.show({}, errorMessage(error));
                 throw error;
             }
         });
     }
 
     bind(scene) {
+        this.clearMission();
         this.id = scene?.id;
         this.relocate.checked = false;
         this.floorMinimum.value = '';
