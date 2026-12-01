@@ -1,0 +1,188 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Fraynix 297 · Verify a worktop comparison in a tight staggered scene</title>
+<style>
+body {background:#101923;color:#e7f0f5;font:16px/1.55 system-ui;margin:0}
+main {max-width:68rem;margin:auto;padding:clamp(16px,5vw,45px)}
+a {color:#9be4d3} h1 {line-height:1.12;font-size:clamp(2rem,5vw,3rem)}
+nav {display:flex;gap:1rem;flex-wrap:wrap} figure {margin:1.35rem 0}
+img {max-width:100%;height:auto;border:1px solid #3b5064;border-radius:8px}
+input,select {font:inherit;max-width:100%;margin:0.3rem 0;padding:0.4rem}
+li {overflow-wrap:anywhere}
+.oracle {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,15rem),1fr));gap:.8rem}
+figure img {display:block}
+.gallery {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,24rem),1fr));gap:1.25rem}
+.gallery figure {margin:0;min-width:0}
+fieldset {border:1px solid #3b5064;border-radius:8px}
+#tool-list {max-height:22rem;overflow:auto}
+#tool-list strong {display:block;color:#9be4d3}
+</style>
+<main><h1>Verify a worktop comparison in a tight staggered scene</h1>
+<p>Read the individual candidate checks and reopen the exact approved result.</p>
+<nav><a href="../../../README-297.md">App guide</a><a href="../296/index.html">Edition 296</a>
+<a href="../../publication297/plan.md">Reproduction</a>
+<a href="staggered-handoff.json" download>Download the authored scene handoff</a>
+<a href="staggered-comparison.json" download>Download the verified comparison</a>
+<a href="staggered-approved.json" download>Download the exact approval</a>
+<a href="staggered-result.json" download>Download all ten candidate results</a>
+<a href="no-preview-staggered-result.json" download>Download the test without a 3D preview</a><a href="#system">System files</a></nav>
+<figure><img src="staggered-review.png" alt="Both worktop alternatives in the tight scene after reopening the pending review"><figcaption>Both worktop alternatives in the tight scene after reopening the pending review</figcaption></figure>
+<figure><img src="staggered-approval.png" alt="The reviewer approves the 63 cm floor margin option"><figcaption>The reviewer approves the 63 cm floor margin option</figcaption></figure>
+<figure><img src="staggered-offline-replay.png" alt="The exact approval and unchosen option reappear after restarting offline"><figcaption>The exact approval and unchosen option reappear after restarting offline</figcaption></figure>
+<figure><img src="staggered-approved-scene.png" alt="The approved scene passes the native clearance check after restart"><figcaption>The approved scene passes the native clearance check after restart</figcaption></figure>
+<h2 id="system">System files</h2>
+<label>Module <select id="modules"><option value="">Choose a module</option></select></label>
+<p><a id="module-link" hidden>Open source</a></p>
+<label>Filter file inventory <input id="filter" type="search"></label><ul id="files"></ul>
+</main>
+<script id="system-data" type="application/json">{
+  "summary": "Compare both verified placements in a tight scene with staggered obstacles.",
+  "modules": [
+    {
+      "title": "Worktop translation and destination checks",
+      "source": "workspace-engine/src/main/java/fraymus/workspace/HumanScaleWorktop.java",
+      "note": "docs/obsidian/305-staggered-worktop.md"
+    },
+    {
+      "title": "Checked review, approval and saved scenes",
+      "source": "workspace-engine/src/main/java/fraymus/workspace/SpatialStore.java",
+      "note": "docs/obsidian/305-staggered-worktop.md"
+    },
+    {
+      "title": "Portable scope and bounded alternative search",
+      "source": "workspace-engine/src/main/java/fraymus/workspace/HumanScaleRevision.java",
+      "note": "docs/obsidian/305-staggered-worktop.md"
+    },
+    {
+      "title": "Recipient and sender review controls",
+      "source": "workspace-desktop/renderer/human-scale-revision.mjs",
+      "note": "docs/obsidian/305-staggered-worktop.md"
+    },
+    {
+      "title": "Staggered fixture and offline approval test",
+      "source": "workspace-desktop/test/human-scale-staggered-integration.cjs",
+      "note": "docs/obsidian/305-staggered-worktop.md"
+    }
+  ],
+  "screenshots": [
+    {
+      "title": "Both worktop alternatives in the tight scene after reopening the pending review",
+      "path": "docs/readmes/297/staggered-review.png"
+    },
+    {
+      "title": "The reviewer approves the 63 cm floor margin option",
+      "path": "docs/readmes/297/staggered-approval.png"
+    },
+    {
+      "title": "The exact approval and unchosen option reappear after restarting offline",
+      "path": "docs/readmes/297/staggered-offline-replay.png"
+    },
+    {
+      "title": "The approved scene passes the native clearance check after restart",
+      "path": "docs/readmes/297/staggered-approved-scene.png"
+    }
+  ],
+  "evidence": [
+    {
+      "title": "Download the authored scene handoff",
+      "path": "docs/readmes/297/staggered-handoff.json"
+    },
+    {
+      "title": "Download the verified comparison",
+      "path": "docs/readmes/297/staggered-comparison.json"
+    },
+    {
+      "title": "Download the exact approval",
+      "path": "docs/readmes/297/staggered-approved.json"
+    },
+    {
+      "title": "Download all ten candidate results",
+      "path": "docs/readmes/297/staggered-result.json"
+    },
+    {
+      "title": "Download the test without a 3D preview",
+      "path": "docs/readmes/297/no-preview-staggered-result.json"
+    },
+    {
+      "title": "Design and reproduction",
+      "path": "docs/publication297/plan.md"
+    }
+  ]
+}</script>
+<script id="inventory-data" type="application/json">[
+  {
+    "path": "docs/obsidian/305-staggered-worktop.canvas",
+    "bytes": 830,
+    "sha256": "120d7865a45ad7601db1c3ca1227571d6b5dc499e642e2a0325f2685d014215f",
+    "hashKind": "utf8-lf"
+  },
+  {
+    "path": "docs/obsidian/305-staggered-worktop.md",
+    "bytes": 352,
+    "sha256": "8395765b4b68cc8f5834b908946814e3cb3aa3c7e63e89b1c5c1e8498e8ec486",
+    "hashKind": "utf8-lf"
+  },
+  {
+    "path": "docs/publication297/plan.md",
+    "bytes": 1733,
+    "sha256": "31b0a8f814f6825556aa3bf7e11649d463b67c115eb82ca293e479a8a44215cf",
+    "hashKind": "utf8-lf"
+  },
+  {
+    "path": "workspace-desktop/renderer/human-scale-revision.mjs",
+    "bytes": 14176,
+    "sha256": "75c3d711c55acda9bc4add8c6d54b8e066a9686142e0f91eddbfd4fd41338967",
+    "hashKind": "utf8-lf"
+  },
+  {
+    "path": "workspace-desktop/test/human-scale-staggered-integration.cjs",
+    "bytes": 14585,
+    "sha256": "eee3e37c13fbdb3483e421f366932cd623e9cfe3997cfc78e29ba6fd2e8a9d23",
+    "hashKind": "utf8-lf"
+  },
+  {
+    "path": "workspace-engine/src/main/java/fraymus/workspace/HumanScaleRevision.java",
+    "bytes": 17479,
+    "sha256": "b15b524acf844dc4f5deec0e4f6054cada9b1f0a657f4caefdc77295c5e42a35",
+    "hashKind": "utf8-lf"
+  },
+  {
+    "path": "workspace-engine/src/main/java/fraymus/workspace/HumanScaleWorktop.java",
+    "bytes": 5048,
+    "sha256": "436307aa48cd2000af995703dd4b91212ca88f0c10f3d8ff8fd8cb88f98b5669",
+    "hashKind": "utf8-lf"
+  },
+  {
+    "path": "workspace-engine/src/main/java/fraymus/workspace/SpatialStore.java",
+    "bytes": 95196,
+    "sha256": "d0a73189e6ff31834deac5b3b525626dd4c0c8c58e8c65777b0b3768314b24e5",
+    "hashKind": "utf8-lf"
+  }
+]</script>
+<script>
+const system = JSON.parse(document.querySelector('#system-data').textContent);
+const inventory = JSON.parse(document.querySelector('#inventory-data').textContent);
+const select = document.querySelector('#modules');
+const link = document.querySelector('#module-link');
+const filter = document.querySelector('#filter');
+for (const item of system.modules) select.add(new Option(item.title,item.source));
+select.addEventListener('change',() => {
+  link.hidden=!select.value;
+  if(select.value) link.href='../../../'+select.value;
+});
+function render() {
+  const match=filter.value.toLowerCase();
+  const rows=inventory.filter(row=>row.path.toLowerCase().includes(match)).map(row=>{
+    const item=document.createElement('li');
+    const file=document.createElement('a');
+    file.href='../../../'+row.path;
+    file.textContent=row.path;
+    item.append(file);
+    return item;
+  });
+  document.querySelector('#files').replaceChildren(...rows);
+}
+filter.addEventListener('input',render);
+render();
+</script></html>

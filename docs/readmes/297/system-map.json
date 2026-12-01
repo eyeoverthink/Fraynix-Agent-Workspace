@@ -1,0 +1,74 @@
+{
+  "summary": "Compare both verified placements in a tight scene with staggered obstacles.",
+  "modules": [
+    {
+      "title": "Worktop translation and destination checks",
+      "source": "workspace-engine/src/main/java/fraymus/workspace/HumanScaleWorktop.java",
+      "note": "docs/obsidian/305-staggered-worktop.md"
+    },
+    {
+      "title": "Checked review, approval and saved scenes",
+      "source": "workspace-engine/src/main/java/fraymus/workspace/SpatialStore.java",
+      "note": "docs/obsidian/305-staggered-worktop.md"
+    },
+    {
+      "title": "Portable scope and bounded alternative search",
+      "source": "workspace-engine/src/main/java/fraymus/workspace/HumanScaleRevision.java",
+      "note": "docs/obsidian/305-staggered-worktop.md"
+    },
+    {
+      "title": "Recipient and sender review controls",
+      "source": "workspace-desktop/renderer/human-scale-revision.mjs",
+      "note": "docs/obsidian/305-staggered-worktop.md"
+    },
+    {
+      "title": "Staggered fixture and offline approval test",
+      "source": "workspace-desktop/test/human-scale-staggered-integration.cjs",
+      "note": "docs/obsidian/305-staggered-worktop.md"
+    }
+  ],
+  "screenshots": [
+    {
+      "title": "Both worktop alternatives in the tight scene after reopening the pending review",
+      "path": "docs/readmes/297/staggered-review.png"
+    },
+    {
+      "title": "The reviewer approves the 63 cm floor margin option",
+      "path": "docs/readmes/297/staggered-approval.png"
+    },
+    {
+      "title": "The exact approval and unchosen option reappear after restarting offline",
+      "path": "docs/readmes/297/staggered-offline-replay.png"
+    },
+    {
+      "title": "The approved scene passes the native clearance check after restart",
+      "path": "docs/readmes/297/staggered-approved-scene.png"
+    }
+  ],
+  "evidence": [
+    {
+      "title": "Download the authored scene handoff",
+      "path": "docs/readmes/297/staggered-handoff.json"
+    },
+    {
+      "title": "Download the verified comparison",
+      "path": "docs/readmes/297/staggered-comparison.json"
+    },
+    {
+      "title": "Download the exact approval",
+      "path": "docs/readmes/297/staggered-approved.json"
+    },
+    {
+      "title": "Download all ten candidate results",
+      "path": "docs/readmes/297/staggered-result.json"
+    },
+    {
+      "title": "Download the test without a 3D preview",
+      "path": "docs/readmes/297/no-preview-staggered-result.json"
+    },
+    {
+      "title": "Design and reproduction",
+      "path": "docs/publication297/plan.md"
+    }
+  ]
+}

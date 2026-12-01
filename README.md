@@ -2,6 +2,6 @@
 
 [Download and run on Mac, Linux or Windows](docs/INSTALL.md) · [Capability guide](README-287.md)
 
-[Edition 296 — Compare both verified worktop positions](README-296.md) · [Previous edition](README-295.md) · [Offline guide](docs/readmes/296/index.html) · [Full history](docs/readmes/INDEX.md)
+[Edition 297 — Verify a worktop comparison in a tight staggered scene](README-297.md) · [Previous edition](README-296.md) · [Offline guide](docs/readmes/297/index.html) · [Full history](docs/readmes/INDEX.md)
 
-Review the nearest verified placement in each direction with measured floor margin and passage clearance. Approve one exact proposal and replay the decision offline.
+Compare two measured worktop positions around staggered obstacles, then reopen the exact approval offline.

@@ -1,3 +1,7 @@
+## Edition 297 — Verify a worktop comparison in a tight staggered scene
+
+2026-11-30. Tested ten candidates in a compact scene with three staggered obstructions. X 1.35 m and 2.25 m both cleared a 1.82 m doorway with 3 cm per side and 4 cm overhead. Their floor margins were 63 cm and 7.5 cm. The 1.78 m doorway control was refused by the comparison. The longer move was approved explicitly, the other option stayed in the record, and both reappeared offline with the original protected. See [README-297](README-297.md) and [the implementation plan](docs/publication297/plan.md).
+
 ## Edition 296 — Compare both verified worktop positions
 
 2026-11-30. Spatial compared both nearest directions for a blocked X 1.95 m request. X 1.55 m left 92.5 cm of floor margin and X 2.35 m left 12.5 cm. Both measured 12 cm per side and 29 cm overhead. Java replayed the complete comparison and retained the exact approved option and its unchosen peer after offline restart. The no-preview, Blender, media restart and physics-clock regressions passed locally. See [README-296](README-296.md) and [the implementation plan](docs/publication296/plan.md).
