@@ -1,3 +1,7 @@
+## Edition 300 CI follow-up
+
+2026-12-01. The first portable run omitted the Edition 299 comparison from its sparse checkout, so the compatibility check could not open the file. The runner now includes that edition’s archive directory. A local check of the sparse rules confirms that they include the archived comparison and the test, with the Edition 300 archive outside the selection. [First hosted failure](https://github.com/eyeoverthink/Fraynix-Agent-Workspace/actions/runs/46724068691/job/142917065305)
+
 ## Edition 300 — Search farther when worktop margins fall short
 
 2026-12-01. Worktop comparisons keep searching within 50 cm when the nearest native-clear placements miss a requested margin. The staggered scene found X 2.35 m with 22.5 cm of floor margin and at least 6.4 cm of obstacle clearance. At a 6.5 cm minimum the search refused and wrote no export. Exact approval, the skipped placement evidence, and the original scene survived offline restart. The prior comparison and Edition 299 transfer tests passed locally. See [README-300](../README-300.md) and [the implementation plan](publication300/plan.md).
