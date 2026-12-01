@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "latest": 298,
+  "latest": 299,
   "canonicalization": "UTF-8 without BOM; CRLF normalized to LF for text",
   "editions": [
     {
@@ -273178,6 +273178,85 @@
         {
           "path": "docs/readmes/298/system-map.json",
           "sha256": "23e76bdc58f44391beed96dcbd25521c65590f9d1d3904e1ab7cf30b0b6b3854",
+          "kind": "text"
+        }
+      ]
+    },
+    {
+      "number": 299,
+      "date": "2026-12-01",
+      "title": "Require minimum floor and obstacle margins for worktop approval",
+      "status": "published",
+      "markdown": "README-299.md",
+      "markdownSha256": "3ef88c138b6086fb4463cd8e11f9bcae77e0a5b349c041c75e90fd259ee0e3e5",
+      "snapshotDirectory": "docs/readmes/299",
+      "companion": "docs/readmes/299/index.html",
+      "tag": "readme-299",
+      "sourceBaseline": "d06869238df57ef79f3ae97dba19f2f1afa33256",
+      "snapshotFiles": [
+        {
+          "path": "docs/readmes/299/file-inventory.json",
+          "sha256": "d0a8d6625890de31049bd8f4d92d40eb14de0e665e76553adb6c969c0a53ee13",
+          "kind": "text"
+        },
+        {
+          "path": "docs/readmes/299/FILE_TREE.md",
+          "sha256": "927cdc1b3357d03979fea6f0cf338e4bb3b287413c2e440b0b71b510b01cb240",
+          "kind": "text"
+        },
+        {
+          "path": "docs/readmes/299/index.html",
+          "sha256": "072db8a54cd632bb99748020c5261bdf21bfb256a0d2e06b38e0b128f2f13e94",
+          "kind": "text"
+        },
+        {
+          "path": "docs/readmes/299/no-preview-staggered-result.json",
+          "sha256": "4d3a122512c1017963c0917f7b135d94b76f6f87bf3f27c8164e7016981bde32",
+          "kind": "text"
+        },
+        {
+          "path": "docs/readmes/299/staggered-approved-scene.png",
+          "sha256": "1d66d27cedd550fff58604b9e3b4c97deab175c721d17664885dda91a1102c84",
+          "kind": "binary"
+        },
+        {
+          "path": "docs/readmes/299/staggered-approved.json",
+          "sha256": "50dc107d1e6ae8da0329d6e70dd9bb87578ab3a5114872dbaf62ce0d69d47fe7",
+          "kind": "text"
+        },
+        {
+          "path": "docs/readmes/299/staggered-comparison.json",
+          "sha256": "2abc90f2aa5b997adad568ced797e6a40391b2c679916f58fc2114319253a53d",
+          "kind": "text"
+        },
+        {
+          "path": "docs/readmes/299/staggered-handoff.json",
+          "sha256": "e511f6588512ed1d29f375b13c4ca5a8dc51d4b19e25677ffb96687b86b6e6b4",
+          "kind": "text"
+        },
+        {
+          "path": "docs/readmes/299/staggered-offline-replay.png",
+          "sha256": "0cb681c0c23396304884f50891511a4596c6b169c5e462ad62453ce16888119c",
+          "kind": "binary"
+        },
+        {
+          "path": "docs/readmes/299/staggered-refused.png",
+          "sha256": "71c979db94c423698477a5d1c6928ad4cf830448cd4f40e36f4616c4b47ddfc8",
+          "kind": "binary"
+        },
+        {
+          "path": "docs/readmes/299/staggered-result.json",
+          "sha256": "be4ca27ce11b97d3796ea06a43e3978cef18b57bfce441d2e65b12fb3107e21e",
+          "kind": "text"
+        },
+        {
+          "path": "docs/readmes/299/staggered-review.png",
+          "sha256": "3c614f9eb59cbb70623aa48e36f3d41851ade74d906a5a72635c2932409053d6",
+          "kind": "binary"
+        },
+        {
+          "path": "docs/readmes/299/system-map.json",
+          "sha256": "a5a3200b1dd4975e26ad1bffc9e2ad875456ba360fcc9d99e015daa947c956f4",
           "kind": "text"
         }
       ]

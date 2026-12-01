@@ -1,0 +1,199 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Fraynix 299 · Require minimum floor and obstacle margins for worktop approval</title>
+<style>
+body {background:#101923;color:#e7f0f5;font:16px/1.55 system-ui;margin:0}
+main {max-width:68rem;margin:auto;padding:clamp(16px,5vw,45px)}
+a {color:#9be4d3} h1 {line-height:1.12;font-size:clamp(2rem,5vw,3rem)}
+nav {display:flex;gap:1rem;flex-wrap:wrap} figure {margin:1.35rem 0}
+img {max-width:100%;height:auto;border:1px solid #3b5064;border-radius:8px}
+input,select {font:inherit;max-width:100%;margin:0.3rem 0;padding:0.4rem}
+li {overflow-wrap:anywhere}
+.oracle {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,15rem),1fr));gap:.8rem}
+figure img {display:block}
+.gallery {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,24rem),1fr));gap:1.25rem}
+.gallery figure {margin:0;min-width:0}
+fieldset {border:1px solid #3b5064;border-radius:8px}
+#tool-list {max-height:22rem;overflow:auto}
+#tool-list strong {display:block;color:#9be4d3}
+</style>
+<main><h1>Require minimum floor and obstacle margins for worktop approval</h1>
+<p>See the recorded requirements and exact result after offline restart.</p>
+<nav><a href="../../../README-299.md">App guide</a><a href="../298/index.html">Edition 298</a>
+<a href="../../publication299/plan.md">Reproduction</a>
+<a href="staggered-handoff.json" download>Download the authored scene handoff</a>
+<a href="staggered-comparison.json" download>Download the verified comparison with minimums</a>
+<a href="staggered-approved.json" download>Download the exact approval and refusal reason</a>
+<a href="staggered-result.json" download>Download the acceptance results</a>
+<a href="no-preview-staggered-result.json" download>Download the test without a 3D preview</a><a href="#system">System files</a></nav>
+<figure><img src="staggered-refused.png" alt="A 64 cm floor minimum refuses both options and produces no export"><figcaption>A 64 cm floor minimum refuses both options and produces no export</figcaption></figure>
+<figure><img src="staggered-review.png" alt="The sender sees the requirements and the specific shortfalls before approval"><figcaption>The sender sees the requirements and the specific shortfalls before approval</figcaption></figure>
+<figure><img src="staggered-offline-replay.png" alt="Offline replay retains the exact approval and the below-minimum option"><figcaption>Offline replay retains the exact approval and the below-minimum option</figcaption></figure>
+<figure><img src="staggered-approved-scene.png" alt="The separately saved scene passes the native passage check again"><figcaption>The separately saved scene passes the native passage check again</figcaption></figure>
+<h2 id="system">System files</h2>
+<label>Module <select id="modules"><option value="">Choose a module</option></select></label>
+<p><a id="module-link" hidden>Open source</a></p>
+<label>Filter file inventory <input id="filter" type="search"></label><ul id="files"></ul>
+</main>
+<script id="system-data" type="application/json">{
+  "summary": "Select a worktop placement that meets both requested margins.",
+  "modules": [
+    {
+      "title": "Worktop translation and destination checks",
+      "source": "workspace-engine/src/main/java/fraymus/workspace/HumanScaleWorktop.java",
+      "note": "docs/obsidian/307-worktop-minimums.md"
+    },
+    {
+      "title": "Checked review, approval and saved scenes",
+      "source": "workspace-engine/src/main/java/fraymus/workspace/SpatialStore.java",
+      "note": "docs/obsidian/307-worktop-minimums.md"
+    },
+    {
+      "title": "Portable scope and bounded alternative search",
+      "source": "workspace-engine/src/main/java/fraymus/workspace/HumanScaleRevision.java",
+      "note": "docs/obsidian/307-worktop-minimums.md"
+    },
+    {
+      "title": "Recipient and sender review controls",
+      "source": "workspace-desktop/renderer/human-scale-revision.mjs",
+      "note": "docs/obsidian/307-worktop-minimums.md"
+    },
+    {
+      "title": "Worktop minimums and offline approval test",
+      "source": "workspace-desktop/test/human-scale-staggered-integration.cjs",
+      "note": "docs/obsidian/307-worktop-minimums.md"
+    },
+    {
+      "title": "Approved scene margin replay",
+      "source": "workspace-engine/src/main/java/fraymus/workspace/HumanScaleHandoff.java",
+      "note": "docs/obsidian/307-worktop-minimums.md"
+    }
+  ],
+  "screenshots": [
+    {
+      "title": "A 64 cm floor minimum refuses both options and produces no export",
+      "path": "docs/readmes/299/staggered-refused.png"
+    },
+    {
+      "title": "The sender sees the requirements and the specific shortfalls before approval",
+      "path": "docs/readmes/299/staggered-review.png"
+    },
+    {
+      "title": "Offline replay retains the exact approval and the below-minimum option",
+      "path": "docs/readmes/299/staggered-offline-replay.png"
+    },
+    {
+      "title": "The separately saved scene passes the native passage check again",
+      "path": "docs/readmes/299/staggered-approved-scene.png"
+    }
+  ],
+  "evidence": [
+    {
+      "title": "Download the authored scene handoff",
+      "path": "docs/readmes/299/staggered-handoff.json"
+    },
+    {
+      "title": "Download the verified comparison with minimums",
+      "path": "docs/readmes/299/staggered-comparison.json"
+    },
+    {
+      "title": "Download the exact approval and refusal reason",
+      "path": "docs/readmes/299/staggered-approved.json"
+    },
+    {
+      "title": "Download the acceptance results",
+      "path": "docs/readmes/299/staggered-result.json"
+    },
+    {
+      "title": "Download the test without a 3D preview",
+      "path": "docs/readmes/299/no-preview-staggered-result.json"
+    },
+    {
+      "title": "Design and reproduction",
+      "path": "docs/publication299/plan.md"
+    }
+  ]
+}</script>
+<script id="inventory-data" type="application/json">[
+  {
+    "path": "docs/obsidian/307-worktop-minimums.canvas",
+    "bytes": 830,
+    "sha256": "a6e21d8a030c6e42758b0d1bb223bcc0ca5463537da844d6ec6b8d24b49e6ceb",
+    "hashKind": "utf8-lf"
+  },
+  {
+    "path": "docs/obsidian/307-worktop-minimums.md",
+    "bytes": 305,
+    "sha256": "c7ef42c5ed86a2f93571b22cdf31d1a71275eccd35153f2c1092346afd056d75",
+    "hashKind": "utf8-lf"
+  },
+  {
+    "path": "docs/publication299/plan.md",
+    "bytes": 1843,
+    "sha256": "7eaeb6535b84652eb5b45ce04bbfe02204ea4473832c8bac7281218bbd0f464b",
+    "hashKind": "utf8-lf"
+  },
+  {
+    "path": "workspace-desktop/renderer/human-scale-revision.mjs",
+    "bytes": 16695,
+    "sha256": "8d0837a1284696e2b9edc5c13f392e864e8cc4c0e52e8ae8b04086e7cc9432ac",
+    "hashKind": "utf8-lf"
+  },
+  {
+    "path": "workspace-desktop/test/human-scale-staggered-integration.cjs",
+    "bytes": 20898,
+    "sha256": "ae6285ee01a642e69aa408addd6b2e1589250ffe58bf62acba822d7c9b1f361b",
+    "hashKind": "utf8-lf"
+  },
+  {
+    "path": "workspace-engine/src/main/java/fraymus/workspace/HumanScaleHandoff.java",
+    "bytes": 10484,
+    "sha256": "9b800f3c0e5ba3ba7240360566034aa5ec7fa894ed2bae9d7361a47197f726b1",
+    "hashKind": "utf8-lf"
+  },
+  {
+    "path": "workspace-engine/src/main/java/fraymus/workspace/HumanScaleRevision.java",
+    "bytes": 23927,
+    "sha256": "745594c1fec432d8a9b655d611dba1c2d30b6e837c69b0a9ba4f0b9dd3a48fee",
+    "hashKind": "utf8-lf"
+  },
+  {
+    "path": "workspace-engine/src/main/java/fraymus/workspace/HumanScaleWorktop.java",
+    "bytes": 5166,
+    "sha256": "2a4ec940f06ba2c7b0d31e5f39f9838f8fe9bdad518d3917ed54b12e3077d34e",
+    "hashKind": "utf8-lf"
+  },
+  {
+    "path": "workspace-engine/src/main/java/fraymus/workspace/SpatialStore.java",
+    "bytes": 95366,
+    "sha256": "8f9795fda5af2ac0546025c840d15526600b2fe4ce249bfb839574e2caecfdbf",
+    "hashKind": "utf8-lf"
+  }
+]</script>
+<script>
+const system = JSON.parse(document.querySelector('#system-data').textContent);
+const inventory = JSON.parse(document.querySelector('#inventory-data').textContent);
+const select = document.querySelector('#modules');
+const link = document.querySelector('#module-link');
+const filter = document.querySelector('#filter');
+for (const item of system.modules) select.add(new Option(item.title,item.source));
+select.addEventListener('change',() => {
+  link.hidden=!select.value;
+  if(select.value) link.href='../../../'+select.value;
+});
+function render() {
+  const match=filter.value.toLowerCase();
+  const rows=inventory.filter(row=>row.path.toLowerCase().includes(match)).map(row=>{
+    const item=document.createElement('li');
+    const file=document.createElement('a');
+    file.href='../../../'+row.path;
+    file.textContent=row.path;
+    item.append(file);
+    return item;
+  });
+  document.querySelector('#files').replaceChildren(...rows);
+}
+filter.addEventListener('input',render);
+render();
+</script></html>

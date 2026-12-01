@@ -1,0 +1,79 @@
+{
+  "summary": "Select a worktop placement that meets both requested margins.",
+  "modules": [
+    {
+      "title": "Worktop translation and destination checks",
+      "source": "workspace-engine/src/main/java/fraymus/workspace/HumanScaleWorktop.java",
+      "note": "docs/obsidian/307-worktop-minimums.md"
+    },
+    {
+      "title": "Checked review, approval and saved scenes",
+      "source": "workspace-engine/src/main/java/fraymus/workspace/SpatialStore.java",
+      "note": "docs/obsidian/307-worktop-minimums.md"
+    },
+    {
+      "title": "Portable scope and bounded alternative search",
+      "source": "workspace-engine/src/main/java/fraymus/workspace/HumanScaleRevision.java",
+      "note": "docs/obsidian/307-worktop-minimums.md"
+    },
+    {
+      "title": "Recipient and sender review controls",
+      "source": "workspace-desktop/renderer/human-scale-revision.mjs",
+      "note": "docs/obsidian/307-worktop-minimums.md"
+    },
+    {
+      "title": "Worktop minimums and offline approval test",
+      "source": "workspace-desktop/test/human-scale-staggered-integration.cjs",
+      "note": "docs/obsidian/307-worktop-minimums.md"
+    },
+    {
+      "title": "Approved scene margin replay",
+      "source": "workspace-engine/src/main/java/fraymus/workspace/HumanScaleHandoff.java",
+      "note": "docs/obsidian/307-worktop-minimums.md"
+    }
+  ],
+  "screenshots": [
+    {
+      "title": "A 64 cm floor minimum refuses both options and produces no export",
+      "path": "docs/readmes/299/staggered-refused.png"
+    },
+    {
+      "title": "The sender sees the requirements and the specific shortfalls before approval",
+      "path": "docs/readmes/299/staggered-review.png"
+    },
+    {
+      "title": "Offline replay retains the exact approval and the below-minimum option",
+      "path": "docs/readmes/299/staggered-offline-replay.png"
+    },
+    {
+      "title": "The separately saved scene passes the native passage check again",
+      "path": "docs/readmes/299/staggered-approved-scene.png"
+    }
+  ],
+  "evidence": [
+    {
+      "title": "Download the authored scene handoff",
+      "path": "docs/readmes/299/staggered-handoff.json"
+    },
+    {
+      "title": "Download the verified comparison with minimums",
+      "path": "docs/readmes/299/staggered-comparison.json"
+    },
+    {
+      "title": "Download the exact approval and refusal reason",
+      "path": "docs/readmes/299/staggered-approved.json"
+    },
+    {
+      "title": "Download the acceptance results",
+      "path": "docs/readmes/299/staggered-result.json"
+    },
+    {
+      "title": "Download the test without a 3D preview",
+      "path": "docs/readmes/299/no-preview-staggered-result.json"
+    },
+    {
+      "title": "Design and reproduction",
+      "path": "docs/publication299/plan.md"
+    }
+  ]
+}

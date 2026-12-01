@@ -1,3 +1,7 @@
+## Edition 299 — Require minimum floor and obstacle margins for worktop approval
+
+2026-12-01. Optional floor and obstacle requirements are bound to a worktop comparison and checked by Java during export, approval, and replay. With 12 cm and 3 cm minimums only X 1.35 m qualifies. A 64 cm floor minimum writes no export. The below-minimum option, its reason, and the exact approved choice survive restart. The tests cover equality, one exact position, altered evidence, the disabled-preview path, and earlier comparisons. See [README-299](../README-299.md) and [the implementation plan](publication299/plan.md).
+
 ## Edition 298 CI follow-up
 
 2026-12-01. The first portable Windows workflow lost its Electron inspector context during tile-recipient startup. The test launcher now polls readiness across a context reset while the process is alive and collects startup logs when the tile test fails. The full tile export, clean-project import, and staggered worktop replay passed locally with the change. The Windows tile test runs immediately after setup in CI. [First hosted failure](https://github.com/eyeoverthink/Fraynix-Agent-Workspace/actions/runs/46690642473/job/142796779509)

@@ -2,6 +2,6 @@
 
 [Download and run on Mac, Linux or Windows](docs/INSTALL.md) · [Capability guide](README-287.md)
 
-[Edition 298 — Compare conservative obstacle gaps before worktop approval](README-298.md) · [Previous edition](README-297.md) · [Offline guide](docs/readmes/298/index.html) · [Full history](docs/readmes/INDEX.md)
+[Edition 299 — Require minimum floor and obstacle margins for worktop approval](README-299.md) · [Previous edition](README-298.md) · [Offline guide](docs/readmes/299/index.html) · [Full history](docs/readmes/INDEX.md)
 
-Compare how close each verified worktop placement comes to a nearby collider before approving one exact option.
+Set your worktop margin requirements, review the checked positions, and approve one exact option that meets both.

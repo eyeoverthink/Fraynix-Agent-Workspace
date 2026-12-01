@@ -1,5 +1,7 @@
 [Edition166 — guarded domain and archive rehearsal](../../README-166.md) | [Offline guide](166/index.html)
 
+[Edition 299 — Require minimum floor and obstacle margins for worktop approval](../../README-299.md) · [Walkthrough](299/index.html)
+
 [Edition 298 — Compare conservative obstacle gaps before worktop approval](../../README-298.md) · [Walkthrough](298/index.html)
 
 [Edition 297 — Verify a worktop comparison in a tight staggered scene](../../README-297.md) · [Walkthrough](297/index.html)
