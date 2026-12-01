@@ -1,10 +1,13 @@
 package fraymus.workspace;
 
+import org.json.JSONArray;
 import org.json.JSONObject;
 
 import java.math.BigDecimal;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.UUID;
 
 /** Portable doorway and worktop proposal rebuilt from the original scene by both projects. */
@@ -12,18 +15,23 @@ final class HumanScaleRevision {
     private static final String WIDTH_FORMAT = "fraynix.human-scale-revision-v1";
     private static final String WORKTOP_FORMAT = "fraynix.human-scale-revision-v2";
     private static final String ALTERNATIVE_FORMAT = "fraynix.human-scale-revision-v3";
+    private static final String DIRECTIONAL_FORMAT = "fraynix.human-scale-revision-v4";
+    private static final String COMPARISON_FORMAT = "fraynix.human-scale-worktop-comparison-v1";
     private static final int SEARCH_STEPS = 5;
     private static final String LEFT = "human-study-left";
     private static final String RIGHT = "human-study-right";
     private static final String HEADER = "human-study-header";
     private static final double EPS = 1e-6;
 
-    record Edit(double width, Double worktopX, Double requestedX) {
+    record Edit(double width, Double worktopX, Double requestedX, boolean directional) {
         String format() {
+            if (directional) return DIRECTIONAL_FORMAT;
             if (requestedX != null) return ALTERNATIVE_FORMAT;
             return worktopX == null ? WIDTH_FORMAT : WORKTOP_FORMAT;
         }
     }
+
+    private record Search(Review review, int checked) {}
 
     record Review(JSONObject proposal, JSONObject before, JSONObject after, JSONObject candidate, JSONObject worktop) {
         JSONObject details(JSONObject row) {
@@ -55,40 +63,75 @@ final class HumanScaleRevision {
             return measure(parent, handoff, edit, null, nativeDir);
         } catch (HumanScaleWorktop.Occupied occupied) {
             if (!findAlternative) throw occupied;
-            return findAlternative(parent, handoff, edit, occupied, nativeDir);
+            // Preserve the nearest-position mode's higher-X tiebreak.
+            var result = search(parent, handoff, edit, occupied, new int[]{1, -1}, false, nativeDir);
+            if (result.review() != null) return result.review();
+            throw exhausted(occupied, result.checked());
         }
     }
 
-    private static Review findAlternative(JSONObject parent, JSONObject handoff, Edit requested,
-                                          HumanScaleWorktop.Occupied occupied, Path nativeDir) throws Exception {
+    static List<Review> comparePlacements(JSONObject parent, JSONObject handoff, Edit requested, Path nativeDir)
+            throws Exception {
+        if (requested.worktopX() == null)
+            throw new IllegalArgumentException("Set a worktop target before comparing nearby positions.");
+        try {
+            return List.of(measure(parent, handoff, requested, null, nativeDir));
+        } catch (HumanScaleWorktop.Occupied occupied) {
+            var reviews = new ArrayList<Review>(2);
+            int checked = 0;
+            for (int direction : new int[]{-1, 1}) {
+                var result = search(parent, handoff, requested, occupied, new int[]{direction}, true, nativeDir);
+                checked += result.checked();
+                if (result.review() != null) reviews.add(result.review());
+            }
+            if (!reviews.isEmpty()) return reviews;
+            throw exhausted(occupied, checked);
+        }
+    }
+
+    private static IllegalArgumentException exhausted(HumanScaleWorktop.Occupied occupied, int checked) {
+        return new IllegalArgumentException(occupied.getMessage()
+                + " No clear lateral alternative within 0.50 m after " + checked + " checks.");
+    }
+
+    private static Search search(JSONObject parent, JSONObject handoff, Edit requested,
+                                 HumanScaleWorktop.Occupied occupied, int[] directions, boolean directional, Path nativeDir)
+            throws Exception {
         BigDecimal center = BigDecimal.valueOf(requested.worktopX());
         int checked = 0;
         for (int distance = 1; distance <= SEARCH_STEPS; distance++) {
-            // Prefer positive X when equally distant candidates both pass.
-            for (int direction : new int[]{1, -1}) {
+            for (int direction : directions) {
                 double x = center.add(BigDecimal.valueOf((long) direction * distance, 1)).doubleValue();
                 if (Math.abs(x) > 20 || HumanScaleWorktop.isOriginalX(parent, x)) continue;
-                var edit = new Edit(requested.width(), x, requested.worktopX());
+                var edit = new Edit(requested.width(), x, requested.worktopX(), directional);
                 var alternate = new JSONObject().put("requestedXM", requested.worktopX())
                         .put("occupiedBy", occupied.sourceId)
                         .put("occupiedLabel", object(parent, occupied.sourceId).getString("label"))
                         .put("candidatesChecked", ++checked);
                 try {
                     var review = measure(parent, handoff, edit, alternate, nativeDir);
-                    if ("clear".equals(review.after().getString("status"))) return review;
+                    if ("clear".equals(review.after().getString("status"))) return new Search(review, checked);
                 } catch (HumanScaleWorktop.Occupied | HumanScaleWorktop.OutsideFloor unavailable) {
                     // Each candidate has an independent destination check.
                 }
             }
         }
-        throw new IllegalArgumentException(occupied.getMessage()
-                + " No clear lateral alternative within 0.50 m after " + checked + " checks.");
+        return new Search(null, checked);
     }
 
     static Review replay(JSONObject parent, JSONObject handoff, JSONObject proposal, Path nativeDir) throws Exception {
         var edit = edit(proposal);
         if (edit.requestedX() == null) return measure(parent, handoff, edit, null, nativeDir);
-        return offer(parent, handoff, new Edit(edit.width(), edit.requestedX(), null), true, nativeDir);
+        var requested = new Edit(edit.width(), edit.requestedX(), null, false);
+        if (!edit.directional()) return offer(parent, handoff, requested, true, nativeDir);
+        try {
+            measure(parent, handoff, requested, null, nativeDir);
+        } catch (HumanScaleWorktop.Occupied occupied) {
+            int direction = edit.worktopX() < edit.requestedX() ? -1 : 1;
+            var result = search(parent, handoff, requested, occupied, new int[]{direction}, true, nativeDir);
+            if (result.review() != null) return result.review();
+        }
+        throw new IllegalArgumentException("Fresh native replay differs from the proposed revision.");
     }
 
     private static Review measure(JSONObject parent, JSONObject handoff, Edit edit, JSONObject alternative,
@@ -107,28 +150,76 @@ final class HumanScaleRevision {
             proposal.put("worktopXM", edit.worktopX());
             worktop = new JSONObject().put("fromXM", HumanScaleWorktop.x(parent)).put("toXM", edit.worktopX());
         }
-        if (alternative != null) proposal.put("alternative", alternative);
+        if (alternative != null) {
+            if (edit.directional()) alternative.put("floorMarginM", HumanScaleWorktop.floorMargin(candidate));
+            proposal.put("alternative", alternative);
+        }
         return new Review(HumanScaleHandoff.seal(proposal), handoff.getJSONObject("expected"), measured, candidate, worktop);
     }
 
-    static JSONObject parse(String text) {
+    record Transfer(JSONObject bundle, List<JSONObject> proposals) {}
+
+    static Transfer parseTransfer(String text) {
         if (text.getBytes(StandardCharsets.UTF_8).length > 16_384)
-            throw new IllegalArgumentException("Choose a doorway proposal up to 16 KiB.");
+            throw new IllegalArgumentException("Choose a doorway proposal or comparison up to 16 KiB.");
         var value = new JSONObject(text);
-        check(value);
-        return value;
+        if (!COMPARISON_FORMAT.equals(value.optString("format"))) {
+            check(value);
+            if (edit(value).directional())
+                throw new IllegalArgumentException("Import the full worktop comparison for this proposal.");
+            return new Transfer(null, List.of(value));
+        }
+        SpatialScene.keys(value, "format", "proposals", "sha256");
+        var options = value.getJSONArray("proposals");
+        if (options.isEmpty() || options.length() > 2 || !HumanScaleHandoff.checksumMatches(value))
+            throw new IllegalArgumentException("The worktop comparison checksum or placement count is invalid.");
+        var proposals = new ArrayList<JSONObject>(options.length());
+        for (int i = 0; i < options.length(); i++) {
+            var proposal = options.getJSONObject(i);
+            check(proposal);
+            if (!edit(proposal).directional())
+                throw new IllegalArgumentException("A worktop comparison needs verified directional proposals.");
+            proposals.add(proposal);
+        }
+        return new Transfer(value, proposals);
+    }
+
+    static JSONObject comparisonPayload(List<Review> reviews) {
+        var primary = reviews.getFirst().proposal();
+        if (!edit(primary).directional()) return primary;
+        return HumanScaleHandoff.seal(new JSONObject().put("format", COMPARISON_FORMAT)
+                .put("proposals", new JSONArray(reviews.stream().map(Review::proposal).toList())));
+    }
+
+    static List<Review> verifyTransfer(JSONObject parent, JSONObject handoff, Transfer transfer, Path nativeDir)
+            throws Exception {
+        if (transfer.bundle() == null) return List.of();
+        for (var proposal : transfer.proposals()) bind(handoff, proposal);
+        var edit = edit(transfer.proposals().getFirst());
+        var requested = new Edit(edit.width(), edit.requestedX(), null, false);
+        var reviews = comparePlacements(parent, handoff, requested, nativeDir);
+        if (!comparisonPayload(reviews).getString("sha256").equals(transfer.bundle().getString("sha256")))
+            throw new IllegalArgumentException("Fresh native replay differs from the full worktop comparison.");
+        return reviews;
     }
 
     static void check(JSONObject value) {
         SpatialScene.keys(value, "format", "handoffSha256", "sourceSha256", "sourceSceneId", "recipientSceneId",
                 "widthM", "worktopXM", "alternative", "revisedSourceSha256", "measured", "sha256");
         var edit = edit(value);
+        if (edit.directional() && edit.requestedX() == null)
+            throw new IllegalArgumentException("A directional proposal needs the original worktop target.");
         if (edit.requestedX() != null) {
             var alternative = value.getJSONObject("alternative");
-            SpatialScene.keys(alternative, "requestedXM", "occupiedBy", "occupiedLabel", "candidatesChecked");
+            if (edit.directional()) {
+                SpatialScene.keys(alternative, "requestedXM", "occupiedBy", "occupiedLabel", "candidatesChecked", "floorMarginM");
+                SpatialScene.number(alternative, "floorMarginM", 0, 100);
+            } else {
+                SpatialScene.keys(alternative, "requestedXM", "occupiedBy", "occupiedLabel", "candidatesChecked");
+            }
             SpatialScene.text(alternative, "occupiedBy", 80);
             SpatialScene.text(alternative, "occupiedLabel", 100);
-            double checks = SpatialScene.number(alternative, "candidatesChecked", 1, 2 * SEARCH_STEPS);
+            double checks = SpatialScene.number(alternative, "candidatesChecked", 1, edit.directional() ? SEARCH_STEPS : 2 * SEARCH_STEPS);
             if (checks != Math.rint(checks) || edit.worktopX() == null ||
                     Math.abs(edit.worktopX() - edit.requestedX()) > .50 + EPS ||
                     Math.abs(edit.worktopX() - edit.requestedX()) < EPS)
@@ -153,7 +244,7 @@ final class HumanScaleRevision {
         Double worktopX = value.has("worktopXM") ? SpatialScene.number(value, "worktopXM", -20, 20) : null;
         Double requested = value.has("alternative") ?
                 SpatialScene.number(value.getJSONObject("alternative"), "requestedXM", -20, 20) : null;
-        return new Edit(width, worktopX, requested);
+        return new Edit(width, worktopX, requested, DIRECTIONAL_FORMAT.equals(value.optString("format")));
     }
 
     static void bind(JSONObject handoff, JSONObject proposal) {

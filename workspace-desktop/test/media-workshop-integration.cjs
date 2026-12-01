@@ -179,7 +179,8 @@ async function main() {
 
         ({app,page} = await launch(target,args));
         await enter();
-        await page.locator('#media-level').setInputFiles(path.join(output, 'sprite-relay.json'));
+        // File injection does not wait for the renderer's initial saved-level lookup.
+        await page.locator('#media-level:enabled').setInputFiles(path.join(output, 'sprite-relay.json'));
         await mediaStatus('Opened editable level');
         assert.equal((await api('latest')).sprite.sha256, level.sprite.sha256);
         const changed = structuredClone(editable);
@@ -223,6 +224,10 @@ async function main() {
             liveDraftPreview:true, standaloneReset:true, standaloneNetworkBlocked:true, platform:process.platform};
         await fs.writeFile(path.join(output, 'media-evidence.json'), JSON.stringify(report,null,2) + '\n');
         console.log(JSON.stringify(report));
+    } catch (error) {
+        if (page && !page.isClosed())
+            await page.locator('body').innerText().then(text=>fs.writeFile(path.join(output,'failure.txt'),text)).catch(()=>{});
+        throw error;
     } finally {
         await app?.close().catch(()=>{});
         if (server.listening) await new Promise(resolve => server.close(resolve));

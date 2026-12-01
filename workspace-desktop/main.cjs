@@ -1391,7 +1391,8 @@ ipcMain.handle('workspace:request',async(event,input)=>{
       if(input.command==='human-scale-revision-offer'){
         const result=await api('/api/spatial/'+input.command,input.args);
         const {download,...review}=result;
-        review.saved=await nativeExports.save(input.command,'fraynix-doorway-revision.json',download.text,
+        const extension = result.comparison ? 'fraynix-worktop-comparison.json' : 'fraynix-doorway-revision.json';
+        review.saved=await nativeExports.save(input.command,extension,download.text,
           {sceneId:input.args.id,recordSha256:download.recordSha256},download.fileSha256);
         return review;
       }

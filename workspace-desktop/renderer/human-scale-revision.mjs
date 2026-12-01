@@ -1,5 +1,6 @@
 const size = value => value.toFixed(2) + ' m';
 const gap = value => (value * 100).toFixed(1) + ' cm';
+const direction = row => row.worktop.toXM < row.alternative.requestedXM ? 'lower X' : 'higher X';
 const displayState = { pending: 'Awaiting choice', approved: 'Approved', 'not-chosen': 'Not chosen' };
 const blockerNames = { 'human-study-left': 'left jamb', 'human-study-right': 'right jamb', 'human-study-header': 'door header', 'human-study-worktop': 'worktop' };
 
@@ -22,6 +23,7 @@ export class HumanScaleRevisionPanel {
                     <input id="doorway-alternative" type="checkbox" disabled> Find nearby position if occupied
                 </label>
                 <button type="submit">Test and export proposal</button>
+                <button id="doorway-compare" type="submit" hidden disabled>Compare and export both directions</button>
             </form>
             <div id="doorway-sender" class="spatial-task" hidden>
                 <label class="spatial-file">Import doorway proposal<input id="doorway-proposal-file" type="file"
@@ -31,6 +33,7 @@ export class HumanScaleRevisionPanel {
                 <button id="doorway-open-revision" type="button" hidden>Open approved scene</button>
             </div>
             <p id="doorway-status" class="spatial-note" role="status"></p>
+            <div id="doorway-placements" hidden></div>
             <div class="doorway-table" hidden>
                 <table aria-label="Doorway proposal measurements">
                     <thead><tr><th scope="col">Option</th><th scope="col">Width</th><th scope="col">Clearance</th>
@@ -45,17 +48,21 @@ export class HumanScaleRevisionPanel {
         this.sender = find('#doorway-sender');
         this.status = find('#doorway-status');
         this.comparison = find('#doorway-comparison');
+        this.placements = find('#doorway-placements');
         this.table = find('.doorway-table');
         this.approve = find('#doorway-approve');
         this.openApproved = find('#doorway-open-revision');
         this.relocate = find('#doorway-relocate');
         this.targetX = find('#doorway-worktop-x');
         this.alternative = find('#doorway-alternative');
+        const compare = find('#doorway-compare');
         this.relocate.onchange = () => {
             find('#doorway-worktop-field').hidden = !this.relocate.checked;
             this.targetX.disabled = !this.relocate.checked;
             find('#doorway-alternative-field').hidden = this.targetX.disabled;
             this.alternative.disabled = this.targetX.disabled;
+            compare.hidden = this.targetX.disabled;
+            compare.disabled = this.targetX.disabled;
             if (this.alternative.disabled) this.alternative.checked = false;
         };
 
@@ -65,12 +72,14 @@ export class HumanScaleRevisionPanel {
             const edit = { widthM: find('#doorway-width').valueAsNumber };
             if (this.relocate.checked) {
                 edit.worktopXM = this.targetX.valueAsNumber;
-                if (this.alternative.checked) edit.findAlternative = true;
+                if (event.submitter === compare) edit.compareAlternatives = true;
+                else if (this.alternative.checked) edit.findAlternative = true;
             }
             return this.action(async id => {
                 const result = await owner.call('human-scale-revision-offer', { id, ...edit });
-                this.show({ before: result.before, proposals: [result] },
-                    'Saved doorway proposal to ' + result.saved.path);
+                const label = result.comparison ? 'worktop comparison' : 'doorway proposal';
+                this.show({ before: result.before, proposals: result.proposals ?? [result] },
+                    'Saved ' + label + ' to ' + result.saved.path);
             });
         };
         const input = find('#doorway-proposal-file');
@@ -138,14 +147,86 @@ export class HumanScaleRevisionPanel {
                         'The worktop blocks all alternatives.' : 'Every proposed passage is blocked.') :
             'No saved doorway proposals for this scene.'
         );
+        const groups = new Map();
+        const single = [];
+        for (const entry of this.rows) {
+            if (entry.alternative?.floorMarginM === undefined) {
+                single.push(entry);
+                continue;
+            }
+            const key = entry.alternative.requestedXM + '/' + entry.proposal.widthM;
+            if (!groups.has(key)) groups.set(key, []);
+            groups.get(key).push(entry);
+        }
+        this.placements.replaceChildren(...Array.from(groups.values(), rows => this.placementGroup(rows)));
+        this.placements.hidden = groups.size === 0;
         this.comparison.replaceChildren();
-        this.table.hidden = !review.before;
-        if (review.before) {
+        this.table.hidden = !review.before || (groups.size > 0 && single.length === 0);
+        if (!this.table.hidden) {
             this.addRow('Original', review.before);
-            for (const row of this.rows)
+            for (const row of single)
                 this.addRow('Proposal', row.after, row);
         }
         this.updateActions();
+    }
+
+    choice(entry, title) {
+        const digest = entry.proposal.sha256;
+        const label = document.createElement('label');
+        label.title = digest;
+        if ((entry.status === 'pending' && !entry.approvalBlock) || entry.status === 'approved') {
+            const input = document.createElement('input');
+            input.type = 'radio';
+            input.name = 'doorway-selection';
+            input.value = digest;
+            input.checked = digest === this.selected;
+            const scope = entry.worktop ? ' with worktop at ' + size(entry.worktop.toXM) : '';
+            const alternative = entry.alternative ? ', alternate for ' + size(entry.alternative.requestedXM) : '';
+            input.setAttribute('aria-label', 'Select ' + size(entry.after.openingWidthM) + ' proposal' + scope + alternative);
+            input.onchange = () => {
+                this.selected = digest;
+                this.updateActions();
+            };
+            label.append(input);
+        }
+        label.append(title);
+        return label;
+    }
+
+    placementGroup(rows) {
+        const group = document.createElement('fieldset');
+        group.className = 'doorway-placement-group';
+        const legend = document.createElement('legend');
+        const {requestedXM, occupiedLabel} = rows[0].alternative;
+        legend.textContent = 'Requested X ' + size(requestedXM) + ' · occupied by ' + occupiedLabel;
+        group.append(legend);
+        const cards = document.createElement('div');
+        cards.className = 'doorway-placement-grid';
+        for (const entry of [...rows].sort((a, b) => a.worktop.toXM - b.worktop.toXM)) {
+            const card = document.createElement('div');
+            card.className = 'doorway-placement';
+            card.dataset.status = entry.status ?? 'offered';
+            card.append(this.choice(entry, direction(entry) + ' · ' + size(entry.worktop.toXM)));
+            const data = document.createElement('dl');
+            const report = entry.after;
+            for (const [name, value] of [
+                ['Adjustment', gap(Math.abs(entry.worktop.toXM - requestedXM))],
+                ['Floor margin', gap(entry.alternative.floorMarginM)],
+                ['Passage clearance', gap(report.sideClearanceM) + ' per side · ' + gap(report.headClearanceM) + ' overhead'],
+                ['Doorway', size(report.openingWidthM) + ' wide · ' + report.status],
+                ['Review', displayState[entry.status] ?? 'Verified for export']
+            ]) {
+                const term = document.createElement('dt');
+                term.textContent = name;
+                const description = document.createElement('dd');
+                description.textContent = value;
+                data.append(term, description);
+            }
+            card.append(data);
+            cards.append(card);
+        }
+        group.append(cards);
+        return group;
     }
 
     addRow(name, report, entry) {
@@ -154,26 +235,7 @@ export class HumanScaleRevisionPanel {
         header.scope = 'row';
         if (entry) {
             row.dataset.status = entry.status ?? 'offered';
-            const digest = entry.proposal.sha256;
-            const label = document.createElement('label');
-            label.title = digest;
-            if ((entry.status === 'pending' && !entry.approvalBlock) || entry.status === 'approved') {
-                const input = document.createElement('input');
-                input.type = 'radio';
-                input.name = 'doorway-selection';
-                input.value = digest;
-                input.checked = digest === this.selected;
-                const scope = entry.worktop ? ' with worktop at ' + size(entry.worktop.toXM) : '';
-                const alternative = entry.alternative ? ', alternate for ' + size(entry.alternative.requestedXM) : '';
-                input.setAttribute('aria-label', 'Select ' + size(report.openingWidthM) + ' proposal' + scope + alternative);
-                input.onchange = () => {
-                    this.selected = digest;
-                    this.updateActions();
-                };
-                label.append(input);
-            }
-            label.append(digest.slice(0, 12));
-            header.append(label);
+            header.append(this.choice(entry, entry.proposal.sha256.slice(0, 12)));
         } else {
             header.textContent = name;
         }
@@ -188,11 +250,10 @@ export class HumanScaleRevisionPanel {
         if (entry?.alternative) {
             const {requestedXM, occupiedLabel, candidatesChecked} = entry.alternative;
             const offset = entry.worktop.toXM - requestedXM;
-            const direction = offset < 0 ? 'lower X' : 'higher X';
             const reason = document.createElement('small');
             reason.textContent = 'Requested ' + size(requestedXM) + ' · hit ' + occupiedLabel +
                 ' · ' + candidatesChecked + (candidatesChecked === 1 ? ' candidate checked' : ' candidates checked') +
-                ' · ' + gap(Math.abs(offset)) + ' toward ' + direction;
+                ' · ' + gap(Math.abs(offset)) + ' toward ' + direction(entry);
             placement.append(reason);
         }
         row.insertCell().textContent = blockers || 'None';

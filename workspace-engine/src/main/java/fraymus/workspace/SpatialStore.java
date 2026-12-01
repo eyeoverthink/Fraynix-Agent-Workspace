@@ -311,28 +311,42 @@ public final class SpatialStore implements AutoCloseable {
     }
 
     synchronized JSONObject offerHumanScaleRevision(JSONObject input) throws Exception {
-        SpatialScene.keys(input,"id","widthM","worktopXM","findAlternative");
+        SpatialScene.keys(input,"id","widthM","worktopXM","findAlternative","compareAlternatives");
         var source=read(input.getString("id"));
         var handoff=source.optJSONObject("humanScaleHandoff");
         if (handoff==null) throw new IllegalArgumentException("Open a verified recipient handoff before proposing a revision.");
         HumanScaleHandoff.replay(source,nativeDir);
         boolean findAlternative=input.has("findAlternative") && input.getBoolean("findAlternative");
-        var review=HumanScaleRevision.offer(source,handoff,HumanScaleRevision.edit(input),findAlternative,nativeDir);
+        boolean compare=input.has("compareAlternatives") && input.getBoolean("compareAlternatives");
+        if (findAlternative && compare)
+            throw new IllegalArgumentException("Choose either the nearest position or compare both directions.");
+        var edit=HumanScaleRevision.edit(input);
+        if (compare) {
+            var options=HumanScaleRevision.comparePlacements(source,handoff,edit,nativeDir);
+            var payload=HumanScaleRevision.comparisonPayload(options);
+            return new JSONObject().put("before",options.getFirst().before())
+                    .put("proposals",new JSONArray(options.stream().map(HumanScaleRevision.Review::summary).toList()))
+                    .put("comparison",payload.has("proposals")).put("download",HumanScaleHandoff.download(payload));
+        }
+        var review=HumanScaleRevision.offer(source,handoff,edit,findAlternative,nativeDir);
         return review.summary().put("download",HumanScaleHandoff.download(review.proposal()));
     }
 
     synchronized JSONObject stageHumanScaleRevision(JSONObject input) throws Exception {
         SpatialScene.keys(input, "id", "text");
         var source = read(input.getString("id"));
-        var proposal = HumanScaleRevision.parse(input.getString("text"));
+        var transfer = HumanScaleRevision.parseTransfer(input.getString("text"));
         var handoff = senderHandoff(source);
         var proposals = doorwayProposals(source);
-        var digest = proposal.getString("sha256");
-        boolean duplicate = proposals.containsKey(digest);
-        if (!duplicate && proposals.size() >= HumanScaleRevisionLedger.LIMIT)
+        int previousCount = proposals.size();
+        for (var proposal : transfer.proposals()) proposals.putIfAbsent(proposal.getString("sha256"), proposal);
+        boolean duplicate = previousCount == proposals.size();
+        if (proposals.size() > HumanScaleRevisionLedger.LIMIT)
             throw new IllegalStateException("This doorway already has 32 retained proposals.");
-        proposals.putIfAbsent(digest, proposal);
-        var report = replayDoorwayProposals(source, handoff, proposals.values(), null);
+        var checked = new HashMap<String, HumanScaleRevision.Review>();
+        for (var review : HumanScaleRevision.verifyTransfer(source, handoff, transfer, nativeDir))
+            checked.put(review.proposal().getString("sha256"), review);
+        var report = replayDoorwayProposals(source, handoff, proposals.values(), null, checked);
         if (!duplicate)
             HumanScaleRevisionLedger.save(revisionReviewFile(source.getString("id")), proposals.values());
         return report.put("duplicate", duplicate);
@@ -350,7 +364,7 @@ public final class SpatialStore implements AutoCloseable {
         String selected = approval ? input.getString("sha256") : null;
         if (approval && !proposals.containsKey(selected))
             throw new IllegalArgumentException("Approve an exact retained doorway proposal.");
-        return replayDoorwayProposals(source, senderHandoff(source), proposals.values(), selected);
+        return replayDoorwayProposals(source, senderHandoff(source), proposals.values(), selected, Map.of());
     }
 
     private Map<String, JSONObject> doorwayProposals(JSONObject source) throws Exception {
@@ -368,16 +382,18 @@ public final class SpatialStore implements AutoCloseable {
     }
 
     private JSONObject replayDoorwayProposals(JSONObject source, JSONObject handoff, Collection<JSONObject> proposals,
-                                             String selected) throws Exception {
+                                             String selected, Map<String, HumanScaleRevision.Review> checked) throws Exception {
         var reviews = new ArrayList<HumanScaleRevision.Review>();
         HumanScaleRevision.Review choice = null;
         boolean hasApproval = false;
         for (var proposal : proposals) {
+            String digest = proposal.getString("sha256");
             HumanScaleRevision.bind(handoff, proposal);
-            var replay = HumanScaleRevision.replay(source, handoff, proposal, nativeDir);
+            var replay = checked.get(digest);
+            if (replay == null) replay = HumanScaleRevision.replay(source, handoff, proposal, nativeDir);
             HumanScaleRevision.compare(replay, proposal);
             reviews.add(replay);
-            if (proposal.getString("sha256").equals(selected)) choice = replay;
+            if (digest.equals(selected)) choice = replay;
             hasApproval |= approvedDoorwayScene(replay) != null;
         }
         if (choice != null && approvedDoorwayScene(choice) == null) {

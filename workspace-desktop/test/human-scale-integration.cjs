@@ -314,7 +314,7 @@ async function main() {
         await page.locator('#human-scale-revision > summary').click();
         assert.equal(await page.locator('#doorway-sender').isVisible(),false);
         await page.locator('#doorway-width').fill('2.00');
-        await page.locator('#doorway-propose button[type=submit]').click();
+        await page.getByRole('button',{name:'Test and export proposal',exact:true}).click();
         const proposalPrefix='Saved doorway proposal to ';
         const offer=page.locator('#doorway-status').filter({hasText:proposalPrefix});
         await offer.waitFor();

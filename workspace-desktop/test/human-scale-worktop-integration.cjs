@@ -54,6 +54,7 @@ async function main() {
     const wait = (selector, message) => page.locator(selector).filter({hasText:message}).waitFor();
     const file = name => path.join(output, name);
     const record = (name, json) => fs.writeFile(file(name), JSON.stringify(json, null, 2) + '\n');
+    const exportProposal = () => page.getByRole('button',{name:'Test and export proposal',exact:true}).click();
 
     async function open(directory) {
         if (app) await app.close();
@@ -114,9 +115,9 @@ async function main() {
         return {id, saved, bundle:JSON.parse(bundle.text)};
     }
 
-    async function importPlacementCases(sourceText) {
+    async function importPlacementCases(sourceText, scenes = placements) {
         const cases = [];
-        for (const fixture of placements) {
+        for (const fixture of scenes) {
             const source = JSON.parse(sourceText);
             const floor = source.objects.find(body=>body.sourceId==='floor');
             if (fixture.floorWidth) floor.size[0] = fixture.floorWidth;
@@ -177,6 +178,139 @@ async function main() {
         }
     }
 
+    async function exportComparison(fixture, singleSide, exhausted, clear) {
+        const offer = (id, worktopXM, extra = {}) =>
+            call('human-scale-revision-offer',{id,widthM:2,worktopXM,compareAlternatives:true,...extra});
+        const single = await call('human-scale-import',{text:singleSide.handoff});
+        const sole = await offer(single.sceneId,singleSide.request);
+        assert.deepEqual(sole.proposals.map(entry=>entry.proposal.worktopXM),[singleSide.target]);
+        assert(sole.comparison);
+        assert.equal(JSON.parse(sole.download.text).proposals.length,1);
+        fixture.single = {original:singleSide.original, offer:sole};
+        await assert.rejects(offer(exhausted,1.85),/No clear lateral alternative within 0.50 m after 10 checks/);
+        await assert.rejects(offer(clear,undefined),/Set a worktop target/);
+        await assert.rejects(offer(clear,1.85,{findAlternative:true}),/either the nearest position or compare/);
+        const exact = await offer(clear,1.85);
+        assert(!exact.comparison);
+        assert.equal(JSON.parse(exact.download.text).format,'fraynix.human-scale-revision-v2');
+        assert.equal(exact.proposals[0].proposal.worktopXM,1.85);
+
+        await fs.writeFile(file('comparison-handoff.json'),fixture.handoff);
+        const recipient = await call('human-scale-import',{text:fixture.handoff});
+        await page.locator('#human-scale-import').setInputFiles(file('comparison-handoff.json'));
+        await wait('#human-scale-handoff-status','Native replay matched the handoff');
+        await page.waitForFunction(id=>document.getElementById('spatial-scenes')?.value===id,recipient.sceneId);
+        const panel = page.locator('#human-scale-revision');
+        if (!(await panel.evaluate(el=>el.open))) await panel.locator('summary').click();
+        await page.locator('#doorway-relocate').check();
+        await page.locator('#doorway-width').fill('2.00');
+        await page.locator('#doorway-worktop-x').fill('1.95');
+        await page.locator('#doorway-compare').click();
+        const prefix = 'Saved worktop comparison to ';
+        await wait('#doorway-status',prefix);
+        const saved = (await page.locator('#doorway-status').textContent()).slice(prefix.length);
+        const text = await fs.readFile(saved,'utf8');
+        await fs.writeFile(file('worktop-comparison.json'),text);
+        const bundle = JSON.parse(text);
+        assert.equal(bundle.format,'fraynix.human-scale-worktop-comparison-v1');
+        assert.deepEqual(bundle.proposals.map(option=>option.worktopXM),[1.55,2.35]);
+        for (const [index,option] of bundle.proposals.entries()) {
+            assert.equal(option.format,'fraynix.human-scale-revision-v4');
+            assert.deepEqual(option.alternative,{requestedXM:1.95,occupiedBy:'placement-obstacle',
+                occupiedLabel:'Placement obstacle',candidatesChecked:4,floorMarginM:[.925,.125][index]});
+            assert.equal(option.measured.status,'clear');
+            assert.deepEqual(option.measured.nativeBlockers,[]);
+            close(option.measured.sideClearanceM,.12);
+            close(option.measured.headClearanceM,.29);
+        }
+        assert.notEqual(bundle.proposals[0].sha256,bundle.proposals[1].sha256);
+        await assertComparisonCards();
+        return bundle;
+    }
+
+    async function assertComparisonCards() {
+        const cards = page.locator('.doorway-placement');
+        assert.equal(await cards.count(),2);
+        await wait('.doorway-placement','lower X · 1.55 m');
+        await wait('.doorway-placement','higher X · 2.35 m');
+        for (const [index,margin] of ['92.5 cm','12.5 cm'].entries()) {
+            const card = cards.nth(index);
+            assert.deepEqual((await card.locator('dd').allTextContents()).slice(0,4),
+                ['40.0 cm',margin,'12.0 cm per side · 29.0 cm overhead','2.00 m wide · clear']);
+        }
+        const positions = await cards.evaluateAll(nodes=>nodes.map(node=>{
+            const box=node.getBoundingClientRect();
+            return {x:box.x,y:box.y};
+        }));
+        assert.equal(positions[0].y,positions[1].y);
+        assert(positions[0].x<positions[1].x);
+    }
+
+    async function approveComparison(fixture, bundle, stage, review, approve) {
+        const id = fixture.original.id;
+        const [left,right] = bundle.proposals;
+        const count = (await call('list')).scenes.length;
+        const forged = JSON.parse(reseal({...left,alternative:{...left.alternative,floorMarginM:1}}));
+        await assert.rejects(stage(id,JSON.stringify(left)),/Import the full worktop comparison/);
+        await assert.rejects(stage(id,reseal({...bundle,proposals:[left]})),/full worktop comparison/);
+        await assert.rejects(stage(id,reseal({...bundle,proposals:[forged,right]})),/full worktop comparison/);
+        await assert.rejects(stage(id,reseal({...bundle,proposals:[right,left]})),/full worktop comparison/);
+        await assert.rejects(stage(fixture.single.original.id,JSON.stringify(bundle)),/another handoff or scene/);
+        assert.deepEqual((await review(id)).proposals,[]);
+        const sole = await stage(fixture.single.original.id,fixture.single.offer.download.text);
+        assert(sole.proposals.some(entry=>entry.proposal.sha256===fixture.single.offer.proposals[0].proposal.sha256));
+        assert.equal((await call('list')).scenes.length,count);
+
+        await reviewScene(id);
+        await page.locator('#doorway-proposal-file').setInputFiles(file('worktop-comparison.json'));
+        await wait('#doorway-status','2 verified proposals. Select one to approve.');
+        const retained = await review(id);
+        assert.deepEqual(retained.proposals.map(row=>row.proposal),bundle.proposals);
+        assert((await stage(id,JSON.stringify(bundle))).duplicate);
+        assert.equal((await call('list')).scenes.length,count);
+        await open(sender);
+        await reviewScene(id);
+        await page.locator('#doorway-recheck').click();
+        await wait('#doorway-status','2 verified proposals. Select one to approve.');
+        await assertComparisonCards();
+        assert.deepEqual(await review(id),retained);
+        assert(await page.locator('#doorway-approve').isDisabled());
+        await capture('worktop-comparison-review.png','#doorway-placements');
+        await page.getByRole('radio',{name:'Select 2.00 m proposal with worktop at 1.55 m, alternate for 1.95 m',exact:true}).check();
+        await page.locator('#doorway-approve').click();
+        await wait('#doorway-status','Saved a separate doorway revision.');
+        const approved = await review(id);
+        assert.deepEqual(approved.proposals.map(row=>row.status),['approved','not-chosen']);
+        assert.deepEqual(approved.proposals.map(row=>row.proposal),bundle.proposals);
+        assert.equal((await call('list')).scenes.length,count+1);
+        await assert.rejects(approve(id,right.sha256),/already has an approved doorway revision/);
+        await capture('worktop-comparison-approved.png','#doorway-placements');
+        await open(sender);
+        await reviewScene(id);
+        await page.locator('#doorway-recheck').click();
+        await wait('#doorway-status','Approved revision and retained alternatives rechecked.');
+        assert.deepEqual(await review(id),approved);
+        assert.deepEqual(await call('read',{id}),fixture.original);
+        await assertComparisonCards();
+        await capture('worktop-comparison-restart.png','#doorway-placements');
+        await page.locator('#doorway-open-revision').click();
+        const savedId = approved.proposals[0].sceneId;
+        await page.waitForFunction(id=>document.getElementById('spatial-scenes')?.value===id,savedId);
+        assert.deepEqual((await call('read',{id:savedId})).humanScaleRevision,left);
+        await page.locator('#human-scale-recheck').click();
+        await wait('#human-scale-report','Clear passage');
+        await capture('worktop-comparison-scene.png','#human-scale-panel');
+        assert.equal((await call('list')).scenes.length,count+1);
+        await record('worktop-comparison-approved.json',approved);
+        await record('worktop-comparison-result.json',{passed:true,platform:process.platform,previewAvailable,
+            atomicImport:true,discardedOptionRetained:true,duplicateIgnored:true,forgedComparisonsRefused:5,
+            paired:bundle.proposals.map(option=>({xM:option.worktopXM,checks:option.alternative.candidatesChecked,
+                floorMarginM:option.alternative.floorMarginM,sideM:option.measured.sideClearanceM,
+                headM:option.measured.headClearanceM,sha256:option.sha256})),
+            soleCandidate:fixture.single.offer.proposals[0].proposal.worktopXM,
+            exactApproval:true,selected:left.sha256,offlineBeforeAndAfter:true,originalUnchanged:true});
+    }
+
     try {
         await open(sender);
         const blocked = await build(true,'worktop-handoff.json');
@@ -210,6 +344,8 @@ async function main() {
         const exhausted = await call('import',{text:JSON.stringify(exhaustedFixture)});
         const exhaustedHandoff = await call('human-scale-export',{id:exhausted.id});
         const placementCases = await importPlacementCases(blocked.saved.sourceText);
+        const [comparisonCase] = await importPlacementCases(blocked.saved.sourceText,
+            [{...placements.find(fixture=>fixture.key==='tie'),title:'Two directions at the same offset'}]);
         const sourceCount = (await call('list')).scenes.length;
 
         await open(recipient);
@@ -219,7 +355,7 @@ async function main() {
         await page.locator('#human-scale-revision > summary').click();
         const exportPath = file('blocked-2.00m-proposal.json');
         await page.locator('#doorway-width').fill('2.00');
-        await page.locator('#doorway-propose button').click();
+        await exportProposal();
         const prefix = 'Saved doorway proposal to ';
         await wait('#doorway-status',prefix);
         const savedPath = (await page.locator('#doorway-status').textContent()).slice(prefix.length);
@@ -247,7 +383,7 @@ async function main() {
         await page.locator('#doorway-relocate').check();
         await page.locator('#doorway-worktop-x').fill('1.85');
         await capture('relocation-offer.png');
-        await page.locator('#doorway-propose button').click();
+        await exportProposal();
         await page.waitForFunction(previous=>{
             const status=document.getElementById('doorway-status')?.textContent;
             return status?.startsWith(previous.prefix) && status.slice(previous.prefix.length)!==previous.path;
@@ -283,7 +419,7 @@ async function main() {
         await page.locator('#doorway-worktop-x').fill('1.85');
         await page.locator('#doorway-alternative').check();
         await capture('alternative-request.png');
-        await page.locator('#doorway-propose button').click();
+        await exportProposal();
         await wait('#doorway-status',prefix);
         const alternatePath = file('nearby-proposal.json');
         const alternateText = await fs.readFile((await page.locator('#doorway-status').textContent()).slice(prefix.length),'utf8');
@@ -300,6 +436,7 @@ async function main() {
         assert.equal(direct.proposal.revisedSourceSha256,alternate.revisedSourceSha256);
         assert.notEqual(direct.proposal.sha256,alternate.sha256);
         await checkPlacementCases(placementCases);
+        const comparison = await exportComparison(comparisonCase,placementCases[0],exhaustedRecipient.sceneId,imported);
 
         await open(sender);
         await reviewScene(blocked.id);
@@ -513,6 +650,8 @@ async function main() {
                 rightEdgeMarginM:fixture.target===undefined ? null :
                     Number((fixture.floorEdge-fixture.worktopHalfWidth-fixture.target).toFixed(5))
             }))});
+        await approveComparison(comparisonCase,comparison,stage,review,approve);
+        assert.deepEqual(errors,[]);
         await record('nearby-result.json',{passed:true,platform:process.platform,previewAvailable,
             choice:preferred.worktop, search:preferred.alternative, measured:preferred.after,
             exactApproval:true, offlineBeforeAndAfter:true, forgedScopeRefused:true, requestedPositionRefused:true,

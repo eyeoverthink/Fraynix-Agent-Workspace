@@ -1,5 +1,7 @@
 package fraymus.workspace;
 
+import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.util.List;
 import org.json.JSONObject;
 
@@ -73,6 +75,18 @@ final class HumanScaleWorktop {
                     throw new Occupied(key, other.getString("label"));
             }
         }
+    }
+
+    static BigDecimal floorMargin(JSONObject scene) {
+        var top = HumanScaleRevision.object(scene, TOP);
+        var floor = HumanScaleRevision.object(scene, "floor");
+        double margin = Double.POSITIVE_INFINITY;
+        for (int axis : new int[]{0, 2}) {
+            margin = Math.min(margin, edge(top, axis, -1) - edge(floor, axis, -1));
+            margin = Math.min(margin, edge(floor, axis, 1) - edge(top, axis, 1));
+        }
+        // Destination validation permits floating-point noise at the boundary.
+        return BigDecimal.valueOf(Math.max(0, margin)).setScale(5, RoundingMode.HALF_UP);
     }
 
     private static boolean plain(JSONObject body, boolean fixed) {

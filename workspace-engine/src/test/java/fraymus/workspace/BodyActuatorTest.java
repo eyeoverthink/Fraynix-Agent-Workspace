@@ -108,7 +108,12 @@ public class BodyActuatorTest {
     @Test public void interruptedIntentIsNotRetriedAndCompletedManipulationReplaysNativeCommands() throws Exception {
         Path root;String opId,runId;try(var f=fixture()){
             root=f.root;var grab=f.grab();runId=grab.getString("runId");var target=p(grab.getJSONObject("after"));target[1]+=.6;
-            opId=f.move(grab,target).getString("id");Thread.sleep(60);
+            synchronized (f.scenes) {
+                opId=f.move(grab,target).getString("id");
+                // Hold the scene monitor through a physics-clock interval and close with the intent pending.
+                Thread.sleep(60);
+                f.scenes.close();
+            }
         }
         try(var scenes=new SceneStore(root)){assertEquals("interrupted",scenes.bodyOperation(opId).getString("status"));assertEquals("interrupted",scenes.runRecord(runId).getString("status"));assertEquals("idle",scenes.snapshot().getString("status"));}
         try(var f=fixture()){

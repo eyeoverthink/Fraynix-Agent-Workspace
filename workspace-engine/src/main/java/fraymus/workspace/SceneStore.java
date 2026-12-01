@@ -36,7 +36,30 @@ public final class SceneStore implements AutoCloseable {
         for(var entity:world.snapshot().entities())if(type(entity).equals("workspace.experiment")){var run=payload(entity);if(Set.of("running","paused").contains(run.getString("status"))){run.put("status","interrupted").put("endedAt",Instant.now());interrupted.add(record("workspace.experiment",run,run.getString("sceneId")));}}
         for(var entity:world.snapshot().entities())if(type(entity).equals("workspace.body.operation")){var op=payload(entity);if(op.getString("status").equals("pending")){op.put("status","interrupted").put("error","Process ended before the action receipt; no action was retried");interrupted.add(record("workspace.body.operation",op,op.getString("sceneId")));}}
         if(!interrupted.isEmpty())commit(interrupted);
-        clock.scheduleAtFixedRate(()->{synchronized(this){try{if(bodyPlan!=null)advanceBody(4);else if(playing)advance(4);}catch(Exception|AssertionError|LinkageError e){playing=false;error=e.toString();e.printStackTrace();if(physics!=null)physics.release();if(bodyPlan!=null){bodyPlan.put("status","failed").put("error",error);try{commit(List.of(record("workspace.body.operation",bodyPlan,bodyPlan.getString("sceneId"))));}catch(Exception ignored){}bodyPlan=null;}if(active!=null)try{finish("failed");}catch(Exception ignored){}}}},0,16_666_667,TimeUnit.NANOSECONDS);
+        clock.scheduleAtFixedRate(this::tickPhysics,0,16_666_667,TimeUnit.NANOSECONDS);
+    }
+    private synchronized void tickPhysics() {
+        // A tick queued on this monitor before close must never write after it.
+        if (clock.isShutdown()) return;
+        try {
+            if (bodyPlan != null) advanceBody(4);
+            else if (playing) advance(4);
+        } catch (Exception | AssertionError | LinkageError e) {
+            playing = false;
+            error = e.toString();
+            e.printStackTrace();
+            if (physics != null) physics.release();
+            if (bodyPlan != null) {
+                bodyPlan.put("status", "failed").put("error", error);
+                try { commit(List.of(record("workspace.body.operation", bodyPlan, bodyPlan.getString("sceneId")))); }
+                catch (Exception ignored) {}
+                bodyPlan = null;
+            }
+            if (active != null) {
+                try { finish("failed"); }
+                catch (Exception ignored) {}
+            }
+        }
     }
     private static String type(EntityRecord e){return e.components().get(0).type();}
     private static JSONObject payload(EntityRecord e){return new JSONObject(e.components().get(0).values().get("payload"));}
