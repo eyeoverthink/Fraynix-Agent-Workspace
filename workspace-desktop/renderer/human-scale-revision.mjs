@@ -231,7 +231,9 @@ export class HumanScaleRevisionPanel {
         const legend = document.createElement('legend');
         const {alternative, minimumMargins, worktop} = rows[0];
         const requestedXM = alternative?.requestedXM ?? worktop.toXM;
-        legend.textContent = 'Requested X ' + size(requestedXM) + (alternative ? ' · occupied by ' + alternative.occupiedLabel : '');
+        legend.textContent = 'Requested X ' + size(requestedXM);
+        if (alternative?.requestedShortfall) legend.textContent += ' · requested position below minimums';
+        else if (alternative) legend.textContent += ' · occupied by ' + alternative.occupiedLabel;
         if (minimumMargins)
             legend.textContent += ' · minimum floor ' + gap(minimumMargins.floorM) +
                 ' · minimum obstacle ' + gap(minimumMargins.obstacleM);
@@ -247,14 +249,21 @@ export class HumanScaleRevisionPanel {
             const data = document.createElement('dl');
             const report = entry.after;
             const obstacle = entry.obstacleGap;
-            for (const [name, value] of [
+            const fields = [
                 ['Adjustment', gap(Math.abs(entry.worktop.toXM - requestedXM))],
                 ['Floor margin', gap(entry.floorMarginM ?? entry.alternative.floorMarginM)],
                 ['Passage clearance', gap(report.sideClearanceM) + ' per side · ' + gap(report.headClearanceM) + ' overhead'],
                 ['Doorway', size(report.openingWidthM) + ' wide · ' + report.status],
-                ['Obstacle gap', '≥ ' + gap(obstacle.lowerBoundM) + ' · ' + obstacle.obstacleLabel + ' / ' + obstacle.partLabel],
-                ['Review', entry.approvalBlock ?? displayState[entry.status] ?? 'Verified for export']
-            ]) {
+                ['Obstacle gap', '≥ ' + gap(obstacle.lowerBoundM) + ' · ' + obstacle.obstacleLabel + ' / ' + obstacle.partLabel]
+            ];
+            const search = entry.alternative;
+            if (search?.searchChecks !== undefined) {
+                const closer = search.nearestBelowMinimum;
+                const count = search.searchChecks + (search.searchChecks === 1 ? ' position checked' : ' positions checked');
+                fields.push(['Search', count + (closer ? ' · X ' + size(closer.xM) + ' missed minimums' : '')]);
+            }
+            fields.push(['Review', entry.approvalBlock ?? displayState[entry.status] ?? 'Verified for export']);
+            for (const [name, value] of fields) {
                 const term = document.createElement('dt');
                 term.textContent = name;
                 const description = document.createElement('dd');

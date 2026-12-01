@@ -324,7 +324,7 @@ public final class SpatialStore implements AutoCloseable {
         if (edit.minimums() != null && !compare)
             throw new IllegalArgumentException("Use the worktop comparison to apply minimum margins.");
         if (compare) {
-            var options=HumanScaleRevision.comparePlacements(source,handoff,edit,nativeDir);
+            var options=HumanScaleRevision.comparePlacements(source,handoff,edit.asComparison(),nativeDir);
             var payload=HumanScaleRevision.comparisonPayload(options);
             return new JSONObject().put("before",options.getFirst().before())
                     .put("proposals",new JSONArray(options.stream().map(HumanScaleRevision.Review::summary).toList()))

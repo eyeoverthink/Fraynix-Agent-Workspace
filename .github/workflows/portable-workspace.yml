@@ -100,6 +100,7 @@ jobs:
         run: |
           node workspace-desktop/test/human-scale-staggered-integration.cjs build/portable-smoke/staggered-worktop
           node workspace-desktop/test/human-scale-staggered-integration.cjs build/portable-smoke/worktop-minimums --minimums
+          node workspace-desktop/test/human-scale-staggered-integration.cjs build/portable-smoke/worktop-farther --farther
       - name: Verify staggered worktop comparison and offline replay on Linux
         if: matrix.suite == 'runtime' && runner.os == 'Linux'
         env:
@@ -107,6 +108,7 @@ jobs:
         run: |
           xvfb-run -a node workspace-desktop/test/human-scale-staggered-integration.cjs build/portable-smoke/staggered-worktop
           xvfb-run -a node workspace-desktop/test/human-scale-staggered-integration.cjs build/portable-smoke/worktop-minimums --minimums
+          xvfb-run -a node workspace-desktop/test/human-scale-staggered-integration.cjs build/portable-smoke/worktop-farther --farther
       - name: Verify exact doorway approval and bounded worktop alternatives
         if: matrix.suite == 'runtime' && runner.os != 'Linux'
         run: |
