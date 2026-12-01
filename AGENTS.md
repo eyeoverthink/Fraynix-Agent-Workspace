@@ -1,3 +1,7 @@
+## Edition 300 — Search farther when worktop margins fall short
+
+2026-12-01. Worktop comparisons keep searching within 50 cm when the nearest native-clear placements miss a requested margin. The staggered scene found X 2.35 m with 22.5 cm of floor margin and at least 6.4 cm of obstacle clearance. At a 6.5 cm minimum the search refused and wrote no export. Exact approval, the skipped placement evidence, and the original scene survived offline restart. The prior comparison and Edition 299 transfer tests passed locally. See [README-300](README-300.md) and [the implementation plan](docs/publication300/plan.md).
+
 ## Edition 299 — Require minimum floor and obstacle margins for worktop approval
 
 2026-12-01. Optional floor and obstacle requirements are bound to a worktop comparison and checked by Java during export, approval, and replay. With 12 cm and 3 cm minimums only X 1.35 m qualifies. A 64 cm floor minimum writes no export. The below-minimum option, its reason, and the exact approved choice survive restart. The tests cover equality, one exact position, altered evidence, the disabled-preview path, and earlier comparisons. See [README-299](README-299.md) and [the implementation plan](docs/publication299/plan.md).

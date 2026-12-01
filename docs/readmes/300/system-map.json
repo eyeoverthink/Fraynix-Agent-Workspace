@@ -1,0 +1,79 @@
+{
+  "summary": "Find a worktop position that meets both margins within the existing 50 cm search.",
+  "modules": [
+    {
+      "title": "Worktop translation and destination checks",
+      "source": "workspace-engine/src/main/java/fraymus/workspace/HumanScaleWorktop.java",
+      "note": "docs/obsidian/308-worktop-farther-search.md"
+    },
+    {
+      "title": "Checked review, approval and saved scenes",
+      "source": "workspace-engine/src/main/java/fraymus/workspace/SpatialStore.java",
+      "note": "docs/obsidian/308-worktop-farther-search.md"
+    },
+    {
+      "title": "Portable scope and bounded alternative search",
+      "source": "workspace-engine/src/main/java/fraymus/workspace/HumanScaleRevision.java",
+      "note": "docs/obsidian/308-worktop-farther-search.md"
+    },
+    {
+      "title": "Recipient and sender review controls",
+      "source": "workspace-desktop/renderer/human-scale-revision.mjs",
+      "note": "docs/obsidian/308-worktop-farther-search.md"
+    },
+    {
+      "title": "Farther worktop search and offline replay test",
+      "source": "workspace-desktop/test/human-scale-staggered-integration.cjs",
+      "note": "docs/obsidian/308-worktop-farther-search.md"
+    },
+    {
+      "title": "Approved scene margin replay",
+      "source": "workspace-engine/src/main/java/fraymus/workspace/HumanScaleHandoff.java",
+      "note": "docs/obsidian/308-worktop-farther-search.md"
+    }
+  ],
+  "screenshots": [
+    {
+      "title": "The sender sees the nearer option that missed the minimum and the farther verified result",
+      "path": "docs/readmes/300/staggered-review.png"
+    },
+    {
+      "title": "A 6.5 cm obstacle minimum finds no qualifying placement within 50 cm",
+      "path": "docs/readmes/300/staggered-refused.png"
+    },
+    {
+      "title": "Offline replay retains the exact approval and its five-position search evidence",
+      "path": "docs/readmes/300/staggered-offline-replay.png"
+    },
+    {
+      "title": "The separate approved scene passes the native doorway clearance check again",
+      "path": "docs/readmes/300/staggered-approved-scene.png"
+    }
+  ],
+  "evidence": [
+    {
+      "title": "Download the authored scene handoff",
+      "path": "docs/readmes/300/staggered-handoff.json"
+    },
+    {
+      "title": "Download the verified farther comparison",
+      "path": "docs/readmes/300/staggered-comparison.json"
+    },
+    {
+      "title": "Download the exact approval and search evidence",
+      "path": "docs/readmes/300/staggered-approved.json"
+    },
+    {
+      "title": "Download the acceptance results",
+      "path": "docs/readmes/300/staggered-result.json"
+    },
+    {
+      "title": "Download the test without a 3D preview",
+      "path": "docs/readmes/300/no-preview-staggered-result.json"
+    },
+    {
+      "title": "Design and reproduction",
+      "path": "docs/publication300/plan.md"
+    }
+  ]
+}

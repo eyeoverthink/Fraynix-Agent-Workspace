@@ -2,6 +2,6 @@
 
 [Download and run on Mac, Linux or Windows](docs/INSTALL.md) · [Capability guide](README-287.md)
 
-[Edition 299 — Require minimum floor and obstacle margins for worktop approval](README-299.md) · [Previous edition](README-298.md) · [Offline guide](docs/readmes/299/index.html) · [Full history](docs/readmes/INDEX.md)
+[Edition 300 — Search farther when worktop margins fall short](README-300.md) · [Previous edition](README-299.md) · [Offline guide](docs/readmes/300/index.html) · [Full history](docs/readmes/INDEX.md)
 
-Set your worktop margin requirements, review the checked positions, and approve one exact option that meets both.
+When nearby worktop placements miss your minimums, compare farther positions within 50 cm and approve one exact result.
