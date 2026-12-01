@@ -1,6 +1,7 @@
 'use strict';
 
 const assert = require('node:assert/strict');
+const {createHash} = require('node:crypto');
 const fs = require('node:fs/promises');
 const os = require('node:os');
 const path = require('node:path');
@@ -29,6 +30,16 @@ const choices = [
 const near = (actual, expected) => assert(Math.abs(actual - expected) < 1e-5, `${actual} differs from ${expected}`);
 const byId = (source, id) => source.objects.find(body => body.sourceId === id);
 const cms = value => (100*value).toFixed(1) + ' cm';
+const shortfall = 'Below required margins · floor 7.5 cm (minimum 12 cm) · obstacle 1.4 cm (minimum 3 cm).';
+const refusal = /No position meets the required floor and obstacle margins/;
+
+const canonical = value => Array.isArray(value) ? '[' + value.map(canonical).join(',') + ']' :
+    value && typeof value === 'object' ? '{' + Object.keys(value).sort()
+        .map(key => JSON.stringify(key) + ':' + canonical(value[key])).join(',') + '}' : JSON.stringify(value);
+
+function reseal({sha256, ...fields}) {
+    return {...fields,sha256:createHash('sha256').update(canonical(fields)).digest('hex')};
+}
 
 function lobby(source) {
     source.title = 'Tight passage with staggered shelf brackets';
@@ -63,6 +74,7 @@ function checkPlacementShape(original, revision, chosen) {
 async function main() {
     Object.assign(process.env, {FRAYNIX_UNIFIED_TEST:'1', FRAYNIX_WORKSPACE_NO_MODELS:'1', FRAYNIX_WORKSPACE_PERSISTENT:'0'});
     const noPreview = process.env.FRAYNIX_HUMAN_SCALE_NO_PREVIEW === '1';
+    const minimums = process.argv.includes('--minimums') ? {floorM:.12, obstacleM:.03} : null;
     const output = path.resolve(process.argv[2] || 'build/staggered-worktop');
     const sender = await fs.mkdtemp(path.join(os.tmpdir(), 'Fraynix staggered source '));
     const recipient = await fs.mkdtemp(path.join(os.tmpdir(), 'Fraynix staggered recipient '));
@@ -175,6 +187,33 @@ async function main() {
         return {trials, tight:tight.after, nearest:nearest.proposal.worktopXM};
     }
 
+    async function verifyMinimumCases(id) {
+        const propose = (limits, x = requestX, compareAlternatives = true) => call('human-scale-revision-offer',{
+            id,widthM,worktopXM:x,compareAlternatives,minimumMargins:limits,
+        });
+        const boundary = await propose({floorM:.075,obstacleM:.014});
+        assert.deepEqual(boundary.proposals.map(row=>row.approvalBlock),[undefined,undefined]);
+        const floorOnly = await propose({floorM:.12,obstacleM:0});
+        assert.equal(floorOnly.proposals[1].approvalBlock,
+            'Below required margins · floor 7.5 cm (minimum 12 cm).');
+        const obstacleOnly = await propose({floorM:0,obstacleM:.03});
+        assert.equal(obstacleOnly.proposals[1].approvalBlock,
+            'Below required margins · obstacle 1.4 cm (minimum 3 cm).');
+        await assert.rejects(propose({floorM:.631,obstacleM:0}),refusal);
+        await assert.rejects(propose({floorM:0,obstacleM:.055}),refusal);
+        await assert.rejects(propose({floorM:.631,obstacleM:0},choices[0].x),refusal);
+        await assert.rejects(propose({floorM:.12,obstacleM:.03},choices[0].x,false),/Use the worktop comparison/);
+        for (const bad of [-.001,.0123,'0.02',40.001])
+            await assert.rejects(propose({floorM:bad,obstacleM:0}),/floorM|whole millimetres/);
+        const exact = await propose({floorM:.63,obstacleM:.054},choices[0].x);
+        assert(exact.comparison);
+        assert.equal(exact.proposals.length,1);
+        assert.equal(exact.proposals[0].proposal.worktopXM,choices[0].x);
+        assert.equal(exact.proposals[0].approvalBlock,undefined);
+        assert.deepEqual(exact.proposals[0].minimumMargins,{floorM:.63,obstacleM:.054});
+        return exact.download.text;
+    }
+
     try {
         await open(sender);
         const initial = await call('human-scale',{heightM:1.76,shouldersM:.4,armSpanM:1.76,pose:'arms-out',
@@ -187,6 +226,7 @@ async function main() {
         await open(recipient);
         const replay = await call('human-scale-import',{text:handoff.text});
         const gridEvidence = await verifyGrid(replay.sceneId);
+        const exact = minimums && await verifyMinimumCases(replay.sceneId);
         await page.locator('#human-scale-import').setInputFiles(file('staggered-handoff.json'));
         await wait('#human-scale-handoff-status','Native replay matched the handoff');
         await sceneReady(replay.sceneId);
@@ -194,15 +234,30 @@ async function main() {
         await page.locator('#doorway-relocate').check();
         await page.locator('#doorway-width').fill('1.82');
         await page.locator('#doorway-worktop-x').fill('1.85');
+        if (minimums) {
+            const exports = () => fs.readdir(path.join(recipient,'exports')).catch(error=>{
+                if (error.code==='ENOENT') return [];
+                throw error;
+            });
+            const earlier = await exports();
+            await page.locator('#doorway-floor-minimum').fill('64');
+            await page.locator('#doorway-obstacle-minimum').fill('3');
+            assert(await page.locator('#doorway-single').isDisabled());
+            await page.locator('#doorway-compare').click();
+            await wait('#doorway-status',refusal);
+            assert.deepEqual(await exports(),earlier);
+            await capture('staggered-refused.png','#human-scale-revision');
+            await page.locator('#doorway-floor-minimum').fill('12');
+        }
         await page.locator('#doorway-compare').click();
         const prefix = 'Saved worktop comparison to ';
         await wait('#doorway-status',prefix);
-        await verifyCards(['Verified for export','Verified for export']);
+        await verifyCards(['Verified for export',minimums ? shortfall : 'Verified for export']);
         const saved = (await page.locator('#doorway-status').textContent()).slice(prefix.length);
         const text = await fs.readFile(saved,'utf8');
         await fs.writeFile(file('staggered-comparison.json'),text);
         const bundle = JSON.parse(text);
-        assert.equal(bundle.format,'fraynix.human-scale-worktop-comparison-v1');
+        assert.equal(bundle.format,'fraynix.human-scale-worktop-comparison-v'+(minimums ? '2' : '1'));
         assert.equal(bundle.proposals.length,2);
         const [chosen, other] = bundle.proposals;
         assert.notEqual(chosen.sha256,other.sha256);
@@ -214,6 +269,12 @@ async function main() {
             near(proposal.measured.sideClearanceM,.03);
             near(proposal.measured.headClearanceM,.04);
             assert.deepEqual(proposal.measured.nativeBlockers,[]);
+            if (minimums) {
+                assert.equal(proposal.format,'fraynix.human-scale-revision-v5');
+                assert.deepEqual(proposal.minimumMargins,minimums);
+                assert.equal(proposal.measuredMargins.floorM,fixture.floor);
+                assert.equal(proposal.measuredMargins.obstacleGap.lowerBoundM,fixture.gap);
+            }
         }
 
         const review = () => call('human-scale-revision-review',{id});
@@ -221,10 +282,25 @@ async function main() {
         await open(sender);
         const count = (await call('list')).scenes.length;
         await select(id);
+        if (minimums) {
+            const stage = text => call('human-scale-revision-import',{id,text});
+            await assert.rejects(stage(JSON.stringify(chosen)),/full worktop comparison/);
+            await assert.rejects(stage(JSON.stringify(reseal({...bundle,proposals:[chosen]}))),/full worktop comparison/);
+            const changed = reseal({...other,minimumMargins:{...minimums,obstacleM:0}});
+            await assert.rejects(stage(JSON.stringify(reseal({...bundle,proposals:[chosen,changed]}))),/full worktop comparison/);
+            const changedGap = reseal({...other,measuredMargins:{...other.measuredMargins,
+                obstacleGap:{...other.measuredMargins.obstacleGap,lowerBoundM:.06}}});
+            await assert.rejects(stage(JSON.stringify(reseal({...bundle,proposals:[chosen,changedGap]}))),/full worktop comparison/);
+            assert.deepEqual((await review()).proposals,[]);
+        }
         await page.locator('#doorway-proposal-file').setInputFiles(file('staggered-comparison.json'));
         await wait('#doorway-status','2 verified proposals. Select one to approve.');
         const pending = await review();
         assert.deepEqual(pending.proposals.map(row=>row.proposal),bundle.proposals);
+        if (minimums) {
+            assert.deepEqual(pending.proposals.map(row=>row.approvalBlock),[undefined,shortfall]);
+            await assert.rejects(approve(other.sha256),/Below required margins/);
+        }
         assert.deepEqual(pending.proposals.map(row=>row.obstacleGap),choices.map(choice=>({
             lowerBoundM:choice.gap, partId:worktop, partLabel:'Work surface',
             obstacleId:choice.witness.id, obstacleLabel:choice.witness.label,
@@ -236,12 +312,16 @@ async function main() {
         await wait('#doorway-status','2 verified proposals. Select one to approve.');
         assert.deepEqual(await review(),pending);
         assert(await page.locator('#doorway-approve').isDisabled());
-        await verifyCards(['Awaiting choice','Awaiting choice']);
+        await verifyCards(['Awaiting choice',minimums ? shortfall : 'Awaiting choice']);
+        if (minimums) {
+            assert.equal(await page.locator('#doorway-placements input[type=radio]').count(),1);
+            assert.deepEqual((await review()).proposals.map(row=>row.minimumMargins),[minimums,minimums]);
+        }
         await capture('staggered-review.png','#human-scale-revision');
         await page.getByRole('radio',{name:'Select 1.82 m proposal with worktop at 1.35 m, alternate for 1.85 m',exact:true}).check();
         await page.locator('#doorway-approve').click();
         await wait('#doorway-status','Saved a separate doorway revision.');
-        await verifyCards(['Approved','Not chosen']);
+        await verifyCards(['Approved',minimums ? shortfall : 'Not chosen']);
         await capture('staggered-approval.png','#human-scale-revision');
         const approved = await review();
         assert.deepEqual(approved.proposals.map(row=>[row.status,row.proposal.sha256]),
@@ -265,12 +345,22 @@ async function main() {
         await page.locator('#human-scale-recheck').click();
         await wait('#human-scale-report','Clear passage');
         await capture('staggered-approved-scene.png','#human-scale-panel');
+        if (minimums) {
+            const one = await call('human-scale-revision-import',{id,text:exact});
+            assert.equal(one.proposals.length,3);
+            assert.equal(one.proposals[2].proposal.worktopXM,choices[0].x);
+            assert.notEqual(one.proposals[2].proposal.sha256,chosen.sha256);
+            assert.equal(one.proposals[2].status,'not-chosen');
+        }
         if (noPreview) assert.equal(previewAvailable,false);
         assert.deepEqual(errors,[]);
         await write('staggered-approved.json',approved);
         await write('staggered-result.json',{passed:true,platform:process.platform,previewAvailable,requestX,widthM,
             ...gridEvidence,choices,obstacles,selected:chosen.worktopXM,approvedSha256:chosen.sha256,
             obstacleGaps:approved.proposals.map(row=>row.obstacleGap),
+            ...(minimums && {minimums,belowMinimum:approved.proposals[1].approvalBlock,
+                refusalWroteNoExport:true,unqualifiedApprovalRefused:true,rehashedChangesRefused:true,
+                equalityChecked:true,exactPositionChecked:true}),
             originalUnchanged:true,nonTargetGeometryUnchanged:true,oneRevision:true,offlineBeforeAndAfter:true});
     } catch (error) {
         if (page && !page.isClosed())

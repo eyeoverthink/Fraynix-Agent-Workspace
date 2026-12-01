@@ -16,18 +16,40 @@ final class HumanScaleRevision {
     private static final String WORKTOP_FORMAT = "fraynix.human-scale-revision-v2";
     private static final String ALTERNATIVE_FORMAT = "fraynix.human-scale-revision-v3";
     private static final String DIRECTIONAL_FORMAT = "fraynix.human-scale-revision-v4";
+    private static final String MARGIN_FORMAT = "fraynix.human-scale-revision-v5";
     private static final String COMPARISON_FORMAT = "fraynix.human-scale-worktop-comparison-v1";
+    private static final String MARGIN_COMPARISON_FORMAT = "fraynix.human-scale-worktop-comparison-v2";
     private static final int SEARCH_STEPS = 5;
     private static final String LEFT = "human-study-left";
     private static final String RIGHT = "human-study-right";
     private static final String HEADER = "human-study-header";
     private static final double EPS = 1e-6;
 
-    record Edit(double width, Double worktopX, Double requestedX, boolean directional) {
+    record Edit(double width, Double worktopX, Double requestedX, boolean directional, MinimumMargins minimums) {
         String format() {
+            if (minimums != null) return MARGIN_FORMAT;
             if (directional) return DIRECTIONAL_FORMAT;
             if (requestedX != null) return ALTERNATIVE_FORMAT;
             return worktopX == null ? WIDTH_FORMAT : WORKTOP_FORMAT;
+        }
+    }
+
+    record MinimumMargins(BigDecimal floorM, BigDecimal obstacleM) {
+        static MinimumMargins read(JSONObject value) {
+            SpatialScene.keys(value, "floorM", "obstacleM");
+            return new MinimumMargins(limit(value, "floorM"), limit(value, "obstacleM"));
+        }
+
+        private static BigDecimal limit(JSONObject value, String key) {
+            SpatialScene.number(value, key, 0, 40);
+            var amount = value.getBigDecimal(key).stripTrailingZeros();
+            if (amount.scale() > 3)
+                throw new IllegalArgumentException("Set minimum margins in whole millimetres.");
+            return amount;
+        }
+
+        JSONObject json() {
+            return new JSONObject().put("floorM", floorM).put("obstacleM", obstacleM);
         }
     }
 
@@ -39,13 +61,25 @@ final class HumanScaleRevision {
             if (proposal.has("alternative")) {
                 var alternative = proposal.getJSONObject("alternative");
                 row.put("alternative", alternative);
-                if (alternative.has("floorMarginM")) row.put("obstacleGap", HumanScaleWorktop.obstacleGap(candidate));
+                if (!proposal.has("minimumMargins") && alternative.has("floorMarginM"))
+                    row.put("obstacleGap", HumanScaleWorktop.obstacleGap(candidate));
+            }
+            if (proposal.has("minimumMargins")) {
+                var measured = proposal.getJSONObject("measuredMargins");
+                row.put("minimumMargins", proposal.getJSONObject("minimumMargins"))
+                        .put("floorMarginM", measured.getBigDecimal("floorM"))
+                        .put("obstacleGap", measured.getJSONObject("obstacleGap"));
             }
             return row;
         }
 
         JSONObject summary() {
-            return details(new JSONObject().put("proposal", proposal).put("before", before).put("after", after));
+            var row = details(new JSONObject().put("proposal", proposal).put("before", before).put("after", after));
+            if (proposal.has("minimumMargins")) {
+                String block = approvalBlock(this);
+                if (!block.isEmpty()) row.put("approvalBlock", block);
+            }
+            return row;
         }
     }
 
@@ -57,7 +91,27 @@ final class HumanScaleRevision {
         }
         if (review.worktop() != null && "blocked".equals(review.after().getString("status")))
             return "The revised passage is still blocked.";
+        return marginBlock(review.proposal());
+    }
+
+    private static String marginBlock(JSONObject proposal) {
+        if (!proposal.has("minimumMargins")) return "";
+        var limits = MinimumMargins.read(proposal.getJSONObject("minimumMargins"));
+        var actual = proposal.getJSONObject("measuredMargins");
+        var reasons = new ArrayList<String>(2);
+        addShortfall(reasons, "floor", actual.getBigDecimal("floorM"), limits.floorM());
+        addShortfall(reasons, "obstacle", actual.getJSONObject("obstacleGap").getBigDecimal("lowerBoundM"), limits.obstacleM());
+        if (!reasons.isEmpty()) return "Below required margins · " + String.join(" · ", reasons) + ".";
         return "";
+    }
+
+    private static void addShortfall(List<String> reasons, String label, BigDecimal actual, BigDecimal required) {
+        if (actual.compareTo(required) < 0)
+            reasons.add(label + " " + centimetres(actual) + " (minimum " + centimetres(required) + ")");
+    }
+
+    private static String centimetres(BigDecimal metres) {
+        return metres.movePointRight(2).stripTrailingZeros().toPlainString() + " cm";
     }
 
     static Review offer(JSONObject parent, JSONObject handoff, Edit edit, boolean findAlternative, Path nativeDir) throws Exception {
@@ -79,7 +133,7 @@ final class HumanScaleRevision {
         if (requested.worktopX() == null)
             throw new IllegalArgumentException("Set a worktop target before comparing nearby positions.");
         try {
-            return List.of(measure(parent, handoff, requested, null, nativeDir));
+            return qualifyingComparison(List.of(measure(parent, handoff, requested, null, nativeDir)), requested.minimums());
         } catch (HumanScaleWorktop.Occupied occupied) {
             var reviews = new ArrayList<Review>(2);
             int checked = 0;
@@ -88,9 +142,17 @@ final class HumanScaleRevision {
                 checked += result.checked();
                 if (result.review() != null) reviews.add(result.review());
             }
-            if (!reviews.isEmpty()) return reviews;
+            if (!reviews.isEmpty()) return qualifyingComparison(reviews, requested.minimums());
             throw exhausted(occupied, checked);
         }
+    }
+
+    private static List<Review> qualifyingComparison(List<Review> options, MinimumMargins minimums) {
+        if (minimums == null || options.stream().anyMatch(review -> approvalBlock(review).isEmpty())) return options;
+        var reasons = options.stream()
+                .map(option -> "X " + metres(option.worktop().getDouble("toXM")) + " m · " + approvalBlock(option))
+                .toList();
+        throw new IllegalArgumentException("No position meets the required floor and obstacle margins. " + String.join(" ", reasons));
     }
 
     private static IllegalArgumentException exhausted(HumanScaleWorktop.Occupied occupied, int checked) {
@@ -107,7 +169,7 @@ final class HumanScaleRevision {
             for (int direction : directions) {
                 double x = center.add(BigDecimal.valueOf((long) direction * distance, 1)).doubleValue();
                 if (Math.abs(x) > 20 || HumanScaleWorktop.isOriginalX(parent, x)) continue;
-                var edit = new Edit(requested.width(), x, requested.worktopX(), directional);
+                var edit = new Edit(requested.width(), x, requested.worktopX(), directional, requested.minimums());
                 var alternate = new JSONObject().put("requestedXM", requested.worktopX())
                         .put("occupiedBy", occupied.sourceId)
                         .put("occupiedLabel", object(parent, occupied.sourceId).getString("label"))
@@ -126,7 +188,7 @@ final class HumanScaleRevision {
     static Review replay(JSONObject parent, JSONObject handoff, JSONObject proposal, Path nativeDir) throws Exception {
         var edit = edit(proposal);
         if (edit.requestedX() == null) return measure(parent, handoff, edit, null, nativeDir);
-        var requested = new Edit(edit.width(), edit.requestedX(), null, false);
+        var requested = new Edit(edit.width(), edit.requestedX(), null, false, edit.minimums());
         if (!edit.directional()) return offer(parent, handoff, requested, true, nativeDir);
         try {
             measure(parent, handoff, requested, null, nativeDir);
@@ -154,11 +216,30 @@ final class HumanScaleRevision {
             proposal.put("worktopXM", edit.worktopX());
             worktop = new JSONObject().put("fromXM", HumanScaleWorktop.x(parent)).put("toXM", edit.worktopX());
         }
+        JSONObject placement = null;
+        if (edit.minimums() != null) {
+            placement = measuredMargins(candidate);
+            proposal.put("minimumMargins", edit.minimums().json());
+            proposal.put("measuredMargins", placement);
+        }
         if (alternative != null) {
-            if (edit.directional()) alternative.put("floorMarginM", HumanScaleWorktop.floorMargin(candidate));
+            if (edit.directional())
+                alternative.put("floorMarginM", placement == null ?
+                        HumanScaleWorktop.floorMargin(candidate) : placement.getBigDecimal("floorM"));
             proposal.put("alternative", alternative);
         }
         return new Review(HumanScaleHandoff.seal(proposal), handoff.getJSONObject("expected"), measured, candidate, worktop);
+    }
+
+    private static JSONObject measuredMargins(JSONObject candidate) {
+        return new JSONObject().put("floorM", HumanScaleWorktop.floorMargin(candidate))
+                .put("obstacleGap", HumanScaleWorktop.obstacleGap(candidate));
+    }
+
+    static void verifyApprovedMargins(JSONObject scene, JSONObject proposal) {
+        if (proposal.has("minimumMargins") &&
+                (!measuredMargins(scene).similar(proposal.getJSONObject("measuredMargins")) || !marginBlock(proposal).isEmpty()))
+            throw new IllegalStateException("The worktop placement no longer meets its exact approved margins.");
     }
 
     record Transfer(JSONObject bundle, List<JSONObject> proposals) {}
@@ -167,9 +248,10 @@ final class HumanScaleRevision {
         if (text.getBytes(StandardCharsets.UTF_8).length > 16_384)
             throw new IllegalArgumentException("Choose a doorway proposal or comparison up to 16 KiB.");
         var value = new JSONObject(text);
-        if (!COMPARISON_FORMAT.equals(value.optString("format"))) {
+        boolean constrained = MARGIN_COMPARISON_FORMAT.equals(value.optString("format"));
+        if (!constrained && !COMPARISON_FORMAT.equals(value.optString("format"))) {
             check(value);
-            if (edit(value).directional())
+            if (edit(value).directional() || edit(value).minimums() != null)
                 throw new IllegalArgumentException("Import the full worktop comparison for this proposal.");
             return new Transfer(null, List.of(value));
         }
@@ -181,8 +263,9 @@ final class HumanScaleRevision {
         for (int i = 0; i < options.length(); i++) {
             var proposal = options.getJSONObject(i);
             check(proposal);
-            if (!edit(proposal).directional())
-                throw new IllegalArgumentException("A worktop comparison needs verified directional proposals.");
+            var edit = edit(proposal);
+            if (constrained ? edit.minimums() == null : !edit.directional() || edit.minimums() != null)
+                throw new IllegalArgumentException("The worktop comparison format differs from its proposals.");
             proposals.add(proposal);
         }
         return new Transfer(value, proposals);
@@ -190,8 +273,9 @@ final class HumanScaleRevision {
 
     static JSONObject comparisonPayload(List<Review> reviews) {
         var primary = reviews.getFirst().proposal();
-        if (!edit(primary).directional()) return primary;
-        return HumanScaleHandoff.seal(new JSONObject().put("format", COMPARISON_FORMAT)
+        var edit = edit(primary);
+        if (!edit.directional() && edit.minimums() == null) return primary;
+        return HumanScaleHandoff.seal(new JSONObject().put("format", edit.minimums() == null ? COMPARISON_FORMAT : MARGIN_COMPARISON_FORMAT)
                 .put("proposals", new JSONArray(reviews.stream().map(Review::proposal).toList())));
     }
 
@@ -200,7 +284,8 @@ final class HumanScaleRevision {
         if (transfer.bundle() == null) return List.of();
         for (var proposal : transfer.proposals()) bind(handoff, proposal);
         var edit = edit(transfer.proposals().getFirst());
-        var requested = new Edit(edit.width(), edit.requestedX(), null, false);
+        var requested = new Edit(edit.width(), edit.requestedX() == null ? edit.worktopX() : edit.requestedX(),
+                null, false, edit.minimums());
         var reviews = comparePlacements(parent, handoff, requested, nativeDir);
         if (!comparisonPayload(reviews).getString("sha256").equals(transfer.bundle().getString("sha256")))
             throw new IllegalArgumentException("Fresh native replay differs from the full worktop comparison.");
@@ -209,7 +294,7 @@ final class HumanScaleRevision {
 
     static void check(JSONObject value) {
         SpatialScene.keys(value, "format", "handoffSha256", "sourceSha256", "sourceSceneId", "recipientSceneId",
-                "widthM", "worktopXM", "alternative", "revisedSourceSha256", "measured", "sha256");
+                "widthM", "worktopXM", "alternative", "minimumMargins", "measuredMargins", "revisedSourceSha256", "measured", "sha256");
         var edit = edit(value);
         if (edit.directional() && edit.requestedX() == null)
             throw new IllegalArgumentException("A directional proposal needs the original worktop target.");
@@ -231,6 +316,19 @@ final class HumanScaleRevision {
         }
         if (!edit.format().equals(value.getString("format")))
             throw new IllegalArgumentException("Doorway proposal format differs from its declared edit scope.");
+        if (edit.minimums() != null) {
+            if (edit.worktopX() == null) throw new IllegalArgumentException("A margin proposal needs a worktop position.");
+            var measured = value.getJSONObject("measuredMargins");
+            SpatialScene.keys(measured, "floorM", "obstacleGap");
+            SpatialScene.number(measured, "floorM", 0, 100);
+            var gap = measured.getJSONObject("obstacleGap");
+            SpatialScene.keys(gap, "lowerBoundM", "partId", "partLabel", "obstacleId", "obstacleLabel");
+            SpatialScene.number(gap, "lowerBoundM", 0, 100);
+            for (String key : List.of("partId", "obstacleId")) SpatialScene.text(gap, key, 80);
+            for (String key : List.of("partLabel", "obstacleLabel")) SpatialScene.text(gap, key, 100);
+        } else if (value.has("measuredMargins")) {
+            throw new IllegalArgumentException("Measured margins require a matching margin proposal.");
+        }
         for (String key : new String[]{"handoffSha256", "sourceSha256", "revisedSourceSha256", "sha256"}) {
             if (!value.getString(key).matches("[0-9a-f]{64}"))
                 throw new IllegalArgumentException("The doorway proposal checksum is invalid.");
@@ -248,7 +346,9 @@ final class HumanScaleRevision {
         Double worktopX = value.has("worktopXM") ? SpatialScene.number(value, "worktopXM", -20, 20) : null;
         Double requested = value.has("alternative") ?
                 SpatialScene.number(value.getJSONObject("alternative"), "requestedXM", -20, 20) : null;
-        return new Edit(width, worktopX, requested, DIRECTIONAL_FORMAT.equals(value.optString("format")));
+        var minimums = value.has("minimumMargins") ? MinimumMargins.read(value.getJSONObject("minimumMargins")) : null;
+        boolean directional = DIRECTIONAL_FORMAT.equals(value.optString("format")) || requested != null && minimums != null;
+        return new Edit(width, worktopX, requested, directional, minimums);
     }
 
     static void bind(JSONObject handoff, JSONObject proposal) {
@@ -267,6 +367,8 @@ final class HumanScaleRevision {
     static String candidateId(Edit edit, String handoffSha256, String sourceSha256) {
         String identity = edit.format() + ":" + handoffSha256 + ":" + sourceSha256;
         if (edit.requestedX() != null) identity += ":" + metres(edit.requestedX());
+        if (edit.minimums() != null)
+            identity += ":" + edit.minimums().floorM().toPlainString() + ":" + edit.minimums().obstacleM().toPlainString();
         return UUID.nameUUIDFromBytes(identity.getBytes(StandardCharsets.UTF_8)).toString();
     }
 

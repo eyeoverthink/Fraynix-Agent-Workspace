@@ -311,7 +311,7 @@ public final class SpatialStore implements AutoCloseable {
     }
 
     synchronized JSONObject offerHumanScaleRevision(JSONObject input) throws Exception {
-        SpatialScene.keys(input,"id","widthM","worktopXM","findAlternative","compareAlternatives");
+        SpatialScene.keys(input,"id","widthM","worktopXM","findAlternative","compareAlternatives","minimumMargins");
         var source=read(input.getString("id"));
         var handoff=source.optJSONObject("humanScaleHandoff");
         if (handoff==null) throw new IllegalArgumentException("Open a verified recipient handoff before proposing a revision.");
@@ -321,6 +321,8 @@ public final class SpatialStore implements AutoCloseable {
         if (findAlternative && compare)
             throw new IllegalArgumentException("Choose either the nearest position or compare both directions.");
         var edit=HumanScaleRevision.edit(input);
+        if (edit.minimums() != null && !compare)
+            throw new IllegalArgumentException("Use the worktop comparison to apply minimum margins.");
         if (compare) {
             var options=HumanScaleRevision.comparePlacements(source,handoff,edit,nativeDir);
             var payload=HumanScaleRevision.comparisonPayload(options);

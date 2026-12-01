@@ -152,6 +152,7 @@ final class HumanScaleHandoff {
         if (alternative != null && alternative.has("floorMarginM") &&
                 HumanScaleWorktop.floorMargin(scene).compareTo(alternative.getBigDecimal("floorMarginM")) != 0)
             throw new IllegalStateException("The floor margin differs from the approved worktop relocation.");
+        if (relocated) HumanScaleRevision.verifyApprovedMargins(scene, revision);
         var previous = scene.optJSONObject("humanScaleHandoff");
         if (previous != null && !portable(measured).similar(previous.getJSONObject("expected")))
             throw new IllegalStateException("The native replay differs from the handoff measurements or blockers.");

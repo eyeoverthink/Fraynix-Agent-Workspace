@@ -22,7 +22,13 @@ export class HumanScaleRevisionPanel {
                 <label id="doorway-alternative-field" class="doorway-relocate" hidden>
                     <input id="doorway-alternative" type="checkbox" disabled> Find nearby position if occupied
                 </label>
-                <button type="submit">Test and export proposal</button>
+                <label id="doorway-floor-minimum-field" hidden>Minimum floor margin · cm
+                    <input id="doorway-floor-minimum" type="number" min="0" max="4000" step="0.1" placeholder="Optional" disabled>
+                </label>
+                <label id="doorway-obstacle-minimum-field" hidden>Minimum obstacle gap · cm
+                    <input id="doorway-obstacle-minimum" type="number" min="0" max="4000" step="0.1" placeholder="Optional" disabled>
+                </label>
+                <button id="doorway-single" type="submit">Test and export proposal</button>
                 <button id="doorway-compare" type="submit" hidden disabled>Compare and export both directions</button>
             </form>
             <div id="doorway-sender" class="spatial-task" hidden>
@@ -55,24 +61,45 @@ export class HumanScaleRevisionPanel {
         this.relocate = find('#doorway-relocate');
         this.targetX = find('#doorway-worktop-x');
         this.alternative = find('#doorway-alternative');
+        this.floorMinimum = find('#doorway-floor-minimum');
+        this.obstacleMinimum = find('#doorway-obstacle-minimum');
+        const single = find('#doorway-single');
         const compare = find('#doorway-compare');
+        const hasMinimums = () => this.relocate.checked && (this.floorMinimum.value !== '' || this.obstacleMinimum.value !== '');
+        const updateMode = () => {
+            single.disabled = hasMinimums();
+            this.alternative.disabled = this.targetX.disabled || hasMinimums();
+            if (this.alternative.disabled) this.alternative.checked = false;
+        };
         this.relocate.onchange = () => {
             find('#doorway-worktop-field').hidden = !this.relocate.checked;
             this.targetX.disabled = !this.relocate.checked;
             find('#doorway-alternative-field').hidden = this.targetX.disabled;
-            this.alternative.disabled = this.targetX.disabled;
+            for (const field of [this.floorMinimum, this.obstacleMinimum]) {
+                field.disabled = this.targetX.disabled;
+                field.parentElement.hidden = this.targetX.disabled;
+            }
             compare.hidden = this.targetX.disabled;
             compare.disabled = this.targetX.disabled;
-            if (this.alternative.disabled) this.alternative.checked = false;
+            updateMode();
         };
 
-        this.propose.oninput = () => this.show({}, 'Proposal settings changed. Test this edit before sharing it.');
+        this.propose.oninput = () => {
+            updateMode();
+            this.show({}, 'Proposal settings changed. Test this edit before sharing it.');
+        };
         this.propose.onsubmit = event => {
             event.preventDefault();
             const edit = { widthM: find('#doorway-width').valueAsNumber };
             if (this.relocate.checked) {
                 edit.worktopXM = this.targetX.valueAsNumber;
-                if (event.submitter === compare) edit.compareAlternatives = true;
+                if (event.submitter === compare || hasMinimums()) {
+                    edit.compareAlternatives = true;
+                    if (hasMinimums()) {
+                        const metres = input => Math.round(Number(input.value) * 10) / 1000;
+                        edit.minimumMargins = {floorM: metres(this.floorMinimum), obstacleM: metres(this.obstacleMinimum)};
+                    }
+                }
                 else if (this.alternative.checked) edit.findAlternative = true;
             }
             return this.action(async id => {
@@ -116,7 +143,8 @@ export class HumanScaleRevisionPanel {
             try {
                 await work(this.id);
             } catch (error) {
-                this.show({}, error.message);
+                const message = error.message.replace(/^Error invoking remote method '[^']+': (?:Error: )?/, '');
+                this.show({}, message);
                 throw error;
             }
         });
@@ -125,6 +153,8 @@ export class HumanScaleRevisionPanel {
     bind(scene) {
         this.id = scene?.id;
         this.relocate.checked = false;
+        this.floorMinimum.value = '';
+        this.obstacleMinimum.value = '';
         this.relocate.onchange();
         this.selected = undefined;
         this.root.hidden = !scene;
@@ -150,11 +180,13 @@ export class HumanScaleRevisionPanel {
         const groups = new Map();
         const single = [];
         for (const entry of this.rows) {
-            if (entry.alternative?.floorMarginM === undefined) {
+            if (!entry.minimumMargins && entry.alternative?.floorMarginM === undefined) {
                 single.push(entry);
                 continue;
             }
-            const key = entry.alternative.requestedXM + '/' + entry.proposal.widthM;
+            const requested = entry.alternative?.requestedXM ?? entry.worktop.toXM;
+            const key = JSON.stringify([requested, entry.proposal.widthM,
+                entry.minimumMargins?.floorM, entry.minimumMargins?.obstacleM]);
             if (!groups.has(key)) groups.set(key, []);
             groups.get(key).push(entry);
         }
@@ -197,8 +229,12 @@ export class HumanScaleRevisionPanel {
         const group = document.createElement('fieldset');
         group.className = 'doorway-placement-group';
         const legend = document.createElement('legend');
-        const {requestedXM, occupiedLabel} = rows[0].alternative;
-        legend.textContent = 'Requested X ' + size(requestedXM) + ' · occupied by ' + occupiedLabel;
+        const {alternative, minimumMargins, worktop} = rows[0];
+        const requestedXM = alternative?.requestedXM ?? worktop.toXM;
+        legend.textContent = 'Requested X ' + size(requestedXM) + (alternative ? ' · occupied by ' + alternative.occupiedLabel : '');
+        if (minimumMargins)
+            legend.textContent += ' · minimum floor ' + gap(minimumMargins.floorM) +
+                ' · minimum obstacle ' + gap(minimumMargins.obstacleM);
         group.append(legend);
         const cards = document.createElement('div');
         cards.className = 'doorway-placement-grid';
@@ -206,17 +242,18 @@ export class HumanScaleRevisionPanel {
             const card = document.createElement('div');
             card.className = 'doorway-placement';
             card.dataset.status = entry.status ?? 'offered';
-            card.append(this.choice(entry, direction(entry) + ' · ' + size(entry.worktop.toXM)));
+            const heading = entry.alternative ? direction(entry) : 'Requested position';
+            card.append(this.choice(entry, heading + ' · ' + size(entry.worktop.toXM)));
             const data = document.createElement('dl');
             const report = entry.after;
             const obstacle = entry.obstacleGap;
             for (const [name, value] of [
                 ['Adjustment', gap(Math.abs(entry.worktop.toXM - requestedXM))],
-                ['Floor margin', gap(entry.alternative.floorMarginM)],
+                ['Floor margin', gap(entry.floorMarginM ?? entry.alternative.floorMarginM)],
                 ['Passage clearance', gap(report.sideClearanceM) + ' per side · ' + gap(report.headClearanceM) + ' overhead'],
                 ['Doorway', size(report.openingWidthM) + ' wide · ' + report.status],
                 ['Obstacle gap', '≥ ' + gap(obstacle.lowerBoundM) + ' · ' + obstacle.obstacleLabel + ' / ' + obstacle.partLabel],
-                ['Review', displayState[entry.status] ?? 'Verified for export']
+                ['Review', entry.approvalBlock ?? displayState[entry.status] ?? 'Verified for export']
             ]) {
                 const term = document.createElement('dt');
                 term.textContent = name;
