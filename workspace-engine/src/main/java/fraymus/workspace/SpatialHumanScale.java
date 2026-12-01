@@ -15,7 +15,7 @@ import static fraymus.workspace.ObserverGeometry.*;
 
 /** Authored human proportions and a straight, upright passage check in a metric scene. */
 final class SpatialHumanScale {
-    private static final String FIGURE="human-reference";
+    static final String FIGURE="human-reference";
     private static final String FLOOR="floor";
     private static final String LEFT="human-study-left";
     private static final String RIGHT="human-study-right";

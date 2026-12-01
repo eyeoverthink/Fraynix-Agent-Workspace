@@ -36,7 +36,11 @@ final class HumanScaleRevision {
     record Review(JSONObject proposal, JSONObject before, JSONObject after, JSONObject candidate, JSONObject worktop) {
         JSONObject details(JSONObject row) {
             if (worktop != null) row.put("worktop", worktop);
-            if (proposal.has("alternative")) row.put("alternative", proposal.getJSONObject("alternative"));
+            if (proposal.has("alternative")) {
+                var alternative = proposal.getJSONObject("alternative");
+                row.put("alternative", alternative);
+                if (alternative.has("floorMarginM")) row.put("obstacleGap", HumanScaleWorktop.obstacleGap(candidate));
+            }
             return row;
         }
 

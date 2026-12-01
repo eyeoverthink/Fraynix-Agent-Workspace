@@ -209,11 +209,13 @@ export class HumanScaleRevisionPanel {
             card.append(this.choice(entry, direction(entry) + ' · ' + size(entry.worktop.toXM)));
             const data = document.createElement('dl');
             const report = entry.after;
+            const obstacle = entry.obstacleGap;
             for (const [name, value] of [
                 ['Adjustment', gap(Math.abs(entry.worktop.toXM - requestedXM))],
                 ['Floor margin', gap(entry.alternative.floorMarginM)],
                 ['Passage clearance', gap(report.sideClearanceM) + ' per side · ' + gap(report.headClearanceM) + ' overhead'],
                 ['Doorway', size(report.openingWidthM) + ' wide · ' + report.status],
+                ['Obstacle gap', '≥ ' + gap(obstacle.lowerBoundM) + ' · ' + obstacle.obstacleLabel + ' / ' + obstacle.partLabel],
                 ['Review', displayState[entry.status] ?? 'Verified for export']
             ]) {
                 const term = document.createElement('dt');

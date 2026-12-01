@@ -89,6 +89,10 @@ final class HumanScaleWorktop {
         return BigDecimal.valueOf(Math.max(0, margin)).setScale(5, RoundingMode.HALF_UP);
     }
 
+    static JSONObject obstacleGap(JSONObject scene) {
+        return WorktopObstacleGap.measure(scene, PARTS);
+    }
+
     private static boolean plain(JSONObject body, boolean fixed) {
         var q = body.getJSONArray("rotation");
         return !body.has("visualMesh") && near(q.getDouble(0), 0) && near(q.getDouble(1), 0) &&

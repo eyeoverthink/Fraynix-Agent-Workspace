@@ -23,8 +23,8 @@ const grid = [
     [2.35,'outside floor'], [1.35,'clear'],
 ];
 const choices = [
-    {x:1.35, offset:.50, floor:.630, checks:5},
-    {x:2.25, offset:.40, floor:.075, checks:4},
+    {x:1.35, offset:.50, floor:.630, checks:5, gap:.054, witness:obstacles[0]},
+    {x:2.25, offset:.40, floor:.075, checks:4, gap:.014, witness:obstacles[1]},
 ];
 const near = (actual, expected) => assert(Math.abs(actual - expected) < 1e-5, `${actual} differs from ${expected}`);
 const byId = (source, id) => source.objects.find(body => body.sourceId === id);
@@ -132,7 +132,8 @@ async function main() {
             const heading = card.locator('label');
             assert.equal(await heading.textContent(),(i===0?'lower':'higher')+' X · '+choice.x+' m');
             assert.deepEqual(await card.locator('dd').allTextContents(),[
-                cms(choice.offset), cms(choice.floor), '3.0 cm per side · 4.0 cm overhead', '1.82 m wide · clear', states[i],
+                cms(choice.offset), cms(choice.floor), '3.0 cm per side · 4.0 cm overhead', '1.82 m wide · clear',
+                '≥ '+cms(choice.gap)+' · '+choice.witness.label+' / Work surface', states[i],
             ]);
         }
         const [left,right] = await cards.evaluateAll(nodes=>nodes.map(node=>{
@@ -224,6 +225,10 @@ async function main() {
         await wait('#doorway-status','2 verified proposals. Select one to approve.');
         const pending = await review();
         assert.deepEqual(pending.proposals.map(row=>row.proposal),bundle.proposals);
+        assert.deepEqual(pending.proposals.map(row=>row.obstacleGap),choices.map(choice=>({
+            lowerBoundM:choice.gap, partId:worktop, partLabel:'Work surface',
+            obstacleId:choice.witness.id, obstacleLabel:choice.witness.label,
+        })));
         assert.equal((await call('list')).scenes.length,count);
         await open(sender);
         await select(id);
@@ -265,6 +270,7 @@ async function main() {
         await write('staggered-approved.json',approved);
         await write('staggered-result.json',{passed:true,platform:process.platform,previewAvailable,requestX,widthM,
             ...gridEvidence,choices,obstacles,selected:chosen.worktopXM,approvedSha256:chosen.sha256,
+            obstacleGaps:approved.proposals.map(row=>row.obstacleGap),
             originalUnchanged:true,nonTargetGeometryUnchanged:true,oneRevision:true,offlineBeforeAndAfter:true});
     } catch (error) {
         if (page && !page.isClosed())

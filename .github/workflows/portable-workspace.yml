@@ -317,17 +317,17 @@ jobs:
       - name: Verify a reviewed hypothesis with original Game Lab replays on Windows
         if: matrix.suite == 'runtime' && runner.os == 'Windows'
         shell: pwsh
-        run: .\gradlew.bat --console=plain :workspace-engine:test --tests '*HypothesisExperimentTest' --tests '*ColliderRoutingTest' --tests '*SpatialExchangeTest' --tests '*SpatialPropExchangeTest' --tests '*SpatialCarryTest' --tests '*MetricHeightStudyTest' --tests '*SpatialReconstructionTest' --tests '*SpatialReconstructionDepthTest' --tests '*SpatialReconstructionMultiDepthTest' --tests '*SpatialReconstructionAxisDepthTest' --tests '*TranslationTimelineTest' --tests '*SpatialFaceExtrusionTest'
+        run: .\gradlew.bat --console=plain :workspace-engine:test --tests '*HypothesisExperimentTest' --tests '*ColliderRoutingTest' --tests '*SpatialExchangeTest' --tests '*SpatialPropExchangeTest' --tests '*SpatialCarryTest' --tests '*MetricHeightStudyTest' --tests '*SpatialReconstructionTest' --tests '*SpatialReconstructionDepthTest' --tests '*SpatialReconstructionMultiDepthTest' --tests '*SpatialReconstructionAxisDepthTest' --tests '*TranslationTimelineTest' --tests '*SpatialFaceExtrusionTest' --tests '*WorktopObstacleGapTest'
       - name: Verify a reviewed hypothesis and Game Lab availability on macOS
         if: matrix.suite == 'runtime' && runner.os == 'macOS'
         env:
           FRAYNIX_CI_MAC_DISPLAY: '1'
-        run: ./gradlew --console=plain :workspace-engine:test --tests '*HypothesisExperimentTest' --tests '*ColliderRoutingTest' --tests '*SpatialExchangeTest' --tests '*SpatialPropExchangeTest' --tests '*SpatialCarryTest' --tests '*MetricHeightStudyTest' --tests '*SpatialReconstructionTest' --tests '*SpatialReconstructionDepthTest' --tests '*SpatialReconstructionMultiDepthTest' --tests '*SpatialReconstructionAxisDepthTest' --tests '*TranslationTimelineTest' --tests '*SpatialFaceExtrusionTest'
+        run: ./gradlew --console=plain :workspace-engine:test --tests '*HypothesisExperimentTest' --tests '*ColliderRoutingTest' --tests '*SpatialExchangeTest' --tests '*SpatialPropExchangeTest' --tests '*SpatialCarryTest' --tests '*MetricHeightStudyTest' --tests '*SpatialReconstructionTest' --tests '*SpatialReconstructionDepthTest' --tests '*SpatialReconstructionMultiDepthTest' --tests '*SpatialReconstructionAxisDepthTest' --tests '*TranslationTimelineTest' --tests '*SpatialFaceExtrusionTest' --tests '*WorktopObstacleGapTest'
       - name: Verify a reviewed hypothesis with original Game Lab replays on Linux
         if: matrix.suite == 'runtime' && runner.os == 'Linux'
         env:
           LIBGL_ALWAYS_SOFTWARE: '1'
-        run: xvfb-run -a ./gradlew --console=plain :workspace-engine:test --tests '*HypothesisExperimentTest' --tests '*ColliderRoutingTest' --tests '*SpatialExchangeTest' --tests '*SpatialPropExchangeTest' --tests '*SpatialCarryTest' --tests '*MetricHeightStudyTest' --tests '*SpatialReconstructionTest' --tests '*SpatialReconstructionDepthTest' --tests '*SpatialReconstructionMultiDepthTest' --tests '*SpatialReconstructionAxisDepthTest' --tests '*TranslationTimelineTest' --tests '*SpatialFaceExtrusionTest'
+        run: xvfb-run -a ./gradlew --console=plain :workspace-engine:test --tests '*HypothesisExperimentTest' --tests '*ColliderRoutingTest' --tests '*SpatialExchangeTest' --tests '*SpatialPropExchangeTest' --tests '*SpatialCarryTest' --tests '*MetricHeightStudyTest' --tests '*SpatialReconstructionTest' --tests '*SpatialReconstructionDepthTest' --tests '*SpatialReconstructionMultiDepthTest' --tests '*SpatialReconstructionAxisDepthTest' --tests '*TranslationTimelineTest' --tests '*SpatialFaceExtrusionTest' --tests '*WorktopObstacleGapTest'
       - name: Retain detailed prop and collider checks
         if: matrix.suite == 'runtime'
         run: node -e "require('node:fs').copyFileSync('workspace-engine/build/test-results/test/TEST-fraymus.workspace.SpatialPropExchangeTest.xml','build/portable-smoke/spatial-prop-exchange.xml')"
