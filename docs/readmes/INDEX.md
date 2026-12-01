@@ -1,5 +1,7 @@
 [Edition166 — guarded domain and archive rehearsal](../../README-166.md) | [Offline guide](166/index.html)
 
+[Edition 296 — Compare both verified worktop positions](../../README-296.md) · [Walkthrough](296/index.html)
+
 [Edition 295 — Verify worktop alternatives on both sides and at floor edges](../../README-295.md) · [Walkthrough](295/index.html)
 
 [Edition 294 — Offer a verified nearby worktop position](../../README-294.md) · [Walkthrough](294/index.html)

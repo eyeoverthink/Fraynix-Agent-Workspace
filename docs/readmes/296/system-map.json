@@ -1,0 +1,79 @@
+{
+  "summary": "Compare the nearest verified position in each direction and replay one exact approval.",
+  "modules": [
+    {
+      "title": "Worktop translation and destination checks",
+      "source": "workspace-engine/src/main/java/fraymus/workspace/HumanScaleWorktop.java",
+      "note": "docs/obsidian/304-worktop-direction-comparison.md"
+    },
+    {
+      "title": "Checked review, approval and saved scenes",
+      "source": "workspace-engine/src/main/java/fraymus/workspace/SpatialStore.java",
+      "note": "docs/obsidian/304-worktop-direction-comparison.md"
+    },
+    {
+      "title": "Approved scene evidence replay",
+      "source": "workspace-engine/src/main/java/fraymus/workspace/HumanScaleHandoff.java",
+      "note": "docs/obsidian/304-worktop-direction-comparison.md"
+    },
+    {
+      "title": "Portable scope and bounded alternative search",
+      "source": "workspace-engine/src/main/java/fraymus/workspace/HumanScaleRevision.java",
+      "note": "docs/obsidian/304-worktop-direction-comparison.md"
+    },
+    {
+      "title": "Recipient and sender review controls",
+      "source": "workspace-desktop/renderer/human-scale-revision.mjs",
+      "note": "docs/obsidian/304-worktop-direction-comparison.md"
+    },
+    {
+      "title": "Alternative search and offline restart test",
+      "source": "workspace-desktop/test/human-scale-worktop-integration.cjs",
+      "note": "docs/obsidian/304-worktop-direction-comparison.md"
+    }
+  ],
+  "screenshots": [
+    {
+      "title": "Both verified positions await the sender’s choice after restart",
+      "path": "docs/readmes/296/worktop-comparison-review.png"
+    },
+    {
+      "title": "The lower-X option is approved and the other remains in the record",
+      "path": "docs/readmes/296/worktop-comparison-approved.png"
+    },
+    {
+      "title": "The approved and unchosen options reopen together offline",
+      "path": "docs/readmes/296/worktop-comparison-restart.png"
+    },
+    {
+      "title": "The approved scene passes the native passage check again",
+      "path": "docs/readmes/296/worktop-comparison-scene.png"
+    }
+  ],
+  "evidence": [
+    {
+      "title": "Download the authored scene handoff",
+      "path": "docs/readmes/296/comparison-handoff.json"
+    },
+    {
+      "title": "Download both verified positions",
+      "path": "docs/readmes/296/worktop-comparison.json"
+    },
+    {
+      "title": "Download the exact approval",
+      "path": "docs/readmes/296/worktop-comparison-approved.json"
+    },
+    {
+      "title": "Download the local acceptance result",
+      "path": "docs/readmes/296/worktop-comparison-result.json"
+    },
+    {
+      "title": "Download the test without a 3D preview",
+      "path": "docs/readmes/296/no-preview-comparison-result.json"
+    },
+    {
+      "title": "Design and reproduction",
+      "path": "docs/publication296/plan.md"
+    }
+  ]
+}

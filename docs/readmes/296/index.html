@@ -1,0 +1,199 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Fraynix 296 · Compare both verified worktop positions</title>
+<style>
+body {background:#101923;color:#e7f0f5;font:16px/1.55 system-ui;margin:0}
+main {max-width:68rem;margin:auto;padding:clamp(16px,5vw,45px)}
+a {color:#9be4d3} h1 {line-height:1.12;font-size:clamp(2rem,5vw,3rem)}
+nav {display:flex;gap:1rem;flex-wrap:wrap} figure {margin:1.35rem 0}
+img {max-width:100%;height:auto;border:1px solid #3b5064;border-radius:8px}
+input,select {font:inherit;max-width:100%;margin:0.3rem 0;padding:0.4rem}
+li {overflow-wrap:anywhere}
+.oracle {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,15rem),1fr));gap:.8rem}
+figure img {display:block}
+.gallery {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,24rem),1fr));gap:1.25rem}
+.gallery figure {margin:0;min-width:0}
+fieldset {border:1px solid #3b5064;border-radius:8px}
+#tool-list {max-height:22rem;overflow:auto}
+#tool-list strong {display:block;color:#9be4d3}
+</style>
+<main><h1>Compare both verified worktop positions</h1>
+<p>Compare floor margin and passage clearance from the same blocked request.</p>
+<nav><a href="../../../README-296.md">App guide</a><a href="../295/index.html">Edition 295</a>
+<a href="../../publication296/plan.md">Reproduction</a>
+<a href="comparison-handoff.json" download>Download the authored scene handoff</a>
+<a href="worktop-comparison.json" download>Download both verified positions</a>
+<a href="worktop-comparison-approved.json" download>Download the exact approval</a>
+<a href="worktop-comparison-result.json" download>Download the local acceptance result</a>
+<a href="no-preview-comparison-result.json" download>Download the test without a 3D preview</a><a href="#system">System files</a></nav>
+<figure><img src="worktop-comparison-review.png" alt="Both verified positions await the sender’s choice after restart"><figcaption>Both verified positions await the sender’s choice after restart</figcaption></figure>
+<figure><img src="worktop-comparison-approved.png" alt="The lower-X option is approved and the other remains in the record"><figcaption>The lower-X option is approved and the other remains in the record</figcaption></figure>
+<figure><img src="worktop-comparison-restart.png" alt="The approved and unchosen options reopen together offline"><figcaption>The approved and unchosen options reopen together offline</figcaption></figure>
+<figure><img src="worktop-comparison-scene.png" alt="The approved scene passes the native passage check again"><figcaption>The approved scene passes the native passage check again</figcaption></figure>
+<h2 id="system">System files</h2>
+<label>Module <select id="modules"><option value="">Choose a module</option></select></label>
+<p><a id="module-link" hidden>Open source</a></p>
+<label>Filter file inventory <input id="filter" type="search"></label><ul id="files"></ul>
+</main>
+<script id="system-data" type="application/json">{
+  "summary": "Compare the nearest verified position in each direction and replay one exact approval.",
+  "modules": [
+    {
+      "title": "Worktop translation and destination checks",
+      "source": "workspace-engine/src/main/java/fraymus/workspace/HumanScaleWorktop.java",
+      "note": "docs/obsidian/304-worktop-direction-comparison.md"
+    },
+    {
+      "title": "Checked review, approval and saved scenes",
+      "source": "workspace-engine/src/main/java/fraymus/workspace/SpatialStore.java",
+      "note": "docs/obsidian/304-worktop-direction-comparison.md"
+    },
+    {
+      "title": "Approved scene evidence replay",
+      "source": "workspace-engine/src/main/java/fraymus/workspace/HumanScaleHandoff.java",
+      "note": "docs/obsidian/304-worktop-direction-comparison.md"
+    },
+    {
+      "title": "Portable scope and bounded alternative search",
+      "source": "workspace-engine/src/main/java/fraymus/workspace/HumanScaleRevision.java",
+      "note": "docs/obsidian/304-worktop-direction-comparison.md"
+    },
+    {
+      "title": "Recipient and sender review controls",
+      "source": "workspace-desktop/renderer/human-scale-revision.mjs",
+      "note": "docs/obsidian/304-worktop-direction-comparison.md"
+    },
+    {
+      "title": "Alternative search and offline restart test",
+      "source": "workspace-desktop/test/human-scale-worktop-integration.cjs",
+      "note": "docs/obsidian/304-worktop-direction-comparison.md"
+    }
+  ],
+  "screenshots": [
+    {
+      "title": "Both verified positions await the sender’s choice after restart",
+      "path": "docs/readmes/296/worktop-comparison-review.png"
+    },
+    {
+      "title": "The lower-X option is approved and the other remains in the record",
+      "path": "docs/readmes/296/worktop-comparison-approved.png"
+    },
+    {
+      "title": "The approved and unchosen options reopen together offline",
+      "path": "docs/readmes/296/worktop-comparison-restart.png"
+    },
+    {
+      "title": "The approved scene passes the native passage check again",
+      "path": "docs/readmes/296/worktop-comparison-scene.png"
+    }
+  ],
+  "evidence": [
+    {
+      "title": "Download the authored scene handoff",
+      "path": "docs/readmes/296/comparison-handoff.json"
+    },
+    {
+      "title": "Download both verified positions",
+      "path": "docs/readmes/296/worktop-comparison.json"
+    },
+    {
+      "title": "Download the exact approval",
+      "path": "docs/readmes/296/worktop-comparison-approved.json"
+    },
+    {
+      "title": "Download the local acceptance result",
+      "path": "docs/readmes/296/worktop-comparison-result.json"
+    },
+    {
+      "title": "Download the test without a 3D preview",
+      "path": "docs/readmes/296/no-preview-comparison-result.json"
+    },
+    {
+      "title": "Design and reproduction",
+      "path": "docs/publication296/plan.md"
+    }
+  ]
+}</script>
+<script id="inventory-data" type="application/json">[
+  {
+    "path": "docs/obsidian/304-worktop-direction-comparison.canvas",
+    "bytes": 839,
+    "sha256": "bdba5bb82b97dd2522cc7dd76658a643abf4b1366a574d56381a55a163561bea",
+    "hashKind": "utf8-lf"
+  },
+  {
+    "path": "docs/obsidian/304-worktop-direction-comparison.md",
+    "bytes": 365,
+    "sha256": "71e0a72551f85038bfe692c85902ca16adeab114ae8bb348ac60c118c30dd33f",
+    "hashKind": "utf8-lf"
+  },
+  {
+    "path": "docs/publication296/plan.md",
+    "bytes": 2218,
+    "sha256": "d9035a04219316532579855dabd541d7a79b2b17d8e1ee00879dd6f714395f14",
+    "hashKind": "utf8-lf"
+  },
+  {
+    "path": "workspace-desktop/renderer/human-scale-revision.mjs",
+    "bytes": 14176,
+    "sha256": "75c3d711c55acda9bc4add8c6d54b8e066a9686142e0f91eddbfd4fd41338967",
+    "hashKind": "utf8-lf"
+  },
+  {
+    "path": "workspace-desktop/test/human-scale-worktop-integration.cjs",
+    "bytes": 44163,
+    "sha256": "031501655c2ee0f3918001a13f4e679d8506937eb2105bbf6e79446f79f9e065",
+    "hashKind": "utf8-lf"
+  },
+  {
+    "path": "workspace-engine/src/main/java/fraymus/workspace/HumanScaleHandoff.java",
+    "bytes": 10402,
+    "sha256": "dfddb1016ca8528f7df123a5e84a8c03a1108d0ac63038e53424f03304744ce4",
+    "hashKind": "utf8-lf"
+  },
+  {
+    "path": "workspace-engine/src/main/java/fraymus/workspace/HumanScaleRevision.java",
+    "bytes": 17479,
+    "sha256": "b15b524acf844dc4f5deec0e4f6054cada9b1f0a657f4caefdc77295c5e42a35",
+    "hashKind": "utf8-lf"
+  },
+  {
+    "path": "workspace-engine/src/main/java/fraymus/workspace/HumanScaleWorktop.java",
+    "bytes": 5048,
+    "sha256": "436307aa48cd2000af995703dd4b91212ca88f0c10f3d8ff8fd8cb88f98b5669",
+    "hashKind": "utf8-lf"
+  },
+  {
+    "path": "workspace-engine/src/main/java/fraymus/workspace/SpatialStore.java",
+    "bytes": 95196,
+    "sha256": "d0a73189e6ff31834deac5b3b525626dd4c0c8c58e8c65777b0b3768314b24e5",
+    "hashKind": "utf8-lf"
+  }
+]</script>
+<script>
+const system = JSON.parse(document.querySelector('#system-data').textContent);
+const inventory = JSON.parse(document.querySelector('#inventory-data').textContent);
+const select = document.querySelector('#modules');
+const link = document.querySelector('#module-link');
+const filter = document.querySelector('#filter');
+for (const item of system.modules) select.add(new Option(item.title,item.source));
+select.addEventListener('change',() => {
+  link.hidden=!select.value;
+  if(select.value) link.href='../../../'+select.value;
+});
+function render() {
+  const match=filter.value.toLowerCase();
+  const rows=inventory.filter(row=>row.path.toLowerCase().includes(match)).map(row=>{
+    const item=document.createElement('li');
+    const file=document.createElement('a');
+    file.href='../../../'+row.path;
+    file.textContent=row.path;
+    item.append(file);
+    return item;
+  });
+  document.querySelector('#files').replaceChildren(...rows);
+}
+filter.addEventListener('input',render);
+render();
+</script></html>

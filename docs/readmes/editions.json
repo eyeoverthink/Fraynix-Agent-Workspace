@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "latest": 295,
+  "latest": 296,
   "canonicalization": "UTF-8 without BOM; CRLF normalized to LF for text",
   "editions": [
     {
@@ -272941,6 +272941,85 @@
         {
           "path": "docs/readmes/295/system-map.json",
           "sha256": "47049c166036a153da8a1ec44f8b18c9c130eaa727bd6ed26a8ed475eb33b4d2",
+          "kind": "text"
+        }
+      ]
+    },
+    {
+      "number": 296,
+      "date": "2026-11-30",
+      "title": "Compare both verified worktop positions",
+      "status": "published",
+      "markdown": "README-296.md",
+      "markdownSha256": "c9b42da4cd61b9b41fa3ebe816fc6860a342eb92c36fe71359ea0e6d890cf034",
+      "snapshotDirectory": "docs/readmes/296",
+      "companion": "docs/readmes/296/index.html",
+      "tag": "readme-296",
+      "sourceBaseline": "3899b7411fcf8b84923416095c467253be6c2820",
+      "snapshotFiles": [
+        {
+          "path": "docs/readmes/296/comparison-handoff.json",
+          "sha256": "651f6a514f0f0f0bfbe334302d7caceb0a211cc0455c7216781da9cd755bd211",
+          "kind": "text"
+        },
+        {
+          "path": "docs/readmes/296/file-inventory.json",
+          "sha256": "df3cd0ec87b0ef535bf260a95e716d48fd9446498e38a7b11204760577e65727",
+          "kind": "text"
+        },
+        {
+          "path": "docs/readmes/296/FILE_TREE.md",
+          "sha256": "6242da72101a20827093c20eabb971cddb043fa7a164a2f0008647f003e1ace7",
+          "kind": "text"
+        },
+        {
+          "path": "docs/readmes/296/index.html",
+          "sha256": "a7b46a648541d003bbf9d308c46f85e59e26510d8aef7dbab4dfe5e566eb8bfe",
+          "kind": "text"
+        },
+        {
+          "path": "docs/readmes/296/no-preview-comparison-result.json",
+          "sha256": "a9cb302bde46120bc22c71185e91f8f04d7eefacfa5aeef347635f25229a1fc9",
+          "kind": "text"
+        },
+        {
+          "path": "docs/readmes/296/system-map.json",
+          "sha256": "8ceac93fdbb91f5e9820245f9c802429b121569b4cffca68052f7218a6d659bf",
+          "kind": "text"
+        },
+        {
+          "path": "docs/readmes/296/worktop-comparison-approved.json",
+          "sha256": "5f4447d921bbe1328923f4d8b3bb1b4d0f62db1244534679d97ebaea863dc998",
+          "kind": "text"
+        },
+        {
+          "path": "docs/readmes/296/worktop-comparison-approved.png",
+          "sha256": "cc90f6762c0d82c574fc986ca486b469bb00e2639ebbfdd1229707ced7a4e991",
+          "kind": "binary"
+        },
+        {
+          "path": "docs/readmes/296/worktop-comparison-restart.png",
+          "sha256": "da013a553e78fe3c6949af0a9581725fc7105fa3e071012f6a7448fad98c5bd7",
+          "kind": "binary"
+        },
+        {
+          "path": "docs/readmes/296/worktop-comparison-result.json",
+          "sha256": "2ad78b07d6d1aa1323b205779a2953db2168ff738e06dd0c79b867a80d2b6f57",
+          "kind": "text"
+        },
+        {
+          "path": "docs/readmes/296/worktop-comparison-review.png",
+          "sha256": "0b02bd4143720be4d7606c85c31706321e691ee77d1e707f2c494b466eee93f7",
+          "kind": "binary"
+        },
+        {
+          "path": "docs/readmes/296/worktop-comparison-scene.png",
+          "sha256": "013c55720c9ebe221291c8e85ec37d925c0d57a3ac7cd3b6a87217607a15618b",
+          "kind": "binary"
+        },
+        {
+          "path": "docs/readmes/296/worktop-comparison.json",
+          "sha256": "85b442de7cd1077a8b0d1c00503ec7fe0aebbe228f1fefedf1093e80e21ffaa9",
           "kind": "text"
         }
       ]

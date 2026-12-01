@@ -1,3 +1,7 @@
+## Edition 296 — Compare both verified worktop positions
+
+2026-11-30. Spatial compared both nearest directions for a blocked X 1.95 m request. X 1.55 m left 92.5 cm of floor margin and X 2.35 m left 12.5 cm. Both measured 12 cm per side and 29 cm overhead. Java replayed the complete comparison and retained the exact approved option and its unchosen peer after offline restart. The no-preview, Blender, media restart and physics-clock regressions passed locally. See [README-296](README-296.md) and [the implementation plan](docs/publication296/plan.md).
+
 ## Edition 295 — Verify worktop alternatives on both sides and at floor edges
 
 2026-11-30. Tested sixty exact placements in six new scenes against the bounded search. Five selected the nearest clear grid position, including a lower-X move, a 5 mm floor margin, a deterministic tie and the final 50 cm candidate. The narrow-floor case refused both destinations that still blocked the passage. The renderer shows offset and direction. Five exact approvals replayed offline after restart. The headless and Blender regressions passed. See [README-295](README-295.md) and [the implementation plan](docs/publication295/plan.md).
