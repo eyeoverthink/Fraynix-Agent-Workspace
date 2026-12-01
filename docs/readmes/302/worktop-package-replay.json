@@ -1,0 +1,150 @@
+{
+  "offline": true,
+  "model": false,
+  "recipientSceneCount": 0,
+  "recipientLocalMission": false,
+  "exactRepeat": true,
+  "nativeReplayAfterRestart": true,
+  "unapprovedExportRefused": true,
+  "refusals": [
+    "request",
+    "ineligible choice",
+    "source measurements",
+    "comparison",
+    "checksum",
+    "revision identity"
+  ],
+  "report": {
+    "request": "Find a worktop position near X 1.85 m. Keep the 1.82 m doorway clear, with at least 12 cm to the floor edge.",
+    "measured": {
+      "pathStartM": [
+        0,
+        0.8799999952316284,
+        1.2860799990594387
+      ],
+      "worktopToStatureRatio": 0.5113636391345134,
+      "openingHeightM": 1.8,
+      "worktopHeightM": 0.9,
+      "nativeBlockers": [],
+      "meshSha256": "020306e7d28de69543c321a28f0ba511da64caf073818d66ede233e9a0a58ce3",
+      "tightMarginM": 0.025,
+      "openingWidthM": 1.8199999999999998,
+      "sideClearanceM": 0.030000004768371502,
+      "meshVertices": 1640,
+      "figureSizeM": [
+        1.7599999904632568,
+        1.7599999904632568,
+        0.3044799938797951
+      ],
+      "pathEndM": [
+        0,
+        0.8799999952316284,
+        -1.2860799990594387
+      ],
+      "headClearanceM": 0.04000000953674321,
+      "status": "clear"
+    },
+    "revisedSourceSha256": "64a4c7156caf6f1c92c9cb60107f2e2524764ab3d28a29c983b1e65a16ecce44",
+    "missionId": "7ad1652d-0f8b-4b23-9740-3bb60c23001f",
+    "recordedApproval": {
+      "sha256": "abff4807e35b71581f967651bb217021dcef6350dad5c2207fbdb94a56632e38",
+      "approvedAt": "2026-12-01T21:40:14.574606800Z"
+    },
+    "revisedSceneId": "d264fca4-725d-3a4a-957a-e4e619b3ea4b",
+    "packageSha256": "35df21e98e58ffd5d3635cac628943df989f4efb9dc7c14fa89a4f023cdea77e",
+    "answers": [
+      "Obstacle gap 60 mm"
+    ],
+    "options": [
+      {
+        "margins": {
+          "floorM": 0.63,
+          "obstacleGap": {
+            "lowerBoundM": 0.054,
+            "partId": "human-study-worktop",
+            "partLabel": "Work surface",
+            "obstacleId": "rear-bracket",
+            "obstacleLabel": "Rear shelf bracket"
+          }
+        },
+        "shortfall": "Below required margins · obstacle 5.4 cm (minimum 6 cm).",
+        "sha256": "38448730a4229d2f4a5224e311db53183a860b1a2d6e420f3b2851d2d48f7554",
+        "after": {
+          "pathStartM": [
+            0,
+            0.8799999952316284,
+            1.2860799990594387
+          ],
+          "worktopToStatureRatio": 0.5113636391345134,
+          "openingHeightM": 1.8,
+          "worktopHeightM": 0.9,
+          "nativeBlockers": [],
+          "meshSha256": "020306e7d28de69543c321a28f0ba511da64caf073818d66ede233e9a0a58ce3",
+          "tightMarginM": 0.025,
+          "openingWidthM": 1.8199999999999998,
+          "sideClearanceM": 0.030000004768371502,
+          "meshVertices": 1640,
+          "figureSizeM": [
+            1.7599999904632568,
+            1.7599999904632568,
+            0.3044799938797951
+          ],
+          "pathEndM": [
+            0,
+            0.8799999952316284,
+            -1.2860799990594387
+          ],
+          "headClearanceM": 0.04000000953674321,
+          "status": "clear"
+        },
+        "worktopXM": 1.35,
+        "chosen": false
+      },
+      {
+        "margins": {
+          "floorM": 0.225,
+          "obstacleGap": {
+            "lowerBoundM": 0.064,
+            "partId": "human-study-worktop",
+            "partLabel": "Work surface",
+            "obstacleId": "upper-rail",
+            "obstacleLabel": "Offset upper rail"
+          }
+        },
+        "shortfall": "",
+        "sha256": "abff4807e35b71581f967651bb217021dcef6350dad5c2207fbdb94a56632e38",
+        "after": {
+          "pathStartM": [
+            0,
+            0.8799999952316284,
+            1.2860799990594387
+          ],
+          "worktopToStatureRatio": 0.5113636391345134,
+          "openingHeightM": 1.8,
+          "worktopHeightM": 0.9,
+          "nativeBlockers": [],
+          "meshSha256": "020306e7d28de69543c321a28f0ba511da64caf073818d66ede233e9a0a58ce3",
+          "tightMarginM": 0.025,
+          "openingWidthM": 1.8199999999999998,
+          "sideClearanceM": 0.030000004768371502,
+          "meshVertices": 1640,
+          "figureSizeM": [
+            1.7599999904632568,
+            1.7599999904632568,
+            0.3044799938797951
+          ],
+          "pathEndM": [
+            0,
+            0.8799999952316284,
+            -1.2860799990594387
+          ],
+          "headClearanceM": 0.04000000953674321,
+          "status": "clear"
+        },
+        "worktopXM": 2.35,
+        "chosen": true
+      }
+    ],
+    "sourceTitle": "Staggered workshop handoff"
+  }
+}

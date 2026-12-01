@@ -1,3 +1,7 @@
+## Edition 302 — Share and independently replay an approved worktop mission
+
+2026-12-01. Export binds an approved Chat worktop mission to its original scene and committed exact revision. An empty Windows project reproduced the measurements, recorded choice and revision digest, and reopened that result from Chat after restart. It did not add scenes or local approvals. Six altered packages were refused and the last verified package stayed available. The local approval regression passed. See [README-302](../README-302.md) and [the implementation plan](publication302/plan.md).
+
 ## Edition 301 — Review a worktop move from Chat
 
 2026-12-01. Chat binds a worktop request to a verified local Spatial scene and persists clarification, the bounded comparison and exact approval. Windows offline tests rejected changed source bytes, ambiguous input, an unknown digest and a below-minimum option. X 2.35 m qualified with a 22.5 cm floor margin and at least 6.4 cm to obstacles. Four full desktop restarts covered clarification, review, changed source and committed replay. The source stayed identical and the tests also passed with the preview disabled. See [README-301](../README-301.md) and [the implementation plan](publication301/plan.md).

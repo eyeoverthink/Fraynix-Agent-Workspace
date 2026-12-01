@@ -1,0 +1,184 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Fraynix 302 · Share and independently replay an approved worktop mission</title>
+<style>
+body {background:#101923;color:#e7f0f5;font:16px/1.55 system-ui;margin:0}
+main {max-width:68rem;margin:auto;padding:clamp(16px,5vw,45px)}
+a {color:#9be4d3} h1 {line-height:1.12;font-size:clamp(2rem,5vw,3rem)}
+nav {display:flex;gap:1rem;flex-wrap:wrap} figure {margin:1.35rem 0}
+img {max-width:100%;height:auto;border:1px solid #3b5064;border-radius:8px}
+input,select {font:inherit;max-width:100%;margin:0.3rem 0;padding:0.4rem}
+li {overflow-wrap:anywhere}
+.oracle {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,15rem),1fr));gap:.8rem}
+figure img {display:block}
+.gallery {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,24rem),1fr));gap:1.25rem}
+.gallery figure {margin:0;min-width:0}
+fieldset {border:1px solid #3b5064;border-radius:8px}
+#tool-list {max-height:22rem;overflow:auto}
+#tool-list strong {display:block;color:#9be4d3}
+</style>
+<main><h1>Share and independently replay an approved worktop mission</h1>
+<p>Inspect the original request and repeat the geometry checks in a clean project.</p>
+<nav><a href="../../../README-302.md">App guide</a><a href="../301/index.html">Edition 301</a>
+<a href="../../publication302/plan.md">Reproduction</a>
+<a href="approved-worktop.fraynix-worktop-mission.json" download>Download the approved workshop package</a>
+<a href="worktop-package-replay.json" download>Download the independent replay report</a><a href="#system">System files</a></nav>
+<figure><img src="worktop-package-sender.png" alt="Export is available after the sender commits an exact worktop choice"><figcaption>Export is available after the sender commits an exact worktop choice</figcaption></figure>
+<figure><img src="worktop-package-recipient.png" alt="A clean offline project independently checks the request, margins and recorded choice"><figcaption>A clean offline project independently checks the request, margins and recorded choice</figcaption></figure>
+<figure><img src="worktop-package-restart.png" alt="Chat reopens the saved worktop package and verifies it again after restart"><figcaption>Chat reopens the saved worktop package and verifies it again after restart</figcaption></figure>
+<figure><img src="worktop-package-refused.png" alt="A changed answer is refused even after recalculating the package checksum"><figcaption>A changed answer is refused even after recalculating the package checksum</figcaption></figure>
+<h2 id="system">System files</h2>
+<label>Module <select id="modules"><option value="">Choose a module</option></select></label>
+<p><a id="module-link" hidden>Open source</a></p>
+<label>Filter file inventory <input id="filter" type="search"></label><ul id="files"></ul>
+</main>
+<script id="system-data" type="application/json">{
+  "summary": "Share an approved worktop mission and verify it independently offline.",
+  "modules": [
+    {
+      "title": "Portable worktop package and native replay",
+      "source": "workspace-engine/src/main/java/fraymus/workspace/WorktopMissionArchive.java",
+      "note": "docs/obsidian/310-worktop-mission-package.md"
+    },
+    {
+      "title": "Checked review, approval and saved scenes",
+      "source": "workspace-engine/src/main/java/fraymus/workspace/SpatialStore.java",
+      "note": "docs/obsidian/310-worktop-mission-package.md"
+    },
+    {
+      "title": "Portable scope and bounded alternative search",
+      "source": "workspace-engine/src/main/java/fraymus/workspace/HumanScaleRevision.java",
+      "note": "docs/obsidian/310-worktop-mission-package.md"
+    },
+    {
+      "title": "Recipient and sender review controls",
+      "source": "workspace-desktop/renderer/human-scale-revision.mjs",
+      "note": "docs/obsidian/310-worktop-mission-package.md"
+    },
+    {
+      "title": "Independent offline package acceptance test",
+      "source": "workspace-desktop/test/worktop-archive-integration.cjs",
+      "note": "docs/obsidian/310-worktop-mission-package.md"
+    },
+    {
+      "title": "Clean-project replay controls",
+      "source": "workspace-desktop/renderer/human-scale.mjs",
+      "note": "docs/obsidian/310-worktop-mission-package.md"
+    }
+  ],
+  "screenshots": [
+    {
+      "title": "Export is available after the sender commits an exact worktop choice",
+      "path": "docs/readmes/302/worktop-package-sender.png"
+    },
+    {
+      "title": "A clean offline project independently checks the request, margins and recorded choice",
+      "path": "docs/readmes/302/worktop-package-recipient.png"
+    },
+    {
+      "title": "Chat reopens the saved worktop package and verifies it again after restart",
+      "path": "docs/readmes/302/worktop-package-restart.png"
+    },
+    {
+      "title": "A changed answer is refused even after recalculating the package checksum",
+      "path": "docs/readmes/302/worktop-package-refused.png"
+    }
+  ],
+  "evidence": [
+    {
+      "title": "Download the approved workshop package",
+      "path": "docs/readmes/302/approved-worktop.fraynix-worktop-mission.json"
+    },
+    {
+      "title": "Download the independent replay report",
+      "path": "docs/readmes/302/worktop-package-replay.json"
+    },
+    {
+      "title": "Design and reproduction",
+      "path": "docs/publication302/plan.md"
+    }
+  ]
+}</script>
+<script id="inventory-data" type="application/json">[
+  {
+    "path": "docs/obsidian/310-worktop-mission-package.canvas",
+    "bytes": 839,
+    "sha256": "5a50a4c1f2ca40489b93be7046d111b65974a988e8a975dc9d0351e792902f7a",
+    "hashKind": "utf8-lf"
+  },
+  {
+    "path": "docs/obsidian/310-worktop-mission-package.md",
+    "bytes": 337,
+    "sha256": "8fb1ca79e7a818bb3fc0759a4287e04f8bcb735105c3686f3ae88298cdeb6864",
+    "hashKind": "utf8-lf"
+  },
+  {
+    "path": "docs/publication302/plan.md",
+    "bytes": 1848,
+    "sha256": "e93150ab0cbe72501e185147c1c53ca3983566adda25f80789b9b857458247b3",
+    "hashKind": "utf8-lf"
+  },
+  {
+    "path": "workspace-desktop/renderer/human-scale-revision.mjs",
+    "bytes": 21633,
+    "sha256": "75aba3a576fff4e5cfc50c8ea733221b68f3aba6f7ed487d0f76bb367b16faca",
+    "hashKind": "utf8-lf"
+  },
+  {
+    "path": "workspace-desktop/renderer/human-scale.mjs",
+    "bytes": 15018,
+    "sha256": "3a1c6cd6557530462e01ec2dd7043cda2e7e8e96162ef90364fdacd0c69e2e83",
+    "hashKind": "utf8-lf"
+  },
+  {
+    "path": "workspace-desktop/test/worktop-archive-integration.cjs",
+    "bytes": 9698,
+    "sha256": "76852ec09f122d217a284338b2a2bfcec2401eaa278950c9310743848a8a5c61",
+    "hashKind": "utf8-lf"
+  },
+  {
+    "path": "workspace-engine/src/main/java/fraymus/workspace/HumanScaleRevision.java",
+    "bytes": 28720,
+    "sha256": "2ab8c4744be8c04f8d62ae9ab434e3080ce87495df89c1814e1331e02b022ac1",
+    "hashKind": "utf8-lf"
+  },
+  {
+    "path": "workspace-engine/src/main/java/fraymus/workspace/SpatialStore.java",
+    "bytes": 105959,
+    "sha256": "39ee759b0c91acf3e02f554bd79c97ffc0ccdcc6b29f14c534af174a1921ad31",
+    "hashKind": "utf8-lf"
+  },
+  {
+    "path": "workspace-engine/src/main/java/fraymus/workspace/WorktopMissionArchive.java",
+    "bytes": 7042,
+    "sha256": "311a1d86b1fc8304f7690556190db5d1939863750b811c42d5659e37bbcc7ea3",
+    "hashKind": "utf8-lf"
+  }
+]</script>
+<script>
+const system = JSON.parse(document.querySelector('#system-data').textContent);
+const inventory = JSON.parse(document.querySelector('#inventory-data').textContent);
+const select = document.querySelector('#modules');
+const link = document.querySelector('#module-link');
+const filter = document.querySelector('#filter');
+for (const item of system.modules) select.add(new Option(item.title,item.source));
+select.addEventListener('change',() => {
+  link.hidden=!select.value;
+  if(select.value) link.href='../../../'+select.value;
+});
+function render() {
+  const match=filter.value.toLowerCase();
+  const rows=inventory.filter(row=>row.path.toLowerCase().includes(match)).map(row=>{
+    const item=document.createElement('li');
+    const file=document.createElement('a');
+    file.href='../../../'+row.path;
+    file.textContent=row.path;
+    item.append(file);
+    return item;
+  });
+  document.querySelector('#files').replaceChildren(...rows);
+}
+filter.addEventListener('input',render);
+render();
+</script></html>

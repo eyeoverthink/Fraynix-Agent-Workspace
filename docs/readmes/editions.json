@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "latest": 301,
+  "latest": 302,
   "canonicalization": "UTF-8 without BOM; CRLF normalized to LF for text",
   "editions": [
     {
@@ -273400,6 +273400,70 @@
         {
           "path": "docs/readmes/301/worktop-refused.png",
           "sha256": "ef28257656ba328feede71d881c31c3a28ac6a313c76ea7bfd9351a9a933aad3",
+          "kind": "binary"
+        }
+      ]
+    },
+    {
+      "number": 302,
+      "date": "2026-12-01",
+      "title": "Share and independently replay an approved worktop mission",
+      "status": "published",
+      "markdown": "README-302.md",
+      "markdownSha256": "c6c469871ffffa514b555ec084a60f8204616682f7ec9eda789b7d1e0306fb41",
+      "snapshotDirectory": "docs/readmes/302",
+      "companion": "docs/readmes/302/index.html",
+      "tag": "readme-302",
+      "sourceBaseline": "ab80ff0dcaa90b94e07a399e83ead578ed005a85",
+      "snapshotFiles": [
+        {
+          "path": "docs/readmes/302/approved-worktop.fraynix-worktop-mission.json",
+          "sha256": "2a8564c218a701469a2b10647ce06c429e9f6249ef0bba96724298ef8ffd1efb",
+          "kind": "text"
+        },
+        {
+          "path": "docs/readmes/302/file-inventory.json",
+          "sha256": "43b38fe7c6dc740297e82a76cbd1ae0d3c245d81ef095eac1b46fa235270bc18",
+          "kind": "text"
+        },
+        {
+          "path": "docs/readmes/302/FILE_TREE.md",
+          "sha256": "4593e6fd9e5eb03441ca012ddad5a1dda69f79d289bf74ef69d8c7b30c579c4b",
+          "kind": "text"
+        },
+        {
+          "path": "docs/readmes/302/index.html",
+          "sha256": "894a47f77550cf4054d9b635547b4368487ba6ba48986a0cc921a48f5506eac9",
+          "kind": "text"
+        },
+        {
+          "path": "docs/readmes/302/system-map.json",
+          "sha256": "563d7ced36c66f084134c7fb6ec854fd7966b0f0123aeba875380a3736aeeb6c",
+          "kind": "text"
+        },
+        {
+          "path": "docs/readmes/302/worktop-package-recipient.png",
+          "sha256": "15c93a5b3d346d06ddb78ae4667fda50971ba7f95facbf5510a2ed9e68e5658e",
+          "kind": "binary"
+        },
+        {
+          "path": "docs/readmes/302/worktop-package-refused.png",
+          "sha256": "acf7e287379e78a3cf6f27a02609da6c14cd2532c51ce7189e6fc7c28b62d110",
+          "kind": "binary"
+        },
+        {
+          "path": "docs/readmes/302/worktop-package-replay.json",
+          "sha256": "e51db211b94be312f52b90f17494de63eb64a70f9194f1d6ac335b7422326d37",
+          "kind": "text"
+        },
+        {
+          "path": "docs/readmes/302/worktop-package-restart.png",
+          "sha256": "3b1c30ddaa56086c3f3d6781d8451e8b249262f5388ff49aa1a00538473e7099",
+          "kind": "binary"
+        },
+        {
+          "path": "docs/readmes/302/worktop-package-sender.png",
+          "sha256": "802c7eadc3a0f4875a1d167651c9a811f314d48888a73aeafe983f878c1830a1",
           "kind": "binary"
         }
       ]
