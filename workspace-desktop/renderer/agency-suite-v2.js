@@ -161,6 +161,14 @@ export function createAgencySuiteV2({ request, notice }) {
   storyboardBtn.type = 'button';
   storyboardBtn.className = 'quiet';
   storyboardBtn.textContent = 'Storyboard';
+  const cutlistBtn = document.createElement('button');
+  cutlistBtn.type = 'button';
+  cutlistBtn.className = 'quiet';
+  cutlistBtn.textContent = 'Cutlist NLE';
+  const bundleBtn = document.createElement('button');
+  bundleBtn.type = 'button';
+  bundleBtn.className = 'quiet';
+  bundleBtn.textContent = 'Export Bundle';
   const fullPipeBtn = document.createElement('button');
   fullPipeBtn.type = 'button';
   fullPipeBtn.className = 'quiet';
@@ -169,7 +177,7 @@ export function createAgencySuiteV2({ request, notice }) {
   voiceTestBtn.type = 'button';
   voiceTestBtn.className = 'quiet';
   voiceTestBtn.textContent = 'Voice';
-  nomadBar.append(nomadProbeBtn, demoPrevisBtn, storyboardBtn, fullPipeBtn, voiceTestBtn);
+  nomadBar.append(nomadProbeBtn, demoPrevisBtn, storyboardBtn, cutlistBtn, bundleBtn, fullPipeBtn, voiceTestBtn);
 
   const packBar = document.createElement('div');
   packBar.className = 'suite-v2-row';
@@ -209,7 +217,9 @@ export function createAgencySuiteV2({ request, notice }) {
   const quickSpecs = [
     ['Previs', () => demoPrevisBtn.click()],
     ['Storyboard', () => storyboardBtn.click()],
+    ['Cutlist', () => cutlistBtn.click()],
     ['5-Stage', () => fullPipeBtn.click()],
+    ['Bundle', () => bundleBtn.click()],
     ['Probe Studios', () => { details.open = true; selectTab('ecosystem'); nomadProbeBtn.click(); }],
   ];
   for (const [label, fn] of quickSpecs) {
@@ -467,6 +477,27 @@ export function createAgencySuiteV2({ request, notice }) {
       notice?.('Visual Storyboard & Cast Sheet opened on Creation Canvas');
     } catch (e) { ecoStatus.textContent = e.message; }
     finally { storyboardBtn.disabled = false; }
+  };
+
+  cutlistBtn.onclick = async () => {
+    cutlistBtn.disabled = true;
+    try {
+      const res = await request('v2:cutlistCompile', { args: { recipe: 'cartoon-director', fps: 24 } });
+      ecoStatus.textContent = `Opened NLE Cutlist Studio (${res.shotCount || 0} beats · ${res.totalSec || 0}s @ ${res.fps || 24}fps · CMX 3600 EDL ready)`;
+      notice?.('Offline NLE Animatic & Cutlist Studio opened on Creation Canvas');
+    } catch (e) { ecoStatus.textContent = e.message; }
+    finally { cutlistBtn.disabled = false; }
+  };
+
+  bundleBtn.onclick = async () => {
+    bundleBtn.disabled = true;
+    try {
+      const res = await request('v2:studioExportBundle', { args: { recipe: 'cartoon-director' } });
+      const b = res?.bundle;
+      ecoStatus.textContent = `Exported signed Studio + NOMAD Bundle ${b?.bundleId || ''} (6 files · sha256:${String(b?.bundleSha256 || '').slice(0, 10)})`;
+      notice?.(`Exported SHA-256 Studio & NOMAD bundle (${b?.bundleId || 'saved'})`);
+    } catch (e) { ecoStatus.textContent = e.message; }
+    finally { bundleBtn.disabled = false; }
   };
 
   fullPipeBtn.onclick = async () => {

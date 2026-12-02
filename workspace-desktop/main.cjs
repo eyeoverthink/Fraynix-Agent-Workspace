@@ -1692,6 +1692,10 @@ ipcMain.handle('workspace:request',async(event,input)=>{
     case 'v2:pipelineList':return api('/api/v2/pipeline/list',{});
     case 'v2:pipelineRead':return api('/api/v2/pipeline/read',{pipelineId:input.pipelineId});
     case 'v2:storyboardGenerate':{const r=await api('/api/v2/storyboard/generate',input.args||{});if(r?.artifact?.id){try{await openArtifact(await api('/api/artifact/read',{id:r.artifact.id}));emit('view','preview');}catch{}}return r;}
+    case 'v2:previsUpdate':{const r=await api('/api/v2/previs/update',input.args||{});if(r?.artifact?.id){try{await openArtifact(await api('/api/artifact/read',{id:r.artifact.id}));emit('view','preview');}catch{}}return r;}
+    case 'v2:cutlistCompile':{const r=await api('/api/v2/cutlist/compile',input.args||{});if(r?.artifact?.id){try{await openArtifact(await api('/api/artifact/read',{id:r.artifact.id}));emit('view','preview');}catch{}}return r;}
+    case 'v2:studioExportBundle':return api('/api/v2/studio/exportBundle',input.args||{});
+    case 'v2:studioListBundles':return api('/api/v2/studio/bundles',{});
     default:throw Error('Unknown workspace operation');
   }
   } finally {if(manual)manualBusy=false;}

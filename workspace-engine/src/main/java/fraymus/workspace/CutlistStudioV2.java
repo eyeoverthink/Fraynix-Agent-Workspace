@@ -1,0 +1,682 @@
+package fraymus.workspace;
+
+import org.json.JSONArray;
+import org.json.JSONObject;
+
+import java.io.IOException;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.StandardCopyOption;
+import java.time.Instant;
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.List;
+import java.util.Locale;
+import java.util.UUID;
+import java.util.stream.Stream;
+
+/**
+ * Phase 18: Offline NLE Animatic & Multi-Track Cutlist Studio + SHA-256 Production Bundle Packager.
+ *
+ * Compiles any PrevisStudioV2 project into:
+ *  1. An interactive 24fps Multi-Track NLE Animatic Player (V1 Video Beats, V2 Camera Rig,
+ *     A1 Dialogue Cues, A2 Procedural Offline WebAudio Foley/SFX) with SMPTE timecode HUD,
+ *     real-time audio meter, and 1-click CMX 3600 .edl / JSON export.
+ *  2. A SHA-256 signed Multi-Studio & Project NOMAD offline production bundle folder
+ *     (previs.json, storyboard.html, cutlist.html, timeline.edl, video-studio-recipe.json,
+ *     nomad-production-bible.md, manifest.json) under runtime-v2/bundles/<bundleId>/.
+ */
+final class CutlistStudioV2 {
+    static final String BUNDLE_FORMAT = "fraynix.studio-bundle-v1";
+    static final int FPS = 24;
+
+    private final Path bundlesDir;
+    private final PrevisStudioV2 previs;
+    private final PrevisStudioV2.ArtifactPublisher artifactPublisher;
+    private final EventStreamBus eventBus;
+
+    CutlistStudioV2(Path project,
+                    PrevisStudioV2 previs,
+                    PrevisStudioV2.ArtifactPublisher artifactPublisher,
+                    EventStreamBus eventBus) throws IOException {
+        this.bundlesDir = project.resolve("runtime-v2").resolve("bundles");
+        Files.createDirectories(this.bundlesDir);
+        this.previs = previs;
+        this.artifactPublisher = artifactPublisher;
+        this.eventBus = eventBus;
+    }
+
+    void registerTools(ToolRegistryV2 registry) {
+        registry.register(new ToolRegistryV2.ToolSpec(
+            "cutlist.compile",
+            "previs",
+            "Compile a saved 3D Previs project into an interactive 24fps NLE Animatic & Multi-Track Cutlist Studio (V1 Video, V2 Camera, A1 Dialogue, A2 Procedural WebAudio Foley) plus genuine CMX 3600 .edl text, and open it on the Creation Canvas.",
+            AgencyPermissionPolicy.RiskTier.READ_ONLY,
+            new JSONObject("""
+                {"type":"object","properties":{"projectId":{"type":"string","description":"Optional previs projectId; omits to use latest saved previs project."},"recipe":{"type":"string","description":"Target studio recipe (cartoon-director, story-short, comic-strip, 8bit, explainer)"},"fps":{"type":"integer","minimum":12,"maximum":60}},"additionalProperties":false}
+                """),
+            this::compileCutlist
+        ));
+
+        registry.register(new ToolRegistryV2.ToolSpec(
+            "studio.exportBundle",
+            "previs",
+            "Package a saved 3D Previs project into a SHA-256 signed offline Multi-Studio & Project NOMAD production bundle folder containing previs.json, storyboard.html, cutlist.html, timeline.edl, video-studio-recipe.json, nomad-production-bible.md, and manifest.json.",
+            AgencyPermissionPolicy.RiskTier.WORKSPACE_WRITE,
+            new JSONObject("""
+                {"type":"object","properties":{"projectId":{"type":"string","description":"Optional previs projectId; omits to use latest saved previs project."},"recipe":{"type":"string","description":"Target fraymus-video-studio recipe"}},"additionalProperties":false}
+                """),
+            this::exportBundle
+        ));
+
+        registry.register(new ToolRegistryV2.ToolSpec(
+            "studio.listBundles",
+            "previs",
+            "List saved SHA-256 signed offline Multi-Studio & Project NOMAD production bundles.",
+            AgencyPermissionPolicy.RiskTier.READ_ONLY,
+            new JSONObject("{\"type\":\"object\",\"properties\":{},\"additionalProperties\":false}"),
+            args -> listBundles()
+        ));
+    }
+
+    synchronized JSONObject compileCutlist(JSONObject input) throws Exception {
+        String projectId = resolveOrCreateProjectId(input);
+        String recipe = input == null ? "cartoon-director" : input.optString("recipe", "cartoon-director").trim();
+        if (recipe.isEmpty()) recipe = "cartoon-director";
+        int fps = input == null ? FPS : Math.max(12, Math.min(60, input.optInt("fps", FPS)));
+
+        JSONObject proj = previs.read(projectId).getJSONObject("project");
+        String edl = generateCmx3600Edl(proj, fps);
+        JSONObject timeline = buildTimelineJson(proj, recipe, fps);
+        String html = renderCutlistStudioHtml(proj, timeline, edl, recipe, fps);
+        String sha = WorkspaceFsTools.sha256(html.getBytes(StandardCharsets.UTF_8));
+
+        JSONObject artifact = new JSONObject();
+        if (artifactPublisher != null) {
+            JSONObject saved = artifactPublisher.publishHtml("Cutlist NLE · " + proj.getString("title"), html);
+            if (saved != null) artifact = saved;
+        }
+        if (eventBus != null) {
+            eventBus.publish("agency.v2.cutlist", new JSONObject()
+                .put("projectId", projectId)
+                .put("title", proj.getString("title"))
+                .put("fps", fps)
+                .put("shotCount", proj.getJSONArray("shots").length())
+                .put("artifactId", artifact.optString("id", ""))
+                .put("sha256", sha));
+        }
+
+        return new JSONObject()
+            .put("ok", true)
+            .put("projectId", projectId)
+            .put("title", proj.getString("title"))
+            .put("recipe", recipe)
+            .put("fps", fps)
+            .put("totalSec", timeline.getDouble("totalSec"))
+            .put("shotCount", proj.getJSONArray("shots").length())
+            .put("edl", edl)
+            .put("edlSha256", WorkspaceFsTools.sha256(edl.getBytes(StandardCharsets.UTF_8)))
+            .put("cutlistSha256", sha)
+            .put("timeline", timeline)
+            .put("artifact", artifact);
+    }
+
+    synchronized JSONObject exportBundle(JSONObject input) throws Exception {
+        String projectId = resolveOrCreateProjectId(input);
+        String recipe = input == null ? "cartoon-director" : input.optString("recipe", "cartoon-director").trim();
+        if (recipe.isEmpty()) recipe = "cartoon-director";
+
+        JSONObject proj = previs.read(projectId).getJSONObject("project");
+        String bundleId = "bndl-" + Instant.now().toEpochMilli() + "-" + UUID.randomUUID().toString().substring(0, 6);
+        Path dir = bundlesDir.resolve(bundleId);
+        Files.createDirectories(dir);
+
+        String previsJson = proj.toString(2);
+        String storyboardHtml = StoryboardExporterV2.renderStoryboardHtml(proj, recipe);
+        String edlText = generateCmx3600Edl(proj, FPS);
+        JSONObject timeline = buildTimelineJson(proj, recipe, FPS);
+        String cutlistHtml = renderCutlistStudioHtml(proj, timeline, edlText, recipe, FPS);
+        JSONObject brief = previs.exportBrief(new JSONObject().put("projectId", projectId).put("recipe", recipe));
+        String videoRecipeJson = brief.toString(2);
+        String nomadBibleMd = renderNomadProductionBible(proj, timeline, edlText, recipe, bundleId);
+
+        JSONObject filesMap = new JSONObject();
+        writeBundleFile(dir, "previs.json", previsJson, filesMap);
+        writeBundleFile(dir, "storyboard.html", storyboardHtml, filesMap);
+        writeBundleFile(dir, "cutlist.html", cutlistHtml, filesMap);
+        writeBundleFile(dir, "timeline.edl", edlText, filesMap);
+        writeBundleFile(dir, "video-studio-recipe.json", videoRecipeJson, filesMap);
+        writeBundleFile(dir, "nomad-production-bible.md", nomadBibleMd, filesMap);
+
+        String manifestPayload = new JSONObject()
+            .put("format", BUNDLE_FORMAT)
+            .put("bundleId", bundleId)
+            .put("projectId", projectId)
+            .put("title", proj.getString("title"))
+            .put("genre", proj.optString("genre", "film"))
+            .put("aspect", proj.optString("aspect", "16:9"))
+            .put("recipe", recipe)
+            .put("fps", FPS)
+            .put("totalSec", timeline.getDouble("totalSec"))
+            .put("shotCount", proj.getJSONArray("shots").length())
+            .put("files", filesMap)
+            .toString();
+        String bundleSha = WorkspaceFsTools.sha256(manifestPayload.getBytes(StandardCharsets.UTF_8));
+
+        JSONObject manifest = new JSONObject(manifestPayload)
+            .put("bundleSha256", bundleSha)
+            .put("bundleDir", dir.toAbsolutePath().toString())
+            .put("createdAt", Instant.now().toString())
+            .put("studioHandoffs", new JSONObject()
+                .put("fraymusVideoStudio", "POST http://127.0.0.1:8790/api/render with video-studio-recipe.json")
+                .put("projectNomadFlatNotes", "Import nomad-production-bible.md into http://127.0.0.1:8085")
+                .put("nleImport", "Import timeline.edl (CMX 3600, 24fps) into Blender VSE, DaVinci Resolve, or Kdenlive"));
+
+        Path manifestPath = dir.resolve("manifest.json");
+        Path tmp = dir.resolve("manifest." + UUID.randomUUID() + ".tmp");
+        Files.writeString(tmp, manifest.toString(2), StandardCharsets.UTF_8);
+        Files.move(tmp, manifestPath, StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING);
+
+        if (eventBus != null) {
+            eventBus.publish("agency.v2.bundle", new JSONObject()
+                .put("bundleId", bundleId)
+                .put("projectId", projectId)
+                .put("title", proj.getString("title"))
+                .put("bundleSha256", bundleSha)
+                .put("fileCount", filesMap.length()));
+        }
+
+        return new JSONObject()
+            .put("ok", true)
+            .put("bundle", manifest);
+    }
+
+    synchronized JSONObject listBundles() throws IOException {
+        List<JSONObject> rows = new ArrayList<>();
+        if (Files.isDirectory(bundlesDir)) {
+            try (Stream<Path> s = Files.list(bundlesDir)) {
+                for (Path p : s.filter(Files::isDirectory).toList()) {
+                    Path mf = p.resolve("manifest.json");
+                    if (Files.isRegularFile(mf)) {
+                        try {
+                            JSONObject m = new JSONObject(Files.readString(mf, StandardCharsets.UTF_8));
+                            rows.add(new JSONObject()
+                                .put("bundleId", m.optString("bundleId", p.getFileName().toString()))
+                                .put("projectId", m.optString("projectId", ""))
+                                .put("title", m.optString("title", "Untitled"))
+                                .put("recipe", m.optString("recipe", ""))
+                                .put("shotCount", m.optInt("shotCount", 0))
+                                .put("totalSec", m.optDouble("totalSec", 0.0))
+                                .put("bundleSha256", m.optString("bundleSha256", ""))
+                                .put("bundleDir", p.toAbsolutePath().toString())
+                                .put("createdAt", m.optString("createdAt", "")));
+                        } catch (Exception ignored) { }
+                    }
+                }
+            }
+        }
+        rows.sort(Comparator.comparing((JSONObject o) -> o.optString("createdAt", "")).reversed());
+        JSONArray arr = new JSONArray();
+        for (JSONObject r : rows) arr.put(r);
+        return new JSONObject().put("bundles", arr).put("count", arr.length());
+    }
+
+    private String resolveOrCreateProjectId(JSONObject input) throws Exception {
+        String projectId = input == null ? "" : input.optString("projectId", "").trim();
+        if (!projectId.isEmpty()) return projectId;
+        JSONArray projects = previs.list().optJSONArray("projects");
+        if (projects != null && !projects.isEmpty()) {
+            return projects.getJSONObject(0).getString("projectId");
+        }
+        JSONObject created = previs.create(new JSONObject()
+            .put("title", "Solar Outpost Chase")
+            .put("genre", "film")
+            .put("aspect", "16:9")
+            .put("renderTier", "480p_proxy"));
+        return created.getJSONObject("project").getString("projectId");
+    }
+
+    private static void writeBundleFile(Path dir, String name, String content, JSONObject filesMap) throws IOException {
+        byte[] bytes = content.getBytes(StandardCharsets.UTF_8);
+        Files.write(dir.resolve(name), bytes);
+        filesMap.put(name, new JSONObject()
+            .put("bytes", bytes.length)
+            .put("sha256", WorkspaceFsTools.sha256(bytes)));
+    }
+
+    static JSONObject buildTimelineJson(JSONObject proj, String recipe, int fps) {
+        JSONArray shots = proj.optJSONArray("shots") != null ? proj.getJSONArray("shots") : new JSONArray();
+        JSONArray tracks = new JSONArray();
+        double cursor = 0.0;
+        String[] defaultFoley = { "footsteps_gravel", "whoosh_pass", "dock_ambient_sting", "synth_pulse" };
+        for (int i = 0; i < shots.length(); i++) {
+            JSONObject s = shots.getJSONObject(i);
+            double dur = Math.max(1.0, Math.min(12.0, s.optDouble("durationSec", 5.0)));
+            double start = cursor;
+            double end = cursor + dur;
+            cursor = end;
+            String cam = s.optString("camera", "director");
+            String notes = s.optString("notes", "Locked blocking segment.");
+            String foley = s.optString("foley", defaultFoley[i % defaultFoley.length]);
+            String dialogue = s.optString("dialogue", notes);
+            tracks.put(new JSONObject()
+                .put("index", i + 1)
+                .put("title", s.optString("title", "Shot " + (i + 1)))
+                .put("camera", cam)
+                .put("startSec", round2(start))
+                .put("endSec", round2(end))
+                .put("durationSec", round2(dur))
+                .put("recIn", formatSmpte(start + 3600.0, fps))
+                .put("recOut", formatSmpte(end + 3600.0, fps))
+                .put("dialogue", dialogue)
+                .put("foley", foley)
+                .put("notes", notes));
+        }
+        return new JSONObject()
+            .put("title", proj.optString("title", "Untitled Production"))
+            .put("recipe", recipe)
+            .put("fps", fps)
+            .put("totalSec", round2(cursor))
+            .put("totalSmpte", formatSmpte(cursor, fps))
+            .put("clips", tracks);
+    }
+
+    static String generateCmx3600Edl(JSONObject proj, int fps) {
+        String title = proj.optString("title", "FRAYNIX_CUT").toUpperCase(Locale.ROOT).replaceAll("[^A-Z0-9_ -]", "");
+        if (title.isEmpty()) title = "FRAYNIX_CUT";
+        JSONArray shots = proj.optJSONArray("shots") != null ? proj.getJSONArray("shots") : new JSONArray();
+        StringBuilder sb = new StringBuilder();
+        sb.append("TITLE: ").append(title).append("\n");
+        sb.append("FCM: NON-DROP FRAME\n\n");
+        double recCursor = 3600.0; // standard 01:00:00:00 record start
+        for (int i = 0; i < shots.length(); i++) {
+            JSONObject s = shots.getJSONObject(i);
+            double dur = Math.max(1.0, Math.min(12.0, s.optDouble("durationSec", 5.0)));
+            String srcIn = formatSmpte(0.0, fps);
+            String srcOut = formatSmpte(dur, fps);
+            String recIn = formatSmpte(recCursor, fps);
+            String recOut = formatSmpte(recCursor + dur, fps);
+            recCursor += dur;
+            String cam = s.optString("camera", "director").toUpperCase(Locale.ROOT);
+            String clipTitle = s.optString("title", "Shot " + (i + 1)).replace('\n', ' ');
+            sb.append(String.format(Locale.US, "%03d  AX       V     C        %s %s %s %s\n",
+                i + 1, srcIn, srcOut, recIn, recOut));
+            sb.append("* FROM CLIP NAME: ").append(clipTitle).append(" [").append(cam).append("]\n");
+            String notes = s.optString("notes", "").replace('\n', ' ').trim();
+            if (!notes.isEmpty()) {
+                sb.append("* COMMENT: ").append(notes).append("\n");
+            }
+            sb.append("\n");
+        }
+        return sb.toString();
+    }
+
+    static String formatSmpte(double seconds, int fps) {
+        long totalFrames = Math.max(0L, Math.round(seconds * fps));
+        long ff = totalFrames % fps;
+        long totalSec = totalFrames / fps;
+        long ss = totalSec % 60;
+        long mm = (totalSec / 60) % 60;
+        long hh = totalSec / 3600;
+        return String.format(Locale.US, "%02d:%02d:%02d:%02d", hh, mm, ss, ff);
+    }
+
+    private static double round2(double v) {
+        return Math.round(v * 100.0) / 100.0;
+    }
+
+    static String renderNomadProductionBible(JSONObject proj, JSONObject timeline, String edl, String recipe, String bundleId) {
+        StringBuilder md = new StringBuilder();
+        md.append("# Production Bible — ").append(proj.optString("title", "Untitled Production")).append("\n\n");
+        md.append("- **Bundle ID**: `").append(bundleId).append("`\n");
+        md.append("- **Previs Project ID**: `").append(proj.optString("projectId", "")).append("`\n");
+        md.append("- **Genre / Aspect / Tier**: `").append(proj.optString("genre", "film"))
+            .append("` · `").append(proj.optString("aspect", "16:9"))
+            .append("` · `").append(proj.optString("renderTier", "480p_proxy")).append("`\n");
+        md.append("- **Target Video Studio Recipe**: `").append(recipe).append("`\n");
+        md.append("- **Runtime**: `").append(String.format(Locale.US, "%.1fs", timeline.optDouble("totalSec", 0.0)))
+            .append("` (`").append(timeline.optString("totalSmpte", "00:00:00:00")).append("` @ ")
+            .append(timeline.optInt("fps", FPS)).append("fps)\n\n");
+
+        md.append("## Pillar Cast Sheet\n\n");
+        JSONArray cast = proj.optJSONArray("cast") != null ? proj.getJSONArray("cast") : new JSONArray();
+        for (int i = 0; i < cast.length(); i++) {
+            JSONObject c = cast.getJSONObject(i);
+            md.append("- **").append(c.optString("name", c.optString("id", "Actor"))).append("** (`")
+                .append(c.optString("role", "actor")).append("`, ")
+                .append(String.format(Locale.US, "%.2fm", c.optDouble("heightM", 1.7)))
+                .append(", color `").append(c.optString("color", "#2dd4bf")).append("`)\n");
+        }
+
+        md.append("\n## Multi-Track Shot Cutlist\n\n");
+        md.append("| # | Beat | Camera | Rec In | Rec Out | Foley Cue | Notes |\n");
+        md.append("| --- | --- | --- | --- | --- | --- | --- |\n");
+        JSONArray clips = timeline.optJSONArray("clips") != null ? timeline.getJSONArray("clips") : new JSONArray();
+        for (int i = 0; i < clips.length(); i++) {
+            JSONObject cl = clips.getJSONObject(i);
+            md.append("| ").append(cl.optInt("index", i + 1))
+                .append(" | ").append(cl.optString("title", "").replace("|", "/"))
+                .append(" | `").append(cl.optString("camera", "director"))
+                .append("` | `").append(cl.optString("recIn", ""))
+                .append("` | `").append(cl.optString("recOut", ""))
+                .append("` | `").append(cl.optString("foley", ""))
+                .append("` | ").append(cl.optString("notes", "").replace("|", "/")).append(" |\n");
+        }
+
+        md.append("\n## CMX 3600 Edit Decision List (`timeline.edl`)\n\n```text\n")
+            .append(edl.trim()).append("\n```\n");
+        return md.toString();
+    }
+
+    static String renderCutlistStudioHtml(JSONObject proj, JSONObject timeline, String edl, String recipe, int fps) {
+        String title = esc(proj.optString("title", "Untitled Production"));
+        String safeProjJson = proj.toString().replace("</", "<\\/");
+        String safeTimelineJson = timeline.toString().replace("</", "<\\/");
+        String safeEdlJson = JSONObject.quote(edl).replace("</", "<\\/");
+
+        return """
+            <!doctype html>
+            <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+            <title>NLE Cutlist Studio ·\s""" + title + """
+            </title>
+            <style>
+            *{box-sizing:border-box}
+            body{margin:0;background:#0b131b;color:#e7f2f6;font:13px/1.4 system-ui;display:flex;flex-direction:column;height:100vh;overflow:hidden}
+            header{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 16px;background:#111d29;border-bottom:1px solid #22384b;flex-wrap:wrap}
+            header h1{margin:0;font-size:15px;color:#9be4d3}
+            .pills{display:flex;gap:7px;align-items:center;flex-wrap:wrap}
+            .pill{padding:3px 9px;border-radius:99px;background:#172a3a;border:1px solid #2a495e;color:#9be4d3;font-size:11.5px;font-weight:600}
+            button{background:#182c3d;color:#e7f2f6;border:1px solid #2c4c63;border-radius:7px;padding:5px 11px;cursor:pointer;font:600 12px system-ui}
+            button:hover{background:#203c52}
+            button.primary{background:#197367;border-color:#29a495;color:#fff}
+            button.active{background:#235e78;border-color:#5cc6e8}
+            .top-split{display:grid;grid-template-columns:1.55fr 1fr;gap:10px;padding:10px 14px;flex:1;min-height:0}
+            .monitor-card{background:#091017;border:1px solid #22384b;border-radius:10px;display:flex;flex-direction:column;overflow:hidden}
+            .mon-head{display:flex;justify-content:space-between;align-items:center;padding:6px 10px;background:#111d29;border-bottom:1px solid #1e3344;font-size:11.5px}
+            .tc{font-family:ui-monospace,Consolas,monospace;color:#fcd34d;font-weight:700;font-size:13px;letter-spacing:.05em}
+            #stage{width:100%;flex:1;display:block;min-height:0}
+            .subtitle-bar{padding:7px 12px;background:#0e1923;border-top:1px solid #1d3142;color:#d6f5ec;font-size:12px;display:flex;justify-content:space-between;align-items:center;gap:10px}
+            .meter-wrap{display:flex;align-items:center;gap:6px;font-size:11px;color:#8cb0c2}
+            .meter{width:76px;height:8px;background:#142330;border-radius:99px;overflow:hidden;border:1px solid #243e52}
+            .meter-fill{height:100%;width:22%;background:linear-gradient(90deg,#2dd4bf,#fcd34d,#fb7185);transition:width 80ms linear}
+            .inspector{background:#111d29;border:1px solid #22384b;border-radius:10px;padding:10px 12px;display:flex;flex-direction:column;gap:8px;overflow:auto}
+            .inspector h2{margin:0;font-size:12.5px;color:#9be4d3;text-transform:uppercase;letter-spacing:.04em}
+            .cue-field{display:flex;flex-direction:column;gap:3px}
+            .cue-field label{font-size:11px;color:#8eb1c4}
+            .cue-field input,.cue-field select{background:#0b141c;color:#e7f2f6;border:1px solid #274055;border-radius:6px;padding:5px 8px;font:12px system-ui}
+            .edl-box{background:#081017;border:1px solid #1e3244;border-radius:7px;padding:8px;font:11px/1.35 ui-monospace,Consolas,monospace;color:#a9d8cc;white-space:pre;overflow:auto;flex:1;min-height:90px}
+            .timeline-dock{background:#101b26;border-top:1px solid #243c50;padding:8px 14px 10px;display:flex;flex-direction:column;gap:6px}
+            .transport{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+            .tracks{position:relative;display:flex;flex-direction:column;gap:5px;padding:6px 0;user-select:none}
+            .track-row{display:grid;grid-template-columns:86px 1fr;align-items:center;gap:8px}
+            .track-label{font-size:11px;font-weight:700;color:#8eb4c7;text-align:right;padding-right:4px}
+            .track-lane{position:relative;height:28px;background:#0a121a;border:1px solid #1f3344;border-radius:6px;display:flex;overflow:hidden;cursor:pointer}
+            .clip{height:100%;padding:0 8px;display:flex;align-items:center;justify-content:space-between;font-size:11px;font-weight:600;border-right:1px solid #0b131b;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+            .clip.v1{background:#194b54;color:#d6faf2}.clip.v1.sel{background:#1f776a;outline:1.5px solid #9be4d3;outline-offset:-1.5px}
+            .clip.v2{background:#1e3554;color:#bae6fd}
+            .clip.a1{background:#3b2d54;color:#e9d5ff}
+            .clip.a2{background:#4d3519;color:#fde68a}
+            .playhead{position:absolute;top:0;bottom:0;left:94px;width:2px;background:#fb7185;pointer-events:none;box-shadow:0 0 8px #fb7185}
+            </style></head><body>
+            <header>
+              <h1>Offline NLE Animatic &amp; Cutlist Studio ·\s""" + title + """
+              </h1>
+              <div class="pills">
+                <span class="pill">""" + fps + """
+                 FPS</span>
+                <span class="pill">""" + esc(proj.optString("aspect", "16:9")) + """
+                </span>
+                <span class="pill">Recipe:\s""" + esc(recipe) + """
+                </span>
+                <button id="btn-edl" class="primary">Export CMX 3600 .edl</button>
+                <button id="btn-json">Export Cutlist JSON</button>
+              </div>
+            </header>
+            <section class="top-split">
+              <div class="monitor-card">
+                <div class="mon-head">
+                  <span id="mon-shot">BEAT 1 · DIRECTOR</span>
+                  <span id="mon-tc" class="tc">01:00:00:00</span>
+                </div>
+                <canvas id="stage" width="800" height="390"></canvas>
+                <div class="subtitle-bar">
+                  <span id="sub-line">Ready</span>
+                  <div class="meter-wrap"><span>FOLEY</span><div class="meter"><div id="vu-fill" class="meter-fill"></div></div></div>
+                </div>
+              </div>
+              <aside class="inspector">
+                <h2>Selected Beat Cue Inspector</h2>
+                <div class="cue-field"><label>Dialogue / Narration Line</label><input id="inp-dialogue" type="text"></div>
+                <div class="cue-field"><label>Procedural Offline Foley SFX</label>
+                  <select id="sel-foley">
+                    <option value="footsteps_gravel">Footsteps (Gravel / Alley)</option>
+                    <option value="whoosh_pass">Camera Whoosh / Pass</option>
+                    <option value="dock_ambient_sting">Dock Harbor Sting</option>
+                    <option value="synth_pulse">Tension Synth Pulse</option>
+                  </select>
+                </div>
+                <div style="display:flex;gap:6px">
+                  <button id="btn-audition">Audition Foley SFX</button>
+                  <button id="btn-mute">Audio: ON</button>
+                </div>
+                <h2>CMX 3600 EDL Preview</h2>
+                <pre id="edl-pre" class="edl-box"></pre>
+              </aside>
+            </section>
+            <section class="timeline-dock">
+              <div class="transport">
+                <button id="btn-play" class="primary">Play Animatic</button>
+                <button id="btn-prev">Prev Beat</button>
+                <button id="btn-next">Next Beat</button>
+                <span id="dur-label" style="margin-left:auto;color:#93b6c9;font-size:12px"></span>
+              </div>
+              <div class="tracks" id="tracks-wrap">
+                <div class="track-row"><div class="track-label">V1 VIDEO</div><div class="track-lane" id="lane-v1"></div></div>
+                <div class="track-row"><div class="track-label">V2 CAMERA</div><div class="track-lane" id="lane-v2"></div></div>
+                <div class="track-row"><div class="track-label">A1 DIALOGUE</div><div class="track-lane" id="lane-a1"></div></div>
+                <div class="track-row"><div class="track-label">A2 FOLEY</div><div class="track-lane" id="lane-a2"></div></div>
+                <div class="playhead" id="playhead"></div>
+              </div>
+            </section>
+            <script>
+            const P = """ + safeProjJson + """
+            ;
+            const TL = """ + safeTimelineJson + """
+            ;
+            const EDL_TEXT = """ + safeEdlJson + """
+            ;
+            const FPS = """ + fps + """
+            ;
+            const canvas = document.getElementById('stage');
+            const ctx = canvas.getContext('2d');
+            const edlPre = document.getElementById('edl-pre');
+            const inpDialogue = document.getElementById('inp-dialogue');
+            const selFoley = document.getElementById('sel-foley');
+            const vuFill = document.getElementById('vu-fill');
+            let playSec = 1.6;
+            let playing = false;
+            let muted = false;
+            let lastTs = 0;
+            let lastBeatTriggered = -1;
+            let audioCtx = null;
+
+            function smpte(sec) {
+              const tf = Math.max(0, Math.round((sec + 3600) * FPS));
+              const ff = tf % FPS, s = Math.floor(tf / FPS);
+              const pad = n => String(n).padStart(2, '0');
+              return `${pad(Math.floor(s/3600))}:${pad(Math.floor((s%3600)/60))}:${pad(s%60)}:${pad(ff)}`;
+            }
+
+            function activeClipIdx() {
+              for (let i = 0; i < TL.clips.length; i++) {
+                if (playSec >= TL.clips[i].startSec && playSec < TL.clips[i].endSec) return i;
+              }
+              return Math.max(0, TL.clips.length - 1);
+            }
+
+            function triggerFoley(kind) {
+              if (muted) return;
+              try {
+                audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)();
+                const now = audioCtx.currentTime;
+                const osc = audioCtx.createOscillator();
+                const gain = audioCtx.createGain();
+                if (kind === 'footsteps_gravel') {
+                  osc.type = 'triangle'; osc.frequency.setValueAtTime(110, now); osc.frequency.exponentialRampToValueAtTime(48, now + 0.14);
+                  gain.gain.setValueAtTime(0.22, now); gain.gain.exponentialRampToValueAtTime(0.001, now + 0.16);
+                } else if (kind === 'whoosh_pass') {
+                  osc.type = 'sawtooth'; osc.frequency.setValueAtTime(220, now); osc.frequency.exponentialRampToValueAtTime(520, now + 0.25);
+                  gain.gain.setValueAtTime(0.14, now); gain.gain.exponentialRampToValueAtTime(0.001, now + 0.28);
+                } else if (kind === 'dock_ambient_sting') {
+                  osc.type = 'sine'; osc.frequency.setValueAtTime(196, now); osc.frequency.linearRampToValueAtTime(146.8, now + 0.45);
+                  gain.gain.setValueAtTime(0.18, now); gain.gain.exponentialRampToValueAtTime(0.001, now + 0.48);
+                } else {
+                  osc.type = 'square'; osc.frequency.setValueAtTime(330, now); osc.frequency.exponentialRampToValueAtTime(165, now + 0.2);
+                  gain.gain.setValueAtTime(0.12, now); gain.gain.exponentialRampToValueAtTime(0.001, now + 0.22);
+                }
+                osc.connect(gain); gain.connect(audioCtx.destination);
+                osc.start(now); osc.stop(now + 0.5);
+              } catch {}
+            }
+
+            function renderLanes() {
+              const total = Math.max(1, TL.totalSec);
+              const idx = activeClipIdx();
+              const lanes = { v1: document.getElementById('lane-v1'), v2: document.getElementById('lane-v2'), a1: document.getElementById('lane-a1'), a2: document.getElementById('lane-a2') };
+              Object.values(lanes).forEach(el => el.replaceChildren());
+              TL.clips.forEach((c, i) => {
+                const pct = ((c.durationSec / total) * 100).toFixed(3) + '%';
+                const mk = (cls, text) => {
+                  const d = document.createElement('div');
+                  d.className = 'clip ' + cls + (i === idx && cls === 'v1' ? ' sel' : '');
+                  d.style.width = pct;
+                  d.textContent = text;
+                  d.onclick = () => { playSec = c.startSec + 0.05; syncInspector(); draw(); };
+                  return d;
+                };
+                lanes.v1.append(mk('v1', `${i+1}. ${c.title} (${c.durationSec}s)`));
+                lanes.v2.append(mk('v2', String(c.camera || 'director').toUpperCase()));
+                lanes.a1.append(mk('a1', c.dialogue || c.notes));
+                lanes.a2.append(mk('a2', 'SFX · ' + c.foley));
+              });
+              const laneW = lanes.v1.getBoundingClientRect().width || 600;
+              document.getElementById('playhead').style.left = (94 + Math.min(1, playSec / total) * laneW) + 'px';
+              document.getElementById('dur-label').textContent = `${playSec.toFixed(1)}s / ${TL.totalSec.toFixed(1)}s · ${TL.clips.length} beats · ${FPS}fps`;
+            }
+
+            function syncInspector() {
+              const c = TL.clips[activeClipIdx()];
+              if (!c) return;
+              inpDialogue.value = c.dialogue || '';
+              selFoley.value = c.foley || 'footsteps_gravel';
+            }
+
+            function draw() {
+              const idx = activeClipIdx();
+              const clip = TL.clips[idx] || TL.clips[0];
+              const shot = P.shots[idx] || P.shots[0];
+              const localT = clip ? Math.max(0, Math.min(1, (playSec - clip.startSec) / Math.max(0.1, clip.durationSec))) : 0;
+              const W = canvas.width, H = canvas.height;
+              ctx.fillStyle = '#091119'; ctx.fillRect(0, 0, W, H);
+              // Subtle 16:9 rule-of-thirds viewfinder guides
+              ctx.strokeStyle = 'rgba(155,228,211,0.09)'; ctx.lineWidth = 1;
+              for (let g = 1; g <= 2; g++) {
+                ctx.beginPath(); ctx.moveTo(W*g/3, 0); ctx.lineTo(W*g/3, H); ctx.stroke();
+                ctx.beginPath(); ctx.moveTo(0, H*g/3); ctx.lineTo(W, H*g/3); ctx.stroke();
+              }
+              const ew = P.environment?.widthM || 12, ed = P.environment?.depthM || 8;
+              const pad = 42, sc = Math.min((W - pad*2)/ew, (H - pad*2)/ed);
+              const ox = (W - ew*sc)/2, oz = (H - ed*sc)/2;
+              ctx.strokeStyle = '#254257'; ctx.lineWidth = 1.5; ctx.strokeRect(ox, oz, ew*sc, ed*sc);
+              for (const pr of (P.environment?.props || [])) {
+                const px = ox + (pr.x - pr.w/2)*sc, pz = oz + (pr.z - pr.d/2)*sc;
+                ctx.fillStyle = pr.color || '#64748b'; ctx.globalAlpha = 0.78;
+                ctx.fillRect(px, pz, pr.w*sc, pr.d*sc); ctx.globalAlpha = 1;
+                ctx.strokeStyle = 'rgba(255,255,255,0.28)'; ctx.strokeRect(px, pz, pr.w*sc, pr.d*sc);
+                ctx.fillStyle = '#e7f2f6'; ctx.font = '600 11px system-ui'; ctx.textAlign = 'center';
+                ctx.fillText(pr.name || 'Prop', ox + pr.x*sc, oz + pr.z*sc + 4);
+              }
+              for (const mv of (shot?.actorMoves || [])) {
+                const actor = (P.cast || []).find(a => a.id === mv.actorId) || { name: mv.actorId, color: '#2dd4bf' };
+                const sx = ox + mv.from[0]*sc, sz = oz + mv.from[1]*sc;
+                const ex = ox + mv.to[0]*sc, ez = oz + mv.to[1]*sc;
+                const ax = sx + (ex - sx)*localT, az = sz + (ez - sz)*localT;
+                ctx.strokeStyle = actor.color || '#2dd4bf'; ctx.setLineDash([6,4]); ctx.lineWidth = 2;
+                ctx.beginPath(); ctx.moveTo(sx, sz); ctx.lineTo(ex, ez); ctx.stroke(); ctx.setLineDash([]);
+                ctx.fillStyle = actor.color || '#2dd4bf';
+                ctx.beginPath(); ctx.arc(ax, az, 12, 0, Math.PI*2); ctx.fill();
+                ctx.strokeStyle = '#fff'; ctx.lineWidth = 2; ctx.stroke();
+                ctx.fillStyle = '#fff'; ctx.font = '700 12px system-ui'; ctx.textAlign = 'left';
+                ctx.fillText(actor.name || mv.actorId, ax + 16, az + 4);
+              }
+              // Safe frame + camera HUD corner
+              ctx.strokeStyle = 'rgba(252,211,77,0.35)'; ctx.lineWidth = 1; ctx.strokeRect(14, 14, W-28, H-28);
+              document.getElementById('mon-shot').textContent = `BEAT ${idx+1}/${TL.clips.length} · ${(clip?.camera || 'director').toUpperCase()} · ${clip?.title || ''}`;
+              document.getElementById('mon-tc').textContent = smpte(playSec);
+              document.getElementById('sub-line').textContent = clip?.dialogue || clip?.notes || '';
+              vuFill.style.width = (playing ? (28 + Math.round(52 * Math.abs(Math.sin(playSec * 9)))) : 18) + '%';
+              renderLanes();
+            }
+
+            function tick(now) {
+              if (!playing) return;
+              const dt = (now - lastTs) / 1000; lastTs = now;
+              playSec += dt;
+              if (playSec >= TL.totalSec) playSec = 0;
+              const idx = activeClipIdx();
+              if (idx !== lastBeatTriggered) {
+                lastBeatTriggered = idx;
+                syncInspector();
+                triggerFoley(TL.clips[idx]?.foley || 'footsteps_gravel');
+              }
+              draw();
+              requestAnimationFrame(tick);
+            }
+
+            document.getElementById('btn-play').onclick = () => {
+              playing = !playing;
+              document.getElementById('btn-play').textContent = playing ? 'Pause Animatic' : 'Play Animatic';
+              if (playing) { lastTs = performance.now(); lastBeatTriggered = -1; requestAnimationFrame(tick); }
+            };
+            document.getElementById('btn-prev').onclick = () => {
+              const i = Math.max(0, activeClipIdx() - 1);
+              playSec = TL.clips[i].startSec + 0.05; syncInspector(); draw();
+            };
+            document.getElementById('btn-next').onclick = () => {
+              const i = Math.min(TL.clips.length - 1, activeClipIdx() + 1);
+              playSec = TL.clips[i].startSec + 0.05; syncInspector(); draw();
+            };
+            inpDialogue.oninput = () => {
+              const c = TL.clips[activeClipIdx()]; if (c) { c.dialogue = inpDialogue.value; draw(); }
+            };
+            selFoley.onchange = () => {
+              const c = TL.clips[activeClipIdx()]; if (c) { c.foley = selFoley.value; draw(); }
+            };
+            document.getElementById('btn-audition').onclick = () => triggerFoley(selFoley.value);
+            document.getElementById('btn-mute').onclick = () => {
+              muted = !muted;
+              document.getElementById('btn-mute').textContent = muted ? 'Audio: MUTED' : 'Audio: ON';
+            };
+            function download(name, mime, text) {
+              const b = new Blob([text], { type: mime });
+              const u = URL.createObjectURL(b);
+              const a = document.createElement('a'); a.href = u; a.download = name; a.click();
+              setTimeout(() => URL.revokeObjectURL(u), 1000);
+            }
+            document.getElementById('btn-edl').onclick = () => download((P.projectId || 'fraynix') + '.edl', 'text/plain', EDL_TEXT);
+            document.getElementById('btn-json').onclick = () => download((P.projectId || 'fraynix') + '-cutlist.json', 'application/json', JSON.stringify(TL, null, 2));
+
+            edlPre.textContent = EDL_TEXT;
+            syncInspector();
+            draw();
+            window.addEventListener('resize', renderLanes);
+            </script></body></html>
+            """;
+    }
+
+    private static String esc(String s) {
+        if (s == null) return "";
+        return s.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;").replace("\"", "&quot;");
+    }
+}

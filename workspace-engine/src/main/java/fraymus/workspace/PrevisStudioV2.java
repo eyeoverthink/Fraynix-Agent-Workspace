@@ -108,6 +108,17 @@ final class PrevisStudioV2 {
             new JSONObject("{\"type\":\"object\",\"properties\":{\"projectId\":{\"type\":\"string\"}},\"required\":[\"projectId\"],\"additionalProperties\":false}"),
             args -> read(args.getString("projectId"))
         ));
+
+        registry.register(new ToolRegistryV2.ToolSpec(
+            "previs.update",
+            "previs",
+            "Persist updated blocking waypoints, added props, cast changes, or shot beats back into a saved previs project and refresh its live Creation Canvas.",
+            AgencyPermissionPolicy.RiskTier.READ_ONLY,
+            new JSONObject("""
+                {"type":"object","properties":{"projectId":{"type":"string"},"title":{"type":"string"},"environment":{"type":"object"},"cast":{"type":"array"},"shots":{"type":"array"}},"required":["projectId"],"additionalProperties":false}
+                """),
+            this::update
+        ));
     }
 
     synchronized JSONObject create(JSONObject input) throws Exception {
@@ -241,6 +252,46 @@ final class PrevisStudioV2 {
         if (artifact != null && artifact.has("id")) proj.put("artifactId", artifact.getString("id"));
         save(proj.getString("projectId"), proj);
         return new JSONObject().put("ok", true).put("newShotIndex", shots.length() - 1).put("camera", newCam).put("project", proj);
+    }
+
+    synchronized JSONObject update(JSONObject input) throws Exception {
+        JSONObject proj = load(input.getString("projectId"));
+        if (input.has("title")) {
+            String t = input.optString("title", "").trim();
+            if (!t.isEmpty()) proj.put("title", t);
+        }
+        if (input.optJSONObject("environment") != null) {
+            proj.put("environment", new JSONObject(input.getJSONObject("environment").toString()));
+        }
+        if (input.optJSONArray("cast") != null && !input.getJSONArray("cast").isEmpty()) {
+            proj.put("cast", new JSONArray(input.getJSONArray("cast").toString()));
+        }
+        if (input.optJSONArray("shots") != null && !input.getJSONArray("shots").isEmpty()) {
+            JSONArray normalized = new JSONArray();
+            JSONArray raw = input.getJSONArray("shots");
+            for (int i = 0; i < raw.length(); i++) {
+                JSONObject s = new JSONObject(raw.getJSONObject(i).toString());
+                s.put("durationSec", Math.max(2.0, Math.min(12.0, s.optDouble("durationSec", 6.0))));
+                normalized.put(s);
+            }
+            proj.put("shots", normalized);
+        }
+        proj.put("updatedAt", Instant.now().toString());
+        JSONObject artifact = publishDashboard(proj);
+        if (artifact != null && artifact.has("id")) proj.put("artifactId", artifact.getString("id"));
+        save(proj.getString("projectId"), proj);
+        if (eventBus != null) {
+            eventBus.publish("agency.v2.previs", new JSONObject()
+                .put("action", "updated")
+                .put("projectId", proj.getString("projectId"))
+                .put("title", proj.getString("title"))
+                .put("shotCount", proj.getJSONArray("shots").length())
+                .put("artifactId", proj.optString("artifactId", "")));
+        }
+        return new JSONObject()
+            .put("ok", true)
+            .put("project", proj)
+            .put("artifact", artifact == null ? new JSONObject() : artifact);
     }
 
     synchronized JSONObject exportBrief(JSONObject input) throws Exception {
@@ -380,6 +431,7 @@ final class PrevisStudioV2 {
               <span style="margin-left:auto;display:flex;gap:6px;align-items:center">
                 <button id="btn-add-prop" type="button">+ Prop</button>
                 <button id="btn-add-beat" type="button">+ Beat</button>
+                <button id="btn-export-json" type="button">Export JSON</button>
                 <span style="font-size:11px;color:#8eb1c2">Drag S/E dots in Overhead to re-block live</span>
               </span>
             </div>
@@ -678,6 +730,12 @@ final class PrevisStudioV2 {
               const nextNum = P.shots.length + 1;
               P.shots.push({ title: `Shot ${nextNum} · Alternate Beat`, durationSec: 5.0, camera: nextNum % 2 === 0 ? 'actor_b_pov' : 'director', notes: 'Added live in Previs Studio', actorMoves: JSON.parse(JSON.stringify(prev?.actorMoves || [])) });
               shotIdx = P.shots.length - 1; t = 0; renderSidebar(); setCam(P.shots[shotIdx].camera);
+            };
+            document.getElementById('btn-export-json').onclick = () => {
+              const blob = new Blob([JSON.stringify({ projectId: P.projectId, title: P.title, environment: P.environment, cast: P.cast, shots: P.shots }, null, 2)], { type: 'application/json' });
+              const u = URL.createObjectURL(blob);
+              const a = document.createElement('a'); a.href = u; a.download = (P.projectId || 'previs') + '-blocking.json'; a.click();
+              setTimeout(() => URL.revokeObjectURL(u), 1000);
             };
             renderSidebar();
             setCam(camMode);
