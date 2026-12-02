@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "latest": 302,
+  "latest": 303,
   "canonicalization": "UTF-8 without BOM; CRLF normalized to LF for text",
   "editions": [
     {
@@ -273465,6 +273465,65 @@
           "path": "docs/readmes/302/worktop-package-sender.png",
           "sha256": "802c7eadc3a0f4875a1d167651c9a811f314d48888a73aeafe983f878c1830a1",
           "kind": "binary"
+        }
+      ]
+    },
+    {
+      "number": 303,
+      "date": "2026-12-01",
+      "title": "Edit a verified worktop copy with fresh local approval",
+      "status": "published",
+      "markdown": "README-303.md",
+      "markdownSha256": "20675c6a69d1323b1dd2ced0c1983290bbdce50a6679919fef5d5346eb51d421",
+      "snapshotDirectory": "docs/readmes/303",
+      "companion": "docs/readmes/303/index.html",
+      "tag": "readme-303",
+      "sourceBaseline": "8f5b7143d0c940515b7e6eb7fb27256336ea4289",
+      "snapshotFiles": [
+        {
+          "path": "docs/readmes/303/file-inventory.json",
+          "sha256": "4d8e11c9a6444c661ce4eff378d4ba850c36066389dc2c20c43129fb5904551a",
+          "kind": "text"
+        },
+        {
+          "path": "docs/readmes/303/FILE_TREE.md",
+          "sha256": "650408c13720547f6e8f58af705d4291ccde8471aef133196fb21d82d2ae6598",
+          "kind": "text"
+        },
+        {
+          "path": "docs/readmes/303/index.html",
+          "sha256": "215658342f6eebbcfbd823f75b63048fdc3f8f04607580f1e7739bd438a05604",
+          "kind": "text"
+        },
+        {
+          "path": "docs/readmes/303/recipient-editable-copy.png",
+          "sha256": "971db1e6c8afeb8cca36e48bfa443fcfa95abad4b333e69d31b00595afcb873e",
+          "kind": "binary"
+        },
+        {
+          "path": "docs/readmes/303/recipient-fresh-review.png",
+          "sha256": "59dee43bdd2cb6ab0925bb7da36c23915960497f5e99d93eb09d6f569ec4df6c",
+          "kind": "binary"
+        },
+        {
+          "path": "docs/readmes/303/recipient-local-approved.png",
+          "sha256": "8890bdca7a93a7781f8799dd42454f8074c9d35e91bfa0b6a3d255bfc8f448b9",
+          "kind": "binary"
+        },
+        {
+          "path": "docs/readmes/303/recipient-restart-evidence.png",
+          "sha256": "f765f8f59341a0a4c9905b3438996bb9fd67a420a3ecea2fd492dd704de805f1",
+          "kind": "binary"
+        },
+        {
+          "path": "docs/readmes/303/recipient-worktop-result.json",
+          "sha256": "91a597162a68a74a697079dfd3ef988f8ddcf5755df97a989ee0b6f747ca1ae2",
+          "kind": "text"
+        },
+        {
+          "path": "docs/readmes/303/system-map.json",
+          "sha256": "4bc2644088f06d9fb92c8c667cf8bbac0c42c10864472cef4e9135d2f7fa8842",
+          "kind": "text"
         }
       ]
     }

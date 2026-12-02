@@ -1,3 +1,7 @@
+## Edition 303 — Edit a verified worktop copy with fresh local approval
+
+2026-12-01. A verified Edition 302 package opens as an editable local copy at X 2.35 m with pinned original evidence. A fresh local approval placed the worktop at X 2.45 m, with 12.5 cm of floor margin and at least 11.5 cm of obstacle clearance. The approved revision and original evidence replayed after offline restart. The test refused the sender’s digest and temporarily damaged evidence, and bound another review to the local revision. The prior mission, package and avatar regressions passed locally. See [README-303](../README-303.md) and [the implementation plan](publication303/plan.md).
+
 ## Edition 302 — Share and independently replay an approved worktop mission
 
 2026-12-01. Export binds an approved Chat worktop mission to its original scene and committed exact revision. An empty Windows project reproduced the measurements, recorded choice and revision digest, and reopened that result from Chat after restart. It did not add scenes or local approvals. Six altered packages were refused and the last verified package stayed available. The local approval regression passed. See [README-302](../README-302.md) and [the implementation plan](publication302/plan.md).

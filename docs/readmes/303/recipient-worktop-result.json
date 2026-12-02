@@ -1,0 +1,60 @@
+{
+  "offline": true,
+  "archiveSha256": "35df21e98e58ffd5d3635cac628943df989f4efb9dc7c14fa89a4f023cdea77e",
+  "senderChoiceSha256": "abff4807e35b71581f967651bb217021dcef6350dad5c2207fbdb94a56632e38",
+  "rootId": "3563a36c-226e-3722-aa5e-3d8fad900558",
+  "rootSourceSha256": "64a4c7156caf6f1c92c9cb60107f2e2524764ab3d28a29c983b1e65a16ecce44",
+  "rootX": 2.35,
+  "selectedXM": 2.45,
+  "revisionSceneId": "30efcca8-3431-36c2-8309-acbd755aa56c",
+  "localApproval": {
+    "missionId": "43243fd3-7928-4f6d-9cbd-ddeecffe999c",
+    "sha256": "0518883dadbfec5de19f218a2dd1d16cd5e63e0624db0cef5aee1daae51cd26c",
+    "approvedAt": "2026-12-01T23:58:22.178225600Z"
+  },
+  "verifiedMargins": {
+    "floorM": 0.125,
+    "obstacleGap": {
+      "lowerBoundM": 0.115,
+      "partId": "human-study-worktop",
+      "partLabel": "Work surface",
+      "obstacleId": "upper-rail",
+      "obstacleLabel": "Offset upper rail"
+    }
+  },
+  "clearance": {
+    "pathStartM": [
+      0,
+      0.8799999952316284,
+      1.2860799990594387
+    ],
+    "worktopToStatureRatio": 0.5113636391345134,
+    "openingHeightM": 1.8,
+    "worktopHeightM": 0.9,
+    "nativeBlockers": [],
+    "meshSha256": "020306e7d28de69543c321a28f0ba511da64caf073818d66ede233e9a0a58ce3",
+    "tightMarginM": 0.025,
+    "openingWidthM": 1.8199999999999998,
+    "sideClearanceM": 0.030000004768371502,
+    "meshVertices": 1640,
+    "figureSizeM": [
+      1.7599999904632568,
+      1.7599999904632568,
+      0.3044799938797951
+    ],
+    "pathEndM": [
+      0,
+      0.8799999952316284,
+      -1.2860799990594387
+    ],
+    "headClearanceM": 0.04000000953674321,
+    "status": "clear"
+  },
+  "sceneCount": 2,
+  "originalEvidenceMatchedAfterRestart": true,
+  "staleOrMissingEvidenceRefused": true,
+  "senderApprovalRefused": true,
+  "localApprovalReplayed": true,
+  "copyIdempotent": true,
+  "nextReviewBoundToApprovedChild": true
+}

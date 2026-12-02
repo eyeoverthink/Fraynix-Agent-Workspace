@@ -1,0 +1,63 @@
+{
+  "summary": "Keep a verified source attached while approving a new local worktop placement.",
+  "modules": [
+    {
+      "title": "Original package replay and protected copy",
+      "source": "workspace-engine/src/main/java/fraymus/workspace/WorktopMissionArchive.java",
+      "note": "docs/obsidian/311-editable-worktop-copy.md"
+    },
+    {
+      "title": "Checked review, approval and saved scenes",
+      "source": "workspace-engine/src/main/java/fraymus/workspace/SpatialStore.java",
+      "note": "docs/obsidian/311-editable-worktop-copy.md"
+    },
+    {
+      "title": "Portable scope and bounded alternative search",
+      "source": "workspace-engine/src/main/java/fraymus/workspace/HumanScaleRevision.java",
+      "note": "docs/obsidian/311-editable-worktop-copy.md"
+    },
+    {
+      "title": "Recipient and sender review controls",
+      "source": "workspace-desktop/renderer/human-scale-revision.mjs",
+      "note": "docs/obsidian/311-editable-worktop-copy.md"
+    },
+    {
+      "title": "Editable recipient acceptance test",
+      "source": "workspace-desktop/test/worktop-recipient-integration.cjs",
+      "note": "docs/obsidian/311-editable-worktop-copy.md"
+    },
+    {
+      "title": "Original evidence and edit controls",
+      "source": "workspace-desktop/renderer/human-scale.mjs",
+      "note": "docs/obsidian/311-editable-worktop-copy.md"
+    }
+  ],
+  "screenshots": [
+    {
+      "title": "The recipient opens an editable copy at the sender’s recorded position",
+      "path": "docs/readmes/303/recipient-editable-copy.png"
+    },
+    {
+      "title": "Chat checks a new placement against the local copy before approval",
+      "path": "docs/readmes/303/recipient-fresh-review.png"
+    },
+    {
+      "title": "An explicit local approval saves the 2.45 m position as a separate revision",
+      "path": "docs/readmes/303/recipient-local-approved.png"
+    },
+    {
+      "title": "After restart, the local revision reopens and independently rechecks the attached original evidence",
+      "path": "docs/readmes/303/recipient-restart-evidence.png"
+    }
+  ],
+  "evidence": [
+    {
+      "title": "Download the local approval and restart results",
+      "path": "docs/readmes/303/recipient-worktop-result.json"
+    },
+    {
+      "title": "Design and reproduction",
+      "path": "docs/publication303/plan.md"
+    }
+  ]
+}
