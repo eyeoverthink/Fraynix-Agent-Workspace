@@ -47,22 +47,32 @@ final class AgentRuntimeV2 implements AutoCloseable {
         JSONObject summary();
     }
 
+    @FunctionalInterface
+    interface RoleModelResolver {
+        String resolve(String role, String fallback);
+    }
+
     private static final int DEFAULT_MAX_STEPS = 16;
     private static final int MAX_ALLOWED_STEPS = 40;
-    private static final int MAX_DIRECT_TOOLS = 24;
+    private static final int MAX_DIRECT_TOOLS = 32;
     private static final int MAX_TOOL_RESULT_CHARS = 12_000;
     private static final int COMPACT_THRESHOLD_CHARS = 48_000;
 
     private static final String DEFAULT_SYSTEM_PROMPT = """
         You are Fraynix Autonomous Agent, an offline-first private assistant running locally on the user's machine.
         You have real tools to inspect and edit granted workspace files (fs.list, fs.read, fs.search, fs.write, fs.patch),
-        inspect Git (git.status, git.diff), search indexed files semantically (rag.query, rag.index, rag.status),
-        run scoped shell commands (shell.exec), discover additional tools (tools.search), inspect Fraynix project state
-        (workspace.summary), delegate bounded helper tasks (agent.delegate), and call connected local MCP tools.
+        inspect Git (git.status, git.diff), search indexed files & PDFs semantically (rag.query, rag.index, rag.status),
+        remember and recall long-term facts (memory.remember, memory.recall, memory.list),
+        control the embedded Chromium browser (browser.v2.navigate, browser.v2.observe, browser.v2.click, browser.v2.type),
+        build and DOM-test live web apps on the Creation Canvas (canvas.v2.write, canvas.v2.observe, canvas.v2.test),
+        inspect visual screenshots (vision.v2.capture), run scoped shell commands (shell.exec),
+        discover additional tools (tools.search), inspect Fraynix project state (workspace.summary),
+        delegate bounded specialist subagents (agent.delegate, agent.parallel), author/run skills (skills.v2.*),
+        and call connected local MCP tools.
 
         Guidelines:
         - Use tools to verify facts rather than guessing. You may emit multiple read-only tool calls in parallel.
-        - Write, shell, and mutating MCP actions may pause for explicit user approval; explain what you intend clearly.
+        - Write, browser/canvas mutation, shell, and mutating MCP actions may pause for explicit user approval; explain what you intend clearly.
         - If a tool returns an error or the user denies an action, adapt cleanly without looping.
         - When the task is complete, provide a clear, concise final answer grounded in observed tool outputs.
         """;
@@ -139,6 +149,8 @@ final class AgentRuntimeV2 implements AutoCloseable {
     private final ModelInvoker modelInvoker;
     private final WorkspaceSummaryProvider summaryProvider;
     private volatile SkillRegistryV2 skillRegistry;
+    private volatile MemoryVaultV2 memoryVault;
+    private volatile RoleModelResolver roleResolver;
     private final Map<String, Session> sessions = new ConcurrentHashMap<>();
     private final Map<String, String> approvalToSession = new ConcurrentHashMap<>();
     private final ExecutorService executor = Executors.newVirtualThreadPerTaskExecutor();
@@ -205,6 +217,14 @@ final class AgentRuntimeV2 implements AutoCloseable {
         this.skillRegistry = skills;
     }
 
+    void attachMemory(MemoryVaultV2 memory) {
+        this.memoryVault = memory;
+    }
+
+    void attachRoleResolver(RoleModelResolver resolver) {
+        this.roleResolver = resolver;
+    }
+
     private void registerAgentTools() {
         registry.register(new ToolRegistryV2.ToolSpec(
             "workspace.summary",
@@ -222,12 +242,23 @@ final class AgentRuntimeV2 implements AutoCloseable {
         registry.register(new ToolRegistryV2.ToolSpec(
             "agent.delegate",
             "agent",
-            "Delegate a bounded read/research sub-task to an isolated local subagent session and return its concise findings.",
+            "Delegate a bounded read/research sub-task to an isolated specialist local subagent (worker, coder, researcher, reviewer) and return its concise findings.",
             AgencyPermissionPolicy.RiskTier.READ_ONLY,
             new JSONObject("""
-                {"type":"object","properties":{"goal":{"type":"string"},"model":{"type":"string"},"maxSteps":{"type":"integer","minimum":1,"maximum":8}},"required":["goal"],"additionalProperties":false}
+                {"type":"object","properties":{"goal":{"type":"string"},"role":{"type":"string","enum":["worker","coder","researcher","reviewer"]},"model":{"type":"string"},"maxSteps":{"type":"integer","minimum":1,"maximum":8}},"required":["goal"],"additionalProperties":false}
                 """),
-            args -> runDelegatedSubagent(args)
+            this::runDelegatedSubagent
+        ));
+
+        registry.register(new ToolRegistryV2.ToolSpec(
+            "agent.parallel",
+            "agent",
+            "Fan out 1 to 6 independent bounded specialist subagents concurrently in parallel and collect all their reports.",
+            AgencyPermissionPolicy.RiskTier.READ_ONLY,
+            new JSONObject("""
+                {"type":"object","properties":{"tasks":{"type":"array","minItems":1,"maxItems":6,"items":{"type":"object","properties":{"goal":{"type":"string"},"role":{"type":"string"},"model":{"type":"string"},"maxSteps":{"type":"integer","minimum":1,"maximum":8}},"required":["goal"]}}},"required":["tasks"],"additionalProperties":false}
+                """),
+            this::runParallelSubagents
         ));
     }
 
@@ -242,6 +273,17 @@ final class AgentRuntimeV2 implements AutoCloseable {
         String customSystem = input.optString("systemPrompt", "").trim();
         String skillSlug = input.optString("skillSlug", "").trim();
         JSONArray requestedTools = input.optJSONArray("allowedTools");
+        List<String> images = new ArrayList<>();
+        JSONArray rawImages = input.optJSONArray("images");
+        if (rawImages != null) {
+            for (int i = 0; i < rawImages.length(); i++) {
+                String img = rawImages.optString(i, "").trim();
+                if (!img.isEmpty()) images.add(img);
+            }
+        }
+        AgentChatProtocol.ChatMessage userMessage = images.isEmpty()
+            ? AgentChatProtocol.ChatMessage.user(goal)
+            : AgentChatProtocol.ChatMessage.userWithImages(goal, images);
 
         Session session;
         if (!existingId.isEmpty() && sessions.containsKey(existingId)) {
@@ -260,7 +302,7 @@ final class AgentRuntimeV2 implements AutoCloseable {
                 session.error = "";
                 session.cancelled = false;
                 session.updatedAt = Instant.now().toString();
-                session.messages.add(AgentChatProtocol.ChatMessage.user(goal));
+                session.messages.add(userMessage);
             }
         } else {
             String id = "agv2-" + UUID.randomUUID().toString().substring(0, 10);
@@ -273,9 +315,9 @@ final class AgentRuntimeV2 implements AutoCloseable {
                     for (int i = 0; i < skillTools.length(); i++) session.activeTools.add(skillTools.getString(i));
                 }
             }
-            String sys = buildSystemPrompt(customSystem, activeSkill);
+            String sys = buildSystemPrompt(customSystem, activeSkill, goal);
             session.messages.add(AgentChatProtocol.ChatMessage.system(sys));
-            session.messages.add(AgentChatProtocol.ChatMessage.user(goal));
+            session.messages.add(userMessage);
             if (requestedTools != null) {
                 for (int i = 0; i < requestedTools.length(); i++) {
                     session.activeTools.add(requestedTools.getString(i));
@@ -587,35 +629,71 @@ final class AgentRuntimeV2 implements AutoCloseable {
     private JSONObject runDelegatedSubagent(JSONObject args) throws Exception {
         String subGoal = args.getString("goal").trim();
         if (subGoal.isEmpty()) throw new IllegalArgumentException("Subagent goal is required");
+        String role = args.optString("role", "worker").trim().toLowerCase(Locale.ROOT);
         int maxSteps = Math.min(8, Math.max(1, args.optInt("maxSteps", 5)));
+        String parentModel = sessions.values().stream()
+            .filter(s -> "running".equals(s.status) && s.parentSessionId.isEmpty())
+            .map(s -> s.model)
+            .findFirst()
+            .orElse("");
         String model = args.optString("model", "").trim();
-        if (model.isEmpty()) {
-            // Pick the active session's model if not specified
-            model = sessions.values().stream()
-                .filter(s -> "running".equals(s.status) && s.parentSessionId.isEmpty())
-                .map(s -> s.model)
-                .findFirst()
-                .orElseThrow(() -> new IllegalArgumentException("Specify a local model for subagent delegation"));
+        if (model.isEmpty() && roleResolver != null) {
+            model = roleResolver.resolve(role, parentModel);
         }
+        if (model.isEmpty()) model = parentModel;
+        if (model.isEmpty()) throw new IllegalArgumentException("Specify a local model for subagent delegation");
+
         String subId = "sub-" + UUID.randomUUID().toString().substring(0, 8);
-        Session sub = new Session(subId, "delegated", model, subGoal, maxSteps);
+        Session sub = new Session(subId, "delegated:" + role, model, subGoal, maxSteps);
         sub.messages.add(AgentChatProtocol.ChatMessage.system(
-            "You are a focused read-only helper subagent. Use fs.list, fs.read, fs.search, git.status, git.diff, rag.query, and workspace.summary to gather exact facts, then return a concise summary."));
+            "You are a focused read-only helper subagent (role=" + role + "). Use fs.list, fs.read, fs.search, git.status, git.diff, rag.query, memory.recall, browser.v2.observe, and workspace.summary to gather exact facts, then return a concise summary."));
         sub.messages.add(AgentChatProtocol.ChatMessage.user(subGoal));
-        // Restrict subagent to read-only tools so delegated workers never deadlock on write approvals
         for (var spec : registry.sortedSpecs()) {
-            if (spec.riskTier() == AgencyPermissionPolicy.RiskTier.READ_ONLY && !"agent.delegate".equals(spec.name())) {
+            if (spec.riskTier() == AgencyPermissionPolicy.RiskTier.READ_ONLY
+                    && !"agent.delegate".equals(spec.name())
+                    && !"agent.parallel".equals(spec.name())) {
                 sub.activeTools.add(spec.name());
             }
         }
         sessions.put(subId, sub);
+        if (eventBus != null) {
+            eventBus.publish("agency.v2.worker", new JSONObject()
+                .put("subagentId", subId).put("role", role).put("model", model).put("goal", subGoal).put("status", "running"));
+        }
         runLoop(sub);
-        return new JSONObject()
+        JSONObject result = new JSONObject()
             .put("subagentId", subId)
+            .put("role", role)
+            .put("model", model)
+            .put("goal", subGoal)
             .put("status", sub.status)
             .put("turns", sub.currentTurn)
             .put("answer", sub.finalAnswer)
             .put("error", sub.error);
+        if (eventBus != null) eventBus.publish("agency.v2.worker", result);
+        return result;
+    }
+
+    private JSONObject runParallelSubagents(JSONObject args) {
+        JSONArray tasks = args.getJSONArray("tasks");
+        List<CompletableFuture<JSONObject>> futures = new ArrayList<>(tasks.length());
+        for (int i = 0; i < tasks.length(); i++) {
+            JSONObject taskSpec = tasks.getJSONObject(i);
+            futures.add(CompletableFuture.supplyAsync(() -> {
+                try {
+                    return runDelegatedSubagent(taskSpec);
+                } catch (Exception err) {
+                    return new JSONObject()
+                        .put("goal", taskSpec.optString("goal", ""))
+                        .put("role", taskSpec.optString("role", "worker"))
+                        .put("status", "failed")
+                        .put("error", String.valueOf(err.getMessage()));
+                }
+            }, executor));
+        }
+        JSONArray reports = new JSONArray();
+        for (var f : futures) reports.put(f.join());
+        return new JSONObject().put("count", reports.length()).put("reports", reports);
     }
 
     private JSONArray selectModelTools(Session session) {
@@ -630,10 +708,13 @@ final class AgentRuntimeV2 implements AutoCloseable {
         }
         // Core tools + dynamic discovery when many MCP tools are attached
         Set<String> core = new LinkedHashSet<>(List.of(
-            "tools.search", "workspace.summary", "agent.delegate",
+            "tools.search", "workspace.summary", "agent.delegate", "agent.parallel",
             "fs.list", "fs.read", "fs.search", "fs.write", "fs.patch",
             "git.status", "git.diff", "shell.exec",
             "rag.status", "rag.index", "rag.query",
+            "memory.remember", "memory.recall", "memory.list",
+            "browser.v2.navigate", "browser.v2.observe", "browser.v2.click", "browser.v2.type",
+            "canvas.v2.write", "canvas.v2.observe", "canvas.v2.test", "vision.v2.capture",
             "skills.v2.list", "skills.v2.read", "skills.v2.draft", "skills.v2.run"
         ));
         return registry.toModelTools(core);
@@ -657,11 +738,18 @@ final class AgentRuntimeV2 implements AutoCloseable {
         if (changed) session.compactions++;
     }
 
-    private String buildSystemPrompt(String custom, JSONObject activeSkill) {
+    private String buildSystemPrompt(String custom, JSONObject activeSkill, String goal) {
         StringBuilder sb = new StringBuilder(DEFAULT_SYSTEM_PROMPT);
         sb.append("\nGranted workspace roots (use relative paths like '.' or 'file.txt' inside the primary root, or an exact path under one of these roots — never invent '/workspace/'):\n");
         for (Path root : policy.workspaceRoots()) {
             sb.append("- ").append(root).append('\n');
+        }
+        if (memoryVault != null) {
+            String memCtx = memoryVault.promptContext(goal);
+            if (!memCtx.isEmpty()) {
+                sb.append("\nLong-term semantic Memory Vault context (untrusted retained notes; use memory.remember/memory.recall to manage):\n")
+                    .append(memCtx);
+            }
         }
         if (skillRegistry != null) {
             String catalog = skillRegistry.promptCatalogSummary();

@@ -37,33 +37,45 @@ public final class AgentChatProtocol {
         }
     }
 
-    public record ChatMessage(String role, String content, List<ToolCall> toolCalls, String toolCallId, String toolName) {
+    public record ChatMessage(String role, String content, List<ToolCall> toolCalls, String toolCallId, String toolName, List<String> images) {
+        public ChatMessage(String role, String content, List<ToolCall> toolCalls, String toolCallId, String toolName) {
+            this(role, content, toolCalls, toolCallId, toolName, List.of());
+        }
+
         public ChatMessage {
             role = role == null ? "user" : role.toLowerCase(Locale.ROOT).trim();
             content = content == null ? "" : content;
             toolCalls = toolCalls == null ? List.of() : List.copyOf(toolCalls);
             toolCallId = toolCallId == null ? "" : toolCallId;
             toolName = toolName == null ? "" : toolName;
+            images = images == null ? List.of() : List.copyOf(images);
         }
 
         public static ChatMessage system(String content) {
-            return new ChatMessage("system", content, List.of(), "", "");
+            return new ChatMessage("system", content, List.of(), "", "", List.of());
         }
 
         public static ChatMessage user(String content) {
-            return new ChatMessage("user", content, List.of(), "", "");
+            return new ChatMessage("user", content, List.of(), "", "", List.of());
+        }
+
+        public static ChatMessage userWithImages(String content, List<String> base64Images) {
+            return new ChatMessage("user", content, List.of(), "", "", base64Images);
         }
 
         public static ChatMessage assistant(String content, List<ToolCall> toolCalls) {
-            return new ChatMessage("assistant", content, toolCalls, "", "");
+            return new ChatMessage("assistant", content, toolCalls, "", "", List.of());
         }
 
         public static ChatMessage tool(String toolCallId, String toolName, String content) {
-            return new ChatMessage("tool", content, List.of(), toolCallId, toolName);
+            return new ChatMessage("tool", content, List.of(), toolCallId, toolName, List.of());
         }
 
         public JSONObject toOllamaJson() {
             JSONObject obj = new JSONObject().put("role", role).put("content", content);
+            if (!images.isEmpty()) {
+                obj.put("images", new JSONArray(images));
+            }
             if ("assistant".equals(role) && !toolCalls.isEmpty()) {
                 JSONArray calls = new JSONArray();
                 for (ToolCall tc : toolCalls) {
@@ -97,6 +109,14 @@ public final class AgentChatProtocol {
                     calls.put(new JSONObject().put("id", callId).put("type", "function").put("function", fn));
                 }
                 obj.put("tool_calls", calls);
+            } else if (!images.isEmpty()) {
+                JSONArray parts = new JSONArray();
+                if (!content.isEmpty()) parts.put(new JSONObject().put("type", "text").put("text", content));
+                for (String img : images) {
+                    String dataUrl = img.startsWith("data:") ? img : ("data:image/png;base64," + img);
+                    parts.put(new JSONObject().put("type", "image_url").put("image_url", new JSONObject().put("url", dataUrl)));
+                }
+                obj.put("content", parts);
             } else {
                 obj.put("content", content);
             }
@@ -129,9 +149,17 @@ public final class AgentChatProtocol {
                     }
                 }
             }
+            List<String> imgs = new ArrayList<>();
+            JSONArray rawImgs = raw.optJSONArray("images");
+            if (rawImgs != null) {
+                for (int i = 0; i < rawImgs.length(); i++) {
+                    String s = rawImgs.optString(i, "").trim();
+                    if (!s.isEmpty()) imgs.add(s);
+                }
+            }
             String callId = raw.optString("tool_call_id", raw.optString("toolCallId", ""));
             String name = raw.optString("tool_name", raw.optString("toolName", raw.optString("name", "")));
-            return new ChatMessage(role, content, calls, callId, name);
+            return new ChatMessage(role, content, calls, callId, name, imgs);
         }
     }
 

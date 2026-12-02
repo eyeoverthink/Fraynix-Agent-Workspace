@@ -106,6 +106,10 @@ public final class WorkspaceServer implements AutoCloseable {
     private final LocalRagStore ragStore;
     private final LocalMcpClient mcpClient;
     private final SkillRegistryV2 skillsV2;
+    private final ModelRouterV2 modelRouterV2;
+    private final DesktopBridgeV2 desktopBridgeV2;
+    private final MemoryVaultV2 memoryVaultV2;
+    private final AutomationSchedulerV2 automationsV2;
     private final AgentRuntimeV2 agentV2;
     private final FactoryModelService models=new FactoryModelService();
     private volatile FactoryModelService.Snapshot catalog;
@@ -126,8 +130,16 @@ public final class WorkspaceServer implements AutoCloseable {
         this.ragStore.registerTools(this.toolRegistryV2);
         this.mcpClient = new LocalMcpClient(project, this.permissionPolicy, this.toolRegistryV2, this.eventBus);
         this.skillsV2 = new SkillRegistryV2(project, this.toolRegistryV2, this.eventBus);
+        this.modelRouterV2 = new ModelRouterV2(project);
+        this.desktopBridgeV2 = new DesktopBridgeV2(this.eventBus, this::describeVisionForBridge);
+        this.desktopBridgeV2.registerTools(this.toolRegistryV2);
+        this.memoryVaultV2 = new MemoryVaultV2(project, this::embedForRag, this.eventBus);
+        this.memoryVaultV2.registerTools(this.toolRegistryV2);
         this.agentV2 = new AgentRuntimeV2(project, this.toolRegistryV2, this.permissionPolicy, this.eventBus, this::invokeModelForAgentV2, this::workspaceSummaryForAgentV2);
         this.agentV2.attachSkills(this.skillsV2);
+        this.agentV2.attachMemory(this.memoryVaultV2);
+        this.agentV2.attachRoleResolver((role, fallback) -> this.modelRouterV2.resolve(role, fallback, this.catalog));
+        this.automationsV2 = new AutomationSchedulerV2(project, this.permissionPolicy, this.eventBus, this::runAutomationV2);
         CompletableFuture.runAsync(this.mcpClient::connectEnabledOnStartup);
         media = new SpriteWorkshop(project);
         tiles = new TileWorkshop(project);
@@ -188,6 +200,9 @@ public final class WorkspaceServer implements AutoCloseable {
             .put("v2Permissions",permissionPolicy.read())
             .put("ragStatus",ragStore.status())
             .put("skillsV2",skillsV2.list(""))
+            .put("memoryVaultV2",memoryVaultV2.list(new JSONObject()))
+            .put("automationsV2",automationsV2.list())
+            .put("modelRouterV2",modelRouterV2.read(snapshot))
             .put("discovering",snapshot==null).put("artifacts",store.artifacts()).put("skills",store.skills()).put("learning",learning.state()).put("spatialScenes",spatial.list()).put("scenes",scenes.scenes()).put("datasets",measurements.datasets()).put("comparisons",measurements.comparisons("")).put("calibrations",calibrations.list()).put("workflows",workflows.list()).put("goals",goals.list()).put("procedures",goals.activeProcedures127()).put("baseline","6341404");
     }
     public HttpServer start() throws IOException {
@@ -253,6 +268,18 @@ public final class WorkspaceServer implements AutoCloseable {
                         case "/api/v2/skills/promote"->skillsV2.promote(input.getString("slug"),input.optString("expectedSha256",""));
                         case "/api/v2/skills/delete"->skillsV2.delete(input.getString("slug"));
                         case "/api/v2/skills/run"->runSkillV2(input);
+                        case "/api/v2/bridge/respond"->desktopBridgeV2.respond(input);
+                        case "/api/v2/memory/list"->memoryVaultV2.list(input);
+                        case "/api/v2/memory/remember"->memoryVaultV2.remember(input,"user");
+                        case "/api/v2/memory/recall"->memoryVaultV2.recall(input);
+                        case "/api/v2/memory/forget"->memoryVaultV2.forget(input.getString("id"));
+                        case "/api/v2/memory/pin"->memoryVaultV2.pin(input.getString("id"),input.getBoolean("pinned"));
+                        case "/api/v2/automations/list"->automationsV2.list();
+                        case "/api/v2/automations/save"->automationsV2.save(input);
+                        case "/api/v2/automations/delete"->automationsV2.delete(input.getString("id"));
+                        case "/api/v2/automations/toggle"->automationsV2.toggle(input.getString("id"),input.getBoolean("enabled"));
+                        case "/api/v2/automations/run"->automationsV2.runNow(input.getString("id"));
+                        case "/api/v2/router/config"->routerConfigV2(input);
                         default->throw new IllegalArgumentException("Unknown v2 API operation: "+route);
                     };send(exchange,200,result);return;
                 }
@@ -1590,7 +1617,34 @@ public final class WorkspaceServer implements AutoCloseable {
         requests.forEach((id,control)->{if(!durableRequests043.contains(id))control.cancel();});camera042.clear();game.close();selfModel.detach();
         try{if(agency!=null)agency.hostDetached();knowledge.hostDetached044();goals.hostDetached042(creation044==null?Set.of():creation044.retained());workflows.hostDetached042();learning.hostDetached042(agency==null?Set.of():agency.retainedEpisodes());for(Object raw:alignment041.state().getJSONArray("trials")){var t=(JSONObject)raw;if(t.optString("status").equals("running"))alignment041.finish(t.getString("id"),true);}for(Object raw:tabletop.state().getJSONArray("runs")){var t=(JSONObject)raw;if(t.optString("status").equals("running"))tabletop.stop(t.getString("id"));}}catch(Exception e){throw new IllegalStateException("Host detach needs attention",e);}
     }
-    @Override public synchronized void close(){if(closed)return;closed=true;agentV2.close();mcpClient.close();eventBus.close();if(small161!=null)small161.close();if(accuracy160!=null)accuracy160.close();if(rotation152!=null)rotation152.close();if(rotation153!=null)rotation153.close();if(continuity154!=null)continuity154.close();if(continuity155!=null)continuity155.close();if(continuity156!=null)continuity156.close();if(continuity157!=null)continuity157.close();requests.values().forEach(OllamaIntegration.RequestControl::cancel);scanner.shutdownNow();if(creation044!=null)creation044.close();if(agency!=null)agency.close();if(agentRuntime!=null)agentRuntime.close();if(gameTasks115!=null)gameTasks115.close();if(relayPlaytest!=null)relayPlaytest.close();if(blenderPlaytests!=null)blenderPlaytests.close();procedures078.close();procedures077.close();procedures076.close();memory075.close();memory074.close();observations.close();game.close();workflows.close();goals.close();perception.close();brain.close();if(agentRuntime!=null)try{agentRuntime.checkpoint();}catch(Exception e){System.err.println("Final shared cortex checkpoint needs attention: "+e.getMessage());}calibrations.close();scenes.close();if(httpServer!=null)httpServer.stop(0);try{store.close();}catch(IOException ignored){}}
+    @Override public synchronized void close(){if(closed)return;closed=true;automationsV2.close();desktopBridgeV2.close();agentV2.close();mcpClient.close();eventBus.close();if(small161!=null)small161.close();if(accuracy160!=null)accuracy160.close();if(rotation152!=null)rotation152.close();if(rotation153!=null)rotation153.close();if(continuity154!=null)continuity154.close();if(continuity155!=null)continuity155.close();if(continuity156!=null)continuity156.close();if(continuity157!=null)continuity157.close();requests.values().forEach(OllamaIntegration.RequestControl::cancel);scanner.shutdownNow();if(creation044!=null)creation044.close();if(agency!=null)agency.close();if(agentRuntime!=null)agentRuntime.close();if(gameTasks115!=null)gameTasks115.close();if(relayPlaytest!=null)relayPlaytest.close();if(blenderPlaytests!=null)blenderPlaytests.close();procedures078.close();procedures077.close();procedures076.close();memory075.close();memory074.close();observations.close();game.close();workflows.close();goals.close();perception.close();brain.close();if(agentRuntime!=null)try{agentRuntime.checkpoint();}catch(Exception e){System.err.println("Final shared cortex checkpoint needs attention: "+e.getMessage());}calibrations.close();scenes.close();if(httpServer!=null)httpServer.stop(0);try{store.close();}catch(IOException ignored){}}
+    private JSONObject routerConfigV2(JSONObject input) throws Exception {
+        JSONObject res = (input == null || input.isEmpty())
+            ? modelRouterV2.read(catalog)
+            : modelRouterV2.update(input, catalog);
+        if (input != null && !input.isEmpty()) eventBus.publish("router.updated", res);
+        return res;
+    }
+    private JSONObject describeVisionForBridge(String pngBase64, String prompt) throws Exception {
+        String visionModel = modelRouterV2.resolve("vision", "", catalog);
+        if (visionModel.isEmpty()) throw new IllegalStateException("No local vision model installed; pixel capture metadata still returned");
+        String hash = WorkspaceFsTools.sha256(pngBase64.getBytes(StandardCharsets.UTF_8));
+        return new ScreenVision043().describe(visionModel, null, pngBase64, hash);
+    }
+    private JSONObject runAutomationV2(JSONObject auto) throws Exception {
+        String action = auto.optString("action", "rag_index");
+        if ("rag_index".equals(action)) {
+            return ragStore.indexPath(new JSONObject().put("path", auto.optString("watchPath", ".")));
+        }
+        String slug = auto.getString("skillSlug");
+        if ("skill_workflow".equals(action)) {
+            return skillsV2.runWorkflow(slug, new JSONObject().put("path", auto.optString("watchPath", ".")));
+        }
+        String model = auto.optString("model", "").trim();
+        if (model.isEmpty()) model = modelRouterV2.resolve("planner", "", catalog);
+        if (model.isEmpty()) throw new IllegalStateException("No local model configured for playbook automation");
+        return runSkillV2(new JSONObject().put("slug", slug).put("model", model));
+    }
     private AgentChatProtocol.AgentChatReply invokeModelForAgentV2(
             String modelName,
             List<AgentChatProtocol.ChatMessage> chatMessages,
@@ -1644,8 +1698,9 @@ public final class WorkspaceServer implements AutoCloseable {
         }
         if (snapshot == null || snapshot.models().isEmpty()) return null;
         final var activeSnapshot = snapshot;
+        String preferredEmbed = modelRouterV2.resolve("embedding", "", activeSnapshot);
         var embedModel = activeSnapshot.models().stream()
-            .filter(m -> m.name().toLowerCase(Locale.ROOT).contains("nomic-embed"))
+            .filter(m -> !preferredEmbed.isEmpty() && m.name().equals(preferredEmbed))
             .findFirst()
             .or(() -> activeSnapshot.models().stream()
                 .filter(m -> m.capabilities().contains("embedding") || m.name().toLowerCase(Locale.ROOT).contains("embed"))

@@ -4,6 +4,7 @@ import {createAgencyToolsPanel} from './agency-tools-panel.js';
 import {createAgentV2Panel} from './agent-v2-panel.js';
 import {createSkillsV2Panel} from './skills-v2-panel.js';
 import {createToolRunnerV2} from './tool-runner-v2.js';
+import {createAgencySuiteV2} from './agency-suite-v2.js';
 import {Procedures127} from './procedures127.js';
 import {Inputs100Panel} from './inputs100.js';
 import {Workspace099} from './workspace099.js';
@@ -912,13 +913,15 @@ const agencyToolsPanel=createAgencyToolsPanel({request,notice});
 const agentV2Panel=createAgentV2Panel({request,message,notice});
 skillsV2Panel=createSkillsV2Panel({request,message,notice,relayout:updateLayout,onPlaybookStarted:s=>agentV2Panel.attachSession(s)});
 toolRunnerV2=createToolRunnerV2({request,notice,relayout:updateLayout,onInsertPrompt:text=>shell.compose(text)});
+const agencySuiteV2=createAgencySuiteV2({request,notice});
 host.onEvent(({type,value})=>{
   window.inputs100.event(type,value);
   computePanel.onEvent(type,value);
   agencyToolsPanel.onEvent(type,value);
   agentV2Panel.onEvent(type,value);
   skillsV2Panel.onEvent(type,value);
-  if(type==='state'){document.querySelector('.edition').textContent=value.network?.enabled?'OFFLINE / GUARDED':'LOCAL / 01';computePanel.syncFromState(value);agencyToolsPanel.syncFromState(value);skillsV2Panel.syncFromState(value);}
+  agencySuiteV2.onEvent(type,value);
+  if(type==='state'){document.querySelector('.edition').textContent=value.network?.enabled?'OFFLINE / GUARDED':'LOCAL / 01';computePanel.syncFromState(value);agencyToolsPanel.syncFromState(value);skillsV2Panel.syncFromState(value);agencySuiteV2.syncFromState(value);}
   if(type==='run')for(const element of document.querySelectorAll('#scene-lab input,#scene-lab button,#scene-lab select'))element.disabled=value.active;
   if(type==='state'){renderState(value);shell.updateContext();}
   else if(type==='scene')safe(()=>lab.open(value));
@@ -948,5 +951,5 @@ host.onEvent(({type,value})=>{
 goalsPanel.dialog.addEventListener('close',updateLayout);
 const colliderRecovery = spatial.call('recipient-route-latest')
  .then(route=>showColliderQuestion(route,true)).catch(error=>notice(error.message));
-safe(async()=>{const initial=await request('state');renderState(initial);computePanel.syncFromState(initial);agencyToolsPanel.syncFromState(initial);skillsV2Panel.syncFromState(initial);if(initial.currentArtifact)showArtifact(initial.currentArtifact);if(shell.stage==='home')setCanvasMode('home');for(const entry of initial.log||[])timeline(entry);if(initial.origin)$('address').value=initial.origin+'/welcome';notice('Connected. Your Studio baseline and personal state are separate.');updateLayout();await chartFollowup.refresh();});
+safe(async()=>{const initial=await request('state');renderState(initial);computePanel.syncFromState(initial);agencyToolsPanel.syncFromState(initial);skillsV2Panel.syncFromState(initial);agencySuiteV2.syncFromState(initial);if(initial.currentArtifact)showArtifact(initial.currentArtifact);if(shell.stage==='home')setCanvasMode('home');for(const entry of initial.log||[])timeline(entry);if(initial.origin)$('address').value=initial.origin+'/welcome';notice('Connected. Your Studio baseline and personal state are separate.');updateLayout();await chartFollowup.refresh();});
 setInterval(()=>{if(!running)host.request({operation:'state'}).then(renderState).catch(e=>notice(e.message));},12000);

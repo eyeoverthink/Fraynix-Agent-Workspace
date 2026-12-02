@@ -89,7 +89,7 @@ final class LocalRagStore {
 
     private static final Set<String> SKIP_DIRS = Set.of(".git", "node_modules", "build", "dist", "target", "__pycache__", ".gradle", ".venv");
     private static final Set<String> INDEXABLE_EXT = Set.of(
-        "md", "txt", "java", "js", "mjs", "cjs", "ts", "tsx", "jsx", "py", "json", "yaml", "yml",
+        "md", "txt", "pdf", "java", "js", "mjs", "cjs", "ts", "tsx", "jsx", "py", "json", "yaml", "yml",
         "toml", "xml", "html", "css", "sql", "sh", "ps1", "bat", "gradle", "c", "cpp", "h", "rs", "go", "csv"
     );
     private static final Pattern WORD_PATTERN = Pattern.compile("[a-z0-9_]{2,}");
@@ -213,7 +213,8 @@ final class LocalRagStore {
                 @Override
                 public FileVisitResult visitFile(Path file, BasicFileAttributes attrs) {
                     if (files.size() >= maxFiles) return FileVisitResult.TERMINATE;
-                    if (attrs.size() > 0 && attrs.size() <= 512_000 && isIndexable(file)) {
+                    long maxSize = file.getFileName().toString().toLowerCase(Locale.ROOT).endsWith(".pdf") ? 16_000_000L : 512_000L;
+                    if (attrs.size() > 0 && attrs.size() <= maxSize && isIndexable(file)) {
                         files.add(file);
                     }
                     return FileVisitResult.CONTINUE;
@@ -228,16 +229,18 @@ final class LocalRagStore {
         for (Path file : files) {
             if (chunks.size() >= MAX_CHUNKS) break;
             byte[] bytes = Files.readAllBytes(file);
-            if (WorkspaceFsTools.looksBinary(bytes)) continue;
+            boolean isPdf = file.getFileName().toString().toLowerCase(Locale.ROOT).endsWith(".pdf");
+            if (!isPdf && WorkspaceFsTools.looksBinary(bytes)) continue;
             String sha = WorkspaceFsTools.sha256(bytes);
             String key = file.toString();
             if (sha.equals(indexedFileHashes.get(key))) {
                 skippedUnchanged++;
                 continue;
             }
+            String content = isPdf ? extractPdfText(file, bytes) : new String(bytes, StandardCharsets.UTF_8);
+            if (content == null || content.isBlank()) continue;
             // Replace old chunks for this file
             chunks.removeIf(c -> c.path.equals(key));
-            String content = new String(bytes, StandardCharsets.UTF_8);
             List<RawChunk> rawChunks = chunkFile(content);
             if (rawChunks.isEmpty()) continue;
 
@@ -362,6 +365,22 @@ final class LocalRagStore {
             }
         }
         return out;
+    }
+
+    private static String extractPdfText(Path file, byte[] bytes) {
+        try {
+            String extracted = new brain_architecture.kernel.OptionalPdfTextExtractor().extractAll(file);
+            if (extracted != null && !extracted.isBlank()) return extracted;
+        } catch (Exception ignored) {}
+        // Pure-Java offline fallback for uncompressed PDF literal text strings: (Hello) Tj
+        String latin = new String(bytes, StandardCharsets.ISO_8859_1);
+        Matcher m = Pattern.compile("\\(([^()\\\\]{3,200})\\)\\s*Tj").matcher(latin);
+        StringBuilder sb = new StringBuilder();
+        while (m.find() && sb.length() < 200_000) {
+            String text = m.group(1).replaceAll("[\\x00-\\x08\\x0B\\x0C\\x0E-\\x1F]", " ").trim();
+            if (!text.isEmpty()) sb.append(text).append('\n');
+        }
+        return sb.toString();
     }
 
     private static boolean isIndexable(Path file) {

@@ -9,6 +9,8 @@ export function createAgentV2Panel({ request, message, notice }) {
     </label>
     <div class="agent-v2-controls">
       <span id="agent-v2-status" class="agent-v2-status">Off</span>
+      <input id="agent-v2-image-input" type="file" accept="image/png,image/jpeg,image/webp" hidden>
+      <button id="agent-v2-image-btn" type="button" class="quiet" title="Attach image/screenshot for local vision">+ Img</button>
       <button id="agent-v2-history-btn" type="button" class="quiet" title="Load a saved autonomous thread">History</button>
       <button id="agent-v2-new" type="button" class="quiet" title="Start a fresh autonomous thread" hidden>New thread</button>
       <button id="agent-v2-cancel" type="button" class="quiet" hidden>Stop</button>
@@ -50,6 +52,21 @@ export function createAgentV2Panel({ request, message, notice }) {
   let activeStatus = 'idle';
   let deliveredAnswerFor = '';
   let stepsByTurn = new Map();
+  let pendingImages = [];
+
+  $('agent-v2-image-btn').onclick = () => $('agent-v2-image-input').click();
+  $('agent-v2-image-input').onchange = async () => {
+    const file = $('agent-v2-image-input').files?.[0];
+    if (!file) return;
+    if (file.size > 4_000_000) { notice?.('Image must be under 4 MB'); return; }
+    const buf = await file.arrayBuffer();
+    const bytes = new Uint8Array(buf);
+    let bin = '';
+    for (let i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
+    pendingImages = [btoa(bin)];
+    $('agent-v2-image-btn').textContent = 'Img ✓';
+    notice?.(`Attached ${file.name} for next autonomous message`);
+  };
 
   // Restore user preference (always starts OFF in unified test runs to preserve legacy routing tests)
   const savedPref = localStorage.getItem('fraynix.agentV2.enabled') === '1';
@@ -256,10 +273,15 @@ export function createAgentV2Panel({ request, message, notice }) {
       activeStatus = 'running';
       syncBar();
       try {
+        const imgs = pendingImages;
+        pendingImages = [];
+        $('agent-v2-image-btn').textContent = '+ Img';
+        $('agent-v2-image-input').value = '';
         const res = await request('v2:agentStart', {
           args: {
             model,
             goal,
+            ...(imgs.length ? { images: imgs } : {}),
             ...(activeSessionId ? { sessionId: activeSessionId } : {}),
           },
         });

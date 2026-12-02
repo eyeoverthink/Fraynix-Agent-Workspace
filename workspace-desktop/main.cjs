@@ -1656,6 +1656,17 @@ ipcMain.handle('workspace:request',async(event,input)=>{
     case 'v2:skillsPromote':return api('/api/v2/skills/promote',{slug:input.slug,expectedSha256:input.expectedSha256||''});
     case 'v2:skillsRun':return api('/api/v2/skills/run',input.args||{});
     case 'v2:skillsDelete':return api('/api/v2/skills/delete',{slug:input.slug});
+    case 'v2:memoryList':return api('/api/v2/memory/list',input.args||{});
+    case 'v2:memoryRemember':return api('/api/v2/memory/remember',input.args||{});
+    case 'v2:memoryRecall':return api('/api/v2/memory/recall',input.args||{});
+    case 'v2:memoryForget':return api('/api/v2/memory/forget',{id:input.id});
+    case 'v2:memoryPin':return api('/api/v2/memory/pin',{id:input.id,pinned:Boolean(input.pinned)});
+    case 'v2:automationsList':return api('/api/v2/automations/list',{});
+    case 'v2:automationsSave':return api('/api/v2/automations/save',input.args||{});
+    case 'v2:automationsDelete':return api('/api/v2/automations/delete',{id:input.id});
+    case 'v2:automationsToggle':return api('/api/v2/automations/toggle',{id:input.id,enabled:Boolean(input.enabled)});
+    case 'v2:automationsRun':return api('/api/v2/automations/run',{id:input.id});
+    case 'v2:routerConfig':return api('/api/v2/router/config',input.patch||{});
     default:throw Error('Unknown workspace operation');
   }
   } finally {if(manual)manualBusy=false;}
@@ -1693,7 +1704,26 @@ else app.whenReady().then(async()=>{
     }
     workflowBridge=createWorkflows({browser,api,withAuthority:(a,fn)=>a?agencyScope043.run(a,fn):fn(),canvas,openArtifact,emit,refresh,activity,getDataset:()=>currentDataset,getScene:()=>currentScene,getGoals:()=>goalBridge,onAudit:async w=>{if(w.profile162&&w.report&&currentArtifact?.id===w.report.id&&currentArtifact?.version===w.report.version){const checked=await api("/api/artifact/read",{id:w.report.id});if(checked.version===w.report.version){currentArtifact=checked;emit("artifact",checked);}}if(captureContext?.ownedWorkflowId===w.id&&w.report)await episodeStep(captureContext,{tool:'workflow.audit',ok:!!w.audit?.passed,failure:w.audit?.passed?'none':'test-failed',elapsedMs:0,artifactId:w.report.id,artifactVersion:w.report.version});}});
     creationBridge=createCreation({api,activity});goalBridge=createGoals({api,withAuthority:(a,fn)=>a?agencyScope043.run(a,fn):fn(),browser,canvas,openArtifact,emit,refresh,activity,getScene:()=>currentScene,getDataset:()=>currentDataset,getSpatial:()=>currentSpatial,getPose:()=>currentPose,getWorld:()=>currentPersistentWorld,getPush:pushSelection,getMapping:()=>currentMapSelection,perception:perceptionBridge,creation:creationBridge,workflow:workflowBridge,getCreationSource:()=>creationSelection(),onScene:async scene=>{currentScene=scene;emit('scene',scene);emit('view','scene');},onTest:async(effect,receipt)=>{if(captureContext?.ownedGoalId===effect.goalId||effect.workflowId&&captureContext?.ownedWorkflowId===effect.workflowId)await episodeStep(captureContext,{tool:'canvas.test',ok:true,failure:receipt.passed?'none':'test-failed',elapsedMs:0,artifactId:receipt.id,artifactVersion:receipt.version,testPassed:receipt.passed});}});goalBridge.start();workflowBridge.start();await agency043.start(createHash('sha256').update(fs.readFileSync(path.join(__dirname,'policy.cjs'))).digest('hex'));
-    eventStreamV2=createEventStreamV2({getOrigin:()=>origin,getToken:()=>token,getSessionId:()=>selfHostSession,onEvent:(type,data)=>{emit('v2:'+type,data);if(type==='models.updated')refresh().catch(()=>{});}});eventStreamV2.start();
+    async function handleDesktopBridgeV2(req){
+      const reqId=req?.requestId;if(!reqId)return;
+      try{
+        let result;
+        if(req.tool==='vision.capture'){
+          const png=await captureComposite();
+          const im=require('electron').nativeImage.createFromBuffer(Buffer.from(png,'base64'));
+          const size=im.getSize();
+          result={png,width:size.width,height:size.height,title:window.getTitle(),imageSha256:createHash('sha256').update(Buffer.from(png,'base64')).digest('hex')};
+        } else if(['browser.navigate','browser.observe','browser.click','browser.type','canvas.write','canvas.observe','canvas.test'].includes(req.tool)){
+          result=await execute(req.tool,req.args||{});
+        } else {
+          throw Error('Unsupported v2 desktop bridge tool: '+req.tool);
+        }
+        await api('/api/v2/bridge/respond',{requestId:reqId,ok:true,result:result||{}});
+      }catch(error){
+        await api('/api/v2/bridge/respond',{requestId:reqId,ok:false,error:error?.message||String(error)}).catch(()=>{});
+      }
+    }
+    eventStreamV2=createEventStreamV2({getOrigin:()=>origin,getToken:()=>token,getSessionId:()=>selfHostSession,onEvent:(type,data)=>{if(type==='desktop.v2.request'){handleDesktopBridgeV2(data);return;}emit('v2:'+type,data);if(type==='models.updated')refresh().catch(()=>{});}});eventStreamV2.start();
     if(process.env.FRAYNIX_WORKSPACE_CAPTURE){setTimeout(async()=>{await fsp.writeFile(process.env.FRAYNIX_WORKSPACE_CAPTURE,Buffer.from(await captureComposite(),'base64'));},1600);}
     if(process.env.FRAYNIX_WORKSPACE_TEST)global.workspaceTest={surfaceClass102:Surface,sessionId043:selfHostSession,agency043,activityTrace:()=>log,crashEngine:()=>engine?.kill(),canvasChecks:steps=>canvas.test(steps),canvasRead:code=>canvas.isolated(code),execute,controlledExecute,guidedProof,api,capture:captureComposite,surfaceLayout:()=>({browser:{visible:surfacesVisible.browser,bounds:browser.view.getBounds()},canvas:{visible:surfacesVisible.canvas,bounds:canvas.view.getBounds()}}),launchGame,stopTestGame:()=>gameProcess?.kill(),origin:()=>origin,surfaces:()=>({browser:browser.view.webContents.id,canvas:canvas.view.webContents.id}),network:()=>networkPolicy.status(),knowledge:knowledgeBridge,runtime040,alignment041,research:researchWorker,stopAgent,startAgent,learnFromEpisodes,replay,project,goals:goalBridge,workflows:workflowBridge};
   } catch (error) {
