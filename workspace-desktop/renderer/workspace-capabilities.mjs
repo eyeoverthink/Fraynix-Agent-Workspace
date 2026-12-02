@@ -73,6 +73,12 @@ export const CAPABILITIES = [
         target:'#spatial-tab',
     },
     {
+        id:'verified-handoffs', title:'Verified handoffs', group:'World and simulation',
+        description:'Verify a collider archive or portable shot and resume saved Blender or collision reviews.',
+        keywords:['handoff','collider','collision','blender','camera','timing','portable','shot','archive','evidence'],
+        prompt:'Open verified handoffs.',
+    },
+    {
         id:'worktop-handoffs', title:'Worktop handoffs', group:'World and simulation',
         description:'Replay a verified worktop revision, make an editable copy, or forward the locally approved result.',
         keywords:['worktop','handoff','forwarded','package','review','approval','scene','offline','evidence'],
@@ -220,6 +226,7 @@ const SURFACE_NAMES = {
     game:/^(?:game lab|game(?: workspace)?)$/,
     scene:/^(?:3d lab|mechanics lab|scene lab|physics lab)$/,
     spatial:/^(?:spatial|spatial (?:workspace|tools|panel))$/,
+    'verified-handoffs':/^(?:verified handoffs?|scene handoffs?|blender (?:and collider )?handoffs?)$/,
     'worktop-handoffs':/^(?:worktop handoffs?|recipient worktop revisions|worktop revision packages)$/,
     maps:/^(?:maps?|playable maps)$/,
     perception:/^(?:perception|browser perception)$/,

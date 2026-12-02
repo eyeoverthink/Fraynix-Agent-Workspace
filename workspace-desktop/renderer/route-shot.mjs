@@ -112,11 +112,7 @@ export class RouteShotPanel {
             }
             this.showTiming(review);
         });
-        this.find('timing-resume').onclick=()=>this.handle(async()=>{
-            const review=await parent.call('shot-timing-latest');
-            if (!review.id) throw Error('There is no saved Blender timing review.');
-            this.showTiming(review);
-        });
+        this.find('timing-resume').onclick=()=>this.handle(()=>this.resumeSavedTiming());
         this.find('timing-approve').onclick=()=>this.handle(async()=>{
             const id=this.timingReview.id;
             this.status('Applying approved timing and reverifying the two takes…');
@@ -141,21 +137,12 @@ export class RouteShotPanel {
             if (!file) return;
             this.handle(async () => {
                 if (file.size>10_000_000) throw Error('Choose a portable shot no larger than 10 MB.');
-                this.stop();
-                this.status('Checking package bytes, native route and every rendered frame…');
-                const record = await parent.call('shot-import',{text:await file.text()});
-                await this.present(record);
-                this.status('Imported and verified the portable shot and both 144-frame takes.');
+                await this.importPortable(await file.text());
             });
         };
         this.root.ontoggle = () => { if (!this.root.open) this.stop(); };
         this.find('build').onclick = () => this.fromChat(false);
-        this.find('latest').onclick = () => this.handle(async () => {
-            const record = await parent.call('shot-latest');
-            if (!record.id) throw Error('There is no saved route shot yet.');
-            await this.present(record);
-            this.status('Saved camera track and both verified takes reopened.');
-        });
+        this.find('latest').onclick = () => this.handle(() => this.resumeSavedShot());
         this.find('replay').onclick = () => this.handle(async () => {
             this.stop();
             this.status('Replaying native route checks and regenerating every video frame…');
@@ -217,6 +204,27 @@ export class RouteShotPanel {
             try { await work(); }
             catch (error) { this.status(error.message); this.parent.notice(error.message); }
         });
+    }
+
+    async importPortable(text) {
+        this.stop();
+        this.status('Checking package bytes, native route and every rendered frame…');
+        const record = await this.parent.call('shot-import',{text});
+        await this.present(record);
+        this.status('Imported and verified the portable shot and both 144-frame takes.');
+    }
+
+    async resumeSavedShot() {
+        const record = await this.parent.call('shot-latest');
+        if (!record.id) throw Error('There is no saved route shot yet.');
+        await this.present(record);
+        this.status('Saved camera track and both verified takes reopened.');
+    }
+
+    async resumeSavedTiming() {
+        const review = await this.parent.call('shot-timing-latest');
+        if (!review.id) throw Error('There is no saved Blender timing review.');
+        this.showTiming(review);
     }
 
     fromChat(announce=true) {

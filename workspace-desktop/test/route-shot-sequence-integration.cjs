@@ -54,6 +54,11 @@ async function main() {
     const shot=(command,args={})=>api('/api/spatial/shot-'+command,args);
     const status=text=>page.locator('#shot-status').filter({hasText:text}).waitFor({timeout:90000});
 
+    async function ask(text) {
+        await page.locator('#goal').fill(text);
+        await page.locator('#run').click();
+    }
+
     async function open() {
         ({app,page}=await launch(project,flags));
         page.on('pageerror',error=>errors.push(error.message));
@@ -93,9 +98,17 @@ async function main() {
 
     try {
         await open();
-        await page.locator('#shot-import').setInputFiles(packageFile);
+        await ask('Open verified handoffs.');
+        const chooser=page.locator('#verified-handoff-file');
+        await chooser.setInputFiles({name:'broken.json',mimeType:'application/json',buffer:Buffer.from('not json')});
+        await page.locator('#verified-handoff-status').filter({hasText:'contains invalid JSON'}).waitFor();
+        assert.deepEqual(await shot('latest'),{});
+        await chooser.setInputFiles({name:'different-collision-archive.json',mimeType:'application/json',buffer:bytes});
         await status('Imported and verified the portable shot');
+        await page.locator('#verified-handoff-status').filter({hasText:'Portable shot verified'}).waitFor();
+        await page.locator('#notice').filter({hasText:'Portable shot verified'}).waitFor();
         assert.deepEqual(await shot('latest'),original);
+        await capture('handoff-portable-shot','#verified-handoffs');
         const fields={baseId:original.id,blenderVersion:'Hosted Java sequence fixture',blenderSha256:sha(bytes)};
         const invalid=sequence(original);
         await assert.rejects(shot('camera-review',{...fields,cameraSequence:{...invalid,cuts:switches.slice(1)}}),
@@ -114,7 +127,7 @@ async function main() {
                 ['sequence-mesh-change.blend','changed protected object Dispatch shelf'],
             ]) {
                 await choose('open',path.join(output,filename));
-                await page.locator('#shot-import-blender-camera').click();
+                await page.locator('#handoff-blender-file').click();
                 await status(reason);
                 assert.deepEqual(await shot('camera-latest'),{});
                 assert.deepEqual(await shot('latest'),original);
@@ -123,7 +136,7 @@ async function main() {
             const input=path.join(output,'two-camera-sequence.blend');
             sourceSha=sha(await fs.readFile(input));
             await choose('open',input);
-            await page.locator('#shot-import-blender-camera').click();
+            await page.locator('#handoff-blender-file').click();
             await status('Camera and route verified. Review the cut before approval.');
         } else {
             await shot('camera-review',{...fields,cameraSequence:sequence(original)});
@@ -153,7 +166,7 @@ async function main() {
         await close();
 
         await open();
-        await page.locator('#shot-camera-resume').click();
+        await ask('Please resume the saved Blender camera review.');
         await status('Camera and route verified. Review the cut before approval.');
         assert.deepEqual(await shot('camera-latest'),pending);
         await page.waitForFunction(()=>['shot-sequence-before','shot-sequence-after']
@@ -219,7 +232,7 @@ async function main() {
         await close();
 
         await open();
-        await page.locator('#shot-camera-resume').click();
+        await ask('Please resume the saved Blender camera review.');
         await status(compared);
         assert.deepEqual(await shot('camera-latest'),adjusted);
         assert.deepEqual(await page.locator('#shot-sequence-inputs input').evaluateAll(nodes=>nodes.map(node=>node.valueAsNumber)),adjustedBlenderFrames);
@@ -242,9 +255,10 @@ async function main() {
         await close();
 
         await open();
-        await page.locator('#shot-camera-resume').click();
+        await ask('Please resume the saved Blender camera review.');
         await status('Verified the approved Blender camera cut.');
         assert.deepEqual(await shot('camera-latest'),applied);
+        await capture('handoff-blender-resumed','#shot-camera-review');
         await page.locator('#shot-camera-open').click();
         await status('Opened the approved Blender camera cut.');
         await page.locator('#shot-replay').click();
@@ -278,7 +292,7 @@ async function main() {
         assert.deepEqual(errors,[]);
         await fs.writeFile(path.join(output,'approved-sequence.fraynix-shot.json'),outputBytes);
         await fs.writeFile(path.join(output,'sequence-approval.json'),json({id:editId,status:applied.status,review:editReview,takes:result.takes}));
-        const summary={passed:true,nativeBlender:native,platform:process.platform,baseId:original.id,approvedId:result.id,
+        const summary={passed:true,handoffsByFormat:true,resumedFromChat:true,nativeBlender:native,platform:process.platform,baseId:original.id,approvedId:result.id,
             reviewId:editId,importReviewId:id,nativeSourceSha256:sourceSha,controls,importComparison:review.comparison,
             comparison:editReview.comparison,route:editReview.reserved.routeProof,invalidEditRefusals:8,staleApprovalRefused:true,
             wrongApprovalRefused:true,restarts:3,portableReimportMatched:true,packageSha256:sha(outputBytes),blendSha256,blenderProof};

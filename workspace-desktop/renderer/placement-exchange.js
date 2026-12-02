@@ -207,12 +207,24 @@ export class PlacementExchangePanel {
         this.find('#exchange-status').textContent = text;
     }
 
-    async open(recipientSceneId) {
+    prepare(recipientSceneId) {
         this.attachmentMode = Boolean(recipientSceneId);
         if (!this.dialog.open) this.dialog.showModal();
         this.parent.layout();
         this.result = null;
         this.render();
+    }
+
+    async openVerifiedFile(file) {
+        this.prepare();
+        await this.load(file);
+        if (!this.result?.id) return false;
+        await this.replay();
+        return Boolean(this.result.replay);
+    }
+
+    async open(recipientSceneId) {
+        this.prepare(recipientSceneId);
         this.tell(recipientSceneId ? 'Checking the attached archive and replay…' : 'Checking the last opened bundle…');
         try {
             this.result = recipientSceneId ? await this.parent.call('recipient-evidence',{sceneId:recipientSceneId})

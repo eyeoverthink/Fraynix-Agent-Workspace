@@ -12,6 +12,7 @@ const request = 'Please compare the pending collider using the five probe approa
 
 async function main() {
     process.env.FRAYNIX_WORKSPACE_NO_MODELS = '1';
+    process.env.FRAYNIX_UNIFIED_TEST = '1';
     const out = path.resolve(process.argv[2] || 'build/recipient-mission245');
     const fixture = path.resolve(process.argv[3] || 'build/raised-switchyard245/raised-switchyard.fraynix-level.json');
     const bytes = await fs.readFile(fixture);
@@ -34,24 +35,29 @@ async function main() {
     const restart = async () => {
         await app.close();
         ({app,page} = await launch(project,args));
-        await page.locator('#spatial-tab').click();
     };
     const inspect = async expect => {
-        await page.locator('#recipient-mission').click();
+        await page.locator('#goal').fill('Please resume the saved collider mission.');
+        await page.locator('#run').click();
         await page.locator('#recipient-mission-dialog[open]').waitFor();
         await check('recipient-mission-export-status',expect);
         return call('recipient-mission-latest');
     };
     try {
-        await page.locator('#spatial-tab').click();
         assert.deepEqual(await call('recipient-mission-latest'),{});
-        await page.locator('#placement-exchange').click();
-        await page.waitForFunction(()=>!document.querySelector('#exchange-file').disabled);
-        await page.locator('#exchange-file').setInputFiles(fixture);
-        await check('exchange-status','Bundle and GLB checked');
-        assert(await page.locator('#exchange-fork').isHidden());
-        await page.locator('#exchange-replay').click();
+        await page.locator('#workspace-tools-open').click();
+        await page.locator('#workspace-tool-search').fill('portable collider');
+        const capability = page.locator('.workspace-tool[data-capability=verified-handoffs]');
+        await capability.waitFor();
+        await capture('handoff-workspace-tools.png');
+        await capability.click();
+        await page.locator('#verified-handoff-file').setInputFiles({
+            name:'looks-like-a-shot.fraynix-shot.json',mimeType:'application/json',buffer:bytes
+        });
         await check('exchange-status','Local physics replay matched');
+        await check('verified-handoff-status','Collision archive replay matched');
+        assert.equal((await call('list')).scenes.length,0);
+        await capture('handoff-collider-replayed.png');
         await page.locator('#exchange-fork').click();
         await page.locator('#recipient-edit-dialog[open]').waitFor();
         const sceneId = await page.locator('#spatial-scenes').inputValue();
@@ -139,7 +145,8 @@ async function main() {
             move:exported.review.collider.proposedM,launchYawDeg:exported.review.yawDeg,
             routeM:exported.revision.receipt.measured.routeLengthM,exportSha256:exported.export.sha256,
             restartedBeforeAndAfterApproval:true,exactExportRecoveredAfterChange:true,
-            copiedEvidenceIndependentOfPreviewCache:true,noApprovalBeforeUserAction:true};
+            copiedEvidenceIndependentOfPreviewCache:true,noApprovalBeforeUserAction:true,
+            openedFromToolsByFormat:true,resumedFromChat:true};
         await fs.writeFile(path.join(out,'collider-mission.json'),JSON.stringify(exported,null,2)+'\n');
         await fs.writeFile(path.join(out,'held-out-evidence.json'),JSON.stringify(proof,null,2)+'\n');
         await fs.writeFile(path.join(out,'raised-switchyard-reviewed.fraynix-recipient.json'),packageBytes);

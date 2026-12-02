@@ -39,18 +39,8 @@ export class RouteCameraReviewPanel {
               <button id="shot-camera-open" hidden>Open approved camera cut</button>
             </div>`;
         owner.find('editor').before(this.root);
-        owner.find('import-blender-camera').onclick=()=>owner.handle(async()=>{
-            owner.stop();
-            owner.status('Checking Blender camera samples, label visibility and the native route…');
-            const record=await owner.parent.call('shot-import-blender-camera',{id:owner.record.id});
-            if (record) this.show(record);
-            else owner.status('Camera review cancelled.');
-        });
-        owner.find('camera-resume').onclick=()=>owner.handle(async()=>{
-            const record=await owner.parent.call('shot-camera-latest');
-            if (!record.id) throw Error('There is no saved Blender camera review.');
-            this.show(record);
-        });
+        owner.find('import-blender-camera').onclick=()=>owner.handle(()=>this.reviewFile());
+        owner.find('camera-resume').onclick=()=>owner.handle(()=>this.resumeSaved());
         const editor=owner.find('sequence-editor');
         editor.addEventListener('input',()=>this.updateEditor());
         editor.onsubmit=event=>{
@@ -88,6 +78,26 @@ export class RouteCameraReviewPanel {
             await owner.present(this.record.result);
             owner.status('Opened the approved Blender camera cut.');
         });
+    }
+
+    async reviewFile() {
+        const owner = this.owner;
+        owner.stop();
+        owner.status('Checking Blender camera samples, label visibility and the native route…');
+        try {
+            const record = await owner.parent.call('shot-import-blender-camera',{id:owner.record.id});
+            if (record) this.show(record);
+            else owner.status('Camera review cancelled.');
+        } catch (error) {
+            owner.status(error.message.replace(/^Error invoking remote method '[^']+': (?:Error: )?/, ''));
+            throw error;
+        }
+    }
+
+    async resumeSaved() {
+        const record = await this.owner.parent.call('shot-camera-latest');
+        if (!record.id) throw Error('There is no saved Blender camera review.');
+        this.show(record);
     }
 
     readFrames() {

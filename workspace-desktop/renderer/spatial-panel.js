@@ -1,3 +1,4 @@
+import {VerifiedHandoffsPanel} from './verified-handoffs.mjs';
 import {RouteShotPanel} from './route-shot.mjs';
 import {RecipientEditPanel} from './recipient-edit.js';
 import {RecipientMissionPanel} from './recipient-mission.js';
@@ -123,6 +124,7 @@ export class SpatialPanel {
   this.loadingAisle=new LoadingAislePanel(this,$('spatial-stage'));
   this.routeShot=new RouteShotPanel(this,$('spatial-stage'),openShotTimeline);
   this.humanScale=new HumanScalePanel(this,$('spatial-stage'));
+  this.handoffs=new VerifiedHandoffsPanel(this,this.routeShot.root);
   $('recipient-edit').onclick=()=>this.action(()=>this.recipient.open());
   $('recipient-mission').onclick=()=>this.action(()=>this.recipientMission.open());
   $('placement-resume').onclick=()=>this.action(()=>this.placement.openLatest());

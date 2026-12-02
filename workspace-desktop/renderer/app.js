@@ -41,6 +41,7 @@ import {TimelinePanel} from './timeline-editor.js';
 import {isPlacementRequest} from './spatial-placement.js';
 import {isRecipientApproachRequest} from './recipient-edit.js';
 import {isRouteShotRequest} from './route-shot.mjs';
+import {savedHandoffRequest} from './verified-handoffs.mjs';
 import {isLoadingAisleRequest} from './loading-aisle.mjs';
 import {SpatialPanel,isSpatialPropRequest} from './spatial-panel.js';
 import {isSpatialCarryRequest} from './spatial-carry.js';
@@ -447,6 +448,12 @@ async function openWorkspaceCapability(id) {
   shell.updateContext();
   return;
  }
+ if(id==='verified-handoffs'){
+  await spatial.open();
+  spatial.handoffs.reveal();
+  shell.updateContext();
+  return;
+ }
  if(id==='worktop-handoffs'){
   await spatial.open();
   spatial.humanScale.root.open=true;
@@ -687,6 +694,12 @@ async function submitWorkspaceChat() {
   return;
  }
  const selectedModel=state?.models.some(m=>m.name===$('model').value)?$('model').value:'';
+ const savedHandoff=savedHandoffRequest(phrasing);
+ if(savedHandoff){
+  await openWorkspaceCapability('verified-handoffs');
+  await spatial.handoffs.resume(savedHandoff);
+  return;
+ }
  if(isRouteShotRequest(goal)){await spatial.routeShot.fromChat();return;}
  if(await spatial.humanScale.fromArchiveChat(phrasing))return;
  if(await spatial.humanScale.revisions.fromChat(goal))return;

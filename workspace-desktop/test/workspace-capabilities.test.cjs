@@ -26,6 +26,7 @@ test('explicit requests find a workspace surface without changing existing task 
         ['Open the desk recording', 'desk-recording'],
         ['Open the tile workshop', 'tile-workshop'],
         ['Could you open the worktop handoffs?', 'worktop-handoffs'],
+        ['Open Blender and collider handoffs', 'verified-handoffs'],
     ];
     for (const [prompt,id] of commands) assert.equal(matchWorkspaceIntent(prompt),id,prompt);
     const tasks = [
@@ -56,6 +57,7 @@ test('catalog search uses all query terms across supported actions and aliases',
     assert.deepEqual(searchCapabilities('door   svg').map(({id})=>id),['floor-plan']);
     assert.deepEqual(searchCapabilities('camera/calendar').map(({id})=>id),['desk-recording']);
     assert.deepEqual(searchCapabilities('forwarded worktop').map(({id})=>id),['worktop-handoffs']);
+    assert.deepEqual(searchCapabilities('portable collider').map(({id})=>id),['verified-handoffs']);
     assert.deepEqual(searchCapabilities('does-not-exist'),[]);
     const source = CAPABILITIES.filter(({id})=>id==='source');
     assert.deepEqual(searchCapabilities('javascript',source),source);
@@ -107,4 +109,18 @@ test('standalone raster check compares exact decoded pixels and refuses changed 
     assert.equal(comparePixelBuffers(expected,Buffer.from([10,11,10,255,80,80,80,255])),null);
     assert.equal(comparePixelBuffers(expected,Buffer.from([10,13,10,255,80,80,80,255])),null);
     assert.equal(comparePixelBuffers(expected,Buffer.from([10,10,10,254,80,80,80,255])),null);
+});
+
+test('handoff routing accepts the document format and keeps narrowly scoped saved commands', async () => {
+    const {handoffKind,savedHandoffRequest}=await import('../renderer/verified-handoffs.mjs');
+    const pick=format=>handoffKind(JSON.stringify({format}));
+    assert.equal(pick('fraynix.route-shot-bundle-v1'),'shot');
+    assert.equal(pick('fraynix.verified-recipient-handoff-v2'),'collision');
+    assert.equal(pick('fraynix.verified-spatial-level-v2'),'collision');
+    assert.throws(()=>pick('fraynix.worktop-recipient-revision-v2'),/Choose a verified collision archive/);
+    assert.throws(()=>handoffKind('not JSON'), SyntaxError);
+    assert.equal(savedHandoffRequest('Reopen my saved collider mission.'),'collider mission');
+    assert.equal(savedHandoffRequest('Resume Blender camera review.'),'blender camera review');
+    assert.equal(savedHandoffRequest('Resume the Blender timing review'),'blender timing review');
+    assert.equal(savedHandoffRequest('Change the collider and export it'),undefined);
 });
