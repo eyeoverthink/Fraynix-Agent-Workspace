@@ -1,5 +1,7 @@
 [Edition166 — guarded domain and archive rehearsal](../../README-166.md) | [Offline guide](166/index.html)
 
+[Edition 307 — Full Offline Private-Model Agency Platform](../../README-307.md) · [Walkthrough](307/index.html)
+
 [Edition 306 — Open verified collider and Blender handoffs from Workspace](../../README-306.md) · [Walkthrough](306/index.html)
 
 [Edition 305 — Continue verified worktop handoffs across projects](../../README-305.md) · [Walkthrough](305/index.html)

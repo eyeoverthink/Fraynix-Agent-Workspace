@@ -1,0 +1,166 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Fraynix 307 · Full Offline Private-Model Agency Platform</title>
+<style>
+body {background:#101923;color:#e7f0f5;font:16px/1.55 system-ui;margin:0}
+main {max-width:68rem;margin:auto;padding:clamp(16px,5vw,45px)}
+a {color:#9be4d3} h1 {line-height:1.12;font-size:clamp(2rem,5vw,3rem)}
+h2 {margin-top:2rem;border-bottom:1px solid #26394c;padding-bottom:.35rem}
+nav {display:flex;gap:1rem;flex-wrap:wrap;margin:1rem 0 1.5rem}
+.grid {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,18rem),1fr));gap:1rem;margin:1.25rem 0}
+.card {background:#162230;border:1px solid #2d4257;border-radius:10px;padding:1rem}
+.card h3 {margin:.1rem 0 .4rem;color:#9be4d3;font-size:1.05rem}
+.card p {margin:0;color:#cfe0ea;font-size:.94rem}
+code {background:#0b121a;padding:.12rem .35rem;border-radius:4px;font-size:.9em}
+input,select {font:inherit;max-width:100%;margin:.3rem 0;padding:.45rem .6rem;background:#0d151e;color:#e7f0f5;border:1px solid #3b5064;border-radius:6px}
+li {overflow-wrap:anywhere;margin:.2rem 0}
+table {width:100%;border-collapse:collapse;margin:1rem 0;font-size:.94rem}
+th,td {text-align:left;padding:.55rem .7rem;border-bottom:1px solid #26394c}
+th {color:#9be4d3}
+</style>
+<main>
+<h1>Edition 307 — Full Offline Private-Model Agency Platform</h1>
+<p>Phases 1–9 unlock local GPU inference, multi-provider loopback models, dynamic workspace tools with digest-bound approvals, autonomous multi-step ReAct and parallel specialist subagents, declarative <code>SKILL.md</code> playbooks and workflows, live browser/canvas/vision control, semantic memory and PDF RAG, and scheduled offline automations — while keeping every Edition 306 handoff and test green.</p>
+<nav>
+  <a href="../../../README.md">Main README</a>
+  <a href="../../../README-307.md">Edition 307 guide</a>
+  <a href="../306/index.html">Edition 306</a>
+  <a href="../INDEX.md">All editions</a>
+  <a href="../../INSTALL.md">Install guide</a>
+  <a href="#system">System files</a>
+</nav>
+
+<h2>Platform Capabilities (Phases 1–9)</h2>
+<div class="grid">
+  <div class="card"><h3>Phase 1 · Compute &amp; Live SSE</h3><p>Unlocks GPU offloading and configurable <code>keep_alive</code>; adds loopback-only OpenAI-compatible providers (llama.cpp, LM Studio, vLLM) and lease-gated <code>GET /api/v2/events</code>.</p></div>
+  <div class="card"><h3>Phase 2 · Scoped Tools, RAG &amp; MCP</h3><p>Canonical root checks, <code>auto</code>/<code>approve</code>/<code>deny</code> tiers, digest-bound approvals, <code>fs.*</code>, <code>git.*</code>, token-scrubbed <code>shell.exec</code>, hybrid dense + lexical RAG, and local stdio MCP client.</p></div>
+  <div class="card"><h3>Phase 3 · Autonomous ReAct Runtime</h3><p>Concurrent read-only tool calls, approval pause/resume, context compaction, restart-durable threads under <code>runtime-v2/sessions/</code>, and live step-trace UI.</p></div>
+  <div class="card"><h3>Phase 4 · Skill Studio &amp; Workflows</h3><p>Bytecode-decoupled <code>SKILL.md</code> playbooks and N-step tool pipelines with <code>{{input.*}}</code> / <code>{{steps.*}}</code> interpolation, atomic writes, and agent draft/promote.</p></div>
+  <div class="card"><h3>Phase 5 · Ctrl+K Tool Runner</h3><p>Search any Agency v2 tool or skill, complete a live JSON-schema form, and invoke with approval gating and formatted output.</p></div>
+  <div class="card"><h3>Phase 6 · Browser, Canvas &amp; Vision</h3><p>SSE-pushed desktop bridge for <code>browser.v2.*</code>, <code>canvas.v2.*</code>, and <code>vision.v2.capture</code>, plus multimodal <code>+ Img</code> chat attachments.</p></div>
+  <div class="card"><h3>Phase 7 · Memory Vault &amp; PDF RAG</h3><p>Cross-session <code>memory.{remember,recall,list,forget}</code> backed by <code>nomic-embed-text:v1.5</code>, plus offline <code>.pdf</code> indexing in <code>LocalRagStore</code>.</p></div>
+  <div class="card"><h3>Phase 8 · Offline Automations</h3><p>Local <code>interval</code> and <code>folder_watch</code> triggers executing RAG re-indexing, skill playbooks, or workflows with SHA-256 receipts in <code>automation-runs.jsonl</code>.</p></div>
+  <div class="card"><h3>Phase 9 · Router &amp; Parallel Agents</h3><p>Role routing (<code>planner</code>, <code>worker</code>, <code>coder</code>, <code>vision</code>, <code>embedding</code>) and concurrent <code>agent.parallel</code> specialist fan-out with live worker cards.</p></div>
+</div>
+
+<h2>Verified Offline Regressions</h2>
+<table>
+  <thead><tr><th>Suite</th><th>Coverage</th><th>Status</th></tr></thead>
+  <tbody>
+    <tr><td><code>workspace-desktop</code> unit &amp; integrity</td><td>35 test suites (integrity manifest, policy, Edition 306 handoffs, v2 panels)</td><td>192 / 192 passed</td></tr>
+    <tr><td>Gradle engine &amp; modules</td><td><code>verifySourceIsolation</code>, runtime, kernel, models, Phases 1–9 &amp; Agency 043/044 tests</td><td>All passed</td></tr>
+    <tr><td>Electron E2E integrations</td><td><code>workspace-shell</code>, <code>startup-canvas-retry</code>, <code>worktop-forwarded-copy</code></td><td>All passed</td></tr>
+    <tr><td>Live local GPU Ollama</td><td><code>llama3.1:8b</code> GPU streaming, multi-step approval pause/resume, <code>nomic-embed-text:v1.5</code> RAG</td><td>All passed</td></tr>
+  </tbody>
+</table>
+
+<h2 id="system">System files</h2>
+<label>Module <select id="modules"><option value="">Choose a module</option></select></label>
+<p><a id="module-link" hidden>Open source</a></p>
+<label>Filter file inventory <input id="filter" type="search" placeholder="Filter by path..."></label>
+<ul id="files"></ul>
+</main>
+<script id="system-data" type="application/json">{
+  "summary": "Edition 307 full offline private-model agency platform (Phases 1-9).",
+  "modules": [
+    {"title": "Phase 1 · Local Compute Config", "source": "workspace-engine/src/main/java/fraymus/workspace/LocalComputeConfig.java"},
+    {"title": "Phase 1 · SSE Event Stream Bus", "source": "workspace-engine/src/main/java/fraymus/workspace/EventStreamBus.java"},
+    {"title": "Phase 1 · OpenAI-Compatible Loopback Client", "source": "fraynix-modules/factory-models/src/main/java/fraymus/factory/models/OpenAiCompatibleClient.java"},
+    {"title": "Phase 1/6 · Agent Chat & Multimodal Protocol", "source": "fraynix-modules/factory-models/src/main/java/fraymus/factory/models/AgentChatProtocol.java"},
+    {"title": "Phase 2 · Agency Permission Policy", "source": "workspace-engine/src/main/java/fraymus/workspace/AgencyPermissionPolicy.java"},
+    {"title": "Phase 2 · Dynamic Tool Registry v2", "source": "workspace-engine/src/main/java/fraymus/workspace/ToolRegistryV2.java"},
+    {"title": "Phase 2 · Workspace FS & Git Tools", "source": "workspace-engine/src/main/java/fraymus/workspace/WorkspaceFsTools.java"},
+    {"title": "Phase 2 · Sandboxed Shell Tool", "source": "workspace-engine/src/main/java/fraymus/workspace/SandboxedShellTool.java"},
+    {"title": "Phase 2/7 · Hybrid Dense + Lexical + PDF RAG", "source": "workspace-engine/src/main/java/fraymus/workspace/LocalRagStore.java"},
+    {"title": "Phase 2 · Local Stdio MCP Client", "source": "workspace-engine/src/main/java/fraymus/workspace/LocalMcpClient.java"},
+    {"title": "Phase 3/9 · Autonomous ReAct & Parallel Runtime", "source": "workspace-engine/src/main/java/fraymus/workspace/AgentRuntimeV2.java"},
+    {"title": "Phase 4 · Unified SKILL.md & Workflow Registry", "source": "workspace-engine/src/main/java/fraymus/workspace/SkillRegistryV2.java"},
+    {"title": "Phase 6 · Desktop Browser/Canvas/Vision Bridge", "source": "workspace-engine/src/main/java/fraymus/workspace/DesktopBridgeV2.java"},
+    {"title": "Phase 7 · Persistent Semantic Memory Vault", "source": "workspace-engine/src/main/java/fraymus/workspace/MemoryVaultV2.java"},
+    {"title": "Phase 8 · Offline Automation Scheduler", "source": "workspace-engine/src/main/java/fraymus/workspace/AutomationSchedulerV2.java"},
+    {"title": "Phase 9 · Multi-Model Role Router", "source": "workspace-engine/src/main/java/fraymus/workspace/ModelRouterV2.java"},
+    {"title": "Desktop · Agency Suite UI (Memory, Automations, Router, Bridge)", "source": "workspace-desktop/renderer/agency-suite-v2.js"},
+    {"title": "Desktop · Autonomous Agent Panel & Live Trace", "source": "workspace-desktop/renderer/agent-v2-panel.js"},
+    {"title": "Desktop · Skill Studio Panel", "source": "workspace-desktop/renderer/skills-v2-panel.js"},
+    {"title": "Desktop · Ctrl+K Schema Tool Runner", "source": "workspace-desktop/renderer/tool-runner-v2.js"}
+  ]
+}</script>
+<script id="inventory-data" type="application/json">[
+  {"path": "README.md"},
+  {"path": "README-307.md"},
+  {"path": "docs/readmes/INDEX.md"},
+  {"path": "docs/readmes/307/index.html"},
+  {"path": "fraynix-modules/factory-models/src/main/java/fraymus/OllamaIntegration.java"},
+  {"path": "fraynix-modules/factory-models/src/main/java/fraymus/factory/models/AgentChatProtocol.java"},
+  {"path": "fraynix-modules/factory-models/src/main/java/fraymus/factory/models/FactoryModelService.java"},
+  {"path": "fraynix-modules/factory-models/src/main/java/fraymus/factory/models/OpenAiCompatibleClient.java"},
+  {"path": "fraynix-modules/factory-models/src/test/java/fraymus/factory/models/FactoryModelsTest.java"},
+  {"path": "workspace-desktop/event-stream-v2.cjs"},
+  {"path": "workspace-desktop/main.cjs"},
+  {"path": "workspace-desktop/source-integrity.cjs"},
+  {"path": "workspace-desktop/test/policy.test.cjs"},
+  {"path": "workspace-desktop/renderer/agency-suite-v2.css"},
+  {"path": "workspace-desktop/renderer/agency-suite-v2.js"},
+  {"path": "workspace-desktop/renderer/agency-tools-panel.css"},
+  {"path": "workspace-desktop/renderer/agency-tools-panel.js"},
+  {"path": "workspace-desktop/renderer/agent-v2-panel.css"},
+  {"path": "workspace-desktop/renderer/agent-v2-panel.js"},
+  {"path": "workspace-desktop/renderer/app.js"},
+  {"path": "workspace-desktop/renderer/compute-panel.css"},
+  {"path": "workspace-desktop/renderer/compute-panel.js"},
+  {"path": "workspace-desktop/renderer/index.html"},
+  {"path": "workspace-desktop/renderer/skills-v2-panel.css"},
+  {"path": "workspace-desktop/renderer/skills-v2-panel.js"},
+  {"path": "workspace-desktop/renderer/tool-runner-v2.css"},
+  {"path": "workspace-desktop/renderer/tool-runner-v2.js"},
+  {"path": "workspace-desktop/renderer/workspace-shell.js"},
+  {"path": "workspace-engine/src/main/java/fraymus/workspace/AgencyPermissionPolicy.java"},
+  {"path": "workspace-engine/src/main/java/fraymus/workspace/AgentRuntimeV2.java"},
+  {"path": "workspace-engine/src/main/java/fraymus/workspace/AutomationSchedulerV2.java"},
+  {"path": "workspace-engine/src/main/java/fraymus/workspace/DesktopBridgeV2.java"},
+  {"path": "workspace-engine/src/main/java/fraymus/workspace/EventStreamBus.java"},
+  {"path": "workspace-engine/src/main/java/fraymus/workspace/LocalComputeConfig.java"},
+  {"path": "workspace-engine/src/main/java/fraymus/workspace/LocalMcpClient.java"},
+  {"path": "workspace-engine/src/main/java/fraymus/workspace/LocalRagStore.java"},
+  {"path": "workspace-engine/src/main/java/fraymus/workspace/LocalModelAdmission.java"},
+  {"path": "workspace-engine/src/main/java/fraymus/workspace/MemoryVaultV2.java"},
+  {"path": "workspace-engine/src/main/java/fraymus/workspace/ModelRouterV2.java"},
+  {"path": "workspace-engine/src/main/java/fraymus/workspace/SandboxedShellTool.java"},
+  {"path": "workspace-engine/src/main/java/fraymus/workspace/ScreenVision043.java"},
+  {"path": "workspace-engine/src/main/java/fraymus/workspace/SkillRegistryV2.java"},
+  {"path": "workspace-engine/src/main/java/fraymus/workspace/ToolRegistryV2.java"},
+  {"path": "workspace-engine/src/main/java/fraymus/workspace/WorkspaceFsTools.java"},
+  {"path": "workspace-engine/src/main/java/fraymus/workspace/WorkspaceServer.java"},
+  {"path": "workspace-engine/src/test/java/fraymus/workspace/Phase1EngineTest.java"},
+  {"path": "workspace-engine/src/test/java/fraymus/workspace/Phase2AgencyToolsTest.java"},
+  {"path": "workspace-engine/src/test/java/fraymus/workspace/Phase3AgentRuntimeTest.java"},
+  {"path": "workspace-engine/src/test/java/fraymus/workspace/Phase4SkillsTest.java"},
+  {"path": "workspace-engine/src/test/java/fraymus/workspace/Phase6To9EngineTest.java"}
+]</script>
+<script>
+const system = JSON.parse(document.querySelector('#system-data').textContent);
+const inventory = JSON.parse(document.querySelector('#inventory-data').textContent);
+const select = document.querySelector('#modules');
+const link = document.querySelector('#module-link');
+const filter = document.querySelector('#filter');
+for (const item of system.modules) select.add(new Option(item.title, item.source));
+select.addEventListener('change', () => {
+  link.hidden = !select.value;
+  if (select.value) link.href = '../../../' + select.value;
+});
+function render() {
+  const match = filter.value.toLowerCase();
+  const rows = inventory.filter(row => row.path.toLowerCase().includes(match)).map(row => {
+    const item = document.createElement('li');
+    const file = document.createElement('a');
+    file.href = '../../../' + row.path;
+    file.textContent = row.path;
+    item.append(file);
+    return item;
+  });
+  document.querySelector('#files').replaceChildren(...rows);
+}
+filter.addEventListener('input', render);
+render();
+</script></html>
