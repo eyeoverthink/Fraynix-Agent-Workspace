@@ -365,7 +365,9 @@ final class PrevisStudioV2 {
               <div style="display:flex;gap:6px;align-items:center">
                 <span id="pv-tier" class="pill">480p proxy</span>
                 <span id="pv-aspect" class="pill">16:9</span>
-                <button id="btn-snap" type="button">Save 480p PNG Proxy</button>
+                <button id="btn-rec" class="primary" type="button">Record 480p WebM</button>
+                <button id="btn-snap" type="button">Save 480p PNG</button>
+                <button id="btn-quad-extract" type="button">Extract Quad PNGs</button>
               </div>
             </header>
             <div class="bar" id="cam-bar">
@@ -575,6 +577,45 @@ final class PrevisStudioV2 {
               a.href = canvas.toDataURL('image/png');
               a.download = `previs-shot-${shotIdx+1}-480p.png`;
               a.click();
+            };
+            document.getElementById('btn-quad-extract').onclick = () => {
+              const tmp = document.createElement('canvas');
+              tmp.width = 480; tmp.height = 270;
+              const tctx = tmp.getContext('2d');
+              const names = ['director', 'actor_a_pov', 'actor_b_pov', 'overhead'];
+              const prev = camMode;
+              setCam('quad_2x2');
+              const hw = canvas.width / 2, hh = canvas.height / 2;
+              const coords = [[0,0],[hw,0],[0,hh],[hw,hh]];
+              coords.forEach(([sx,sy], i) => {
+                tctx.clearRect(0,0,480,270);
+                tctx.drawImage(canvas, sx, sy, hw, hh, 0, 0, 480, 270);
+                const a = document.createElement('a');
+                a.href = tmp.toDataURL('image/png');
+                a.download = `previs-shot-${shotIdx+1}-q${i+1}-${names[i]}.png`;
+                a.click();
+              });
+              setCam(prev);
+            };
+            document.getElementById('btn-rec').onclick = () => {
+              const btn = document.getElementById('btn-rec');
+              if (!window.MediaRecorder || !canvas.captureStream) { btn.textContent = 'WebM N/A'; return; }
+              const stream = canvas.captureStream(24);
+              const chunks = [];
+              const rec = new MediaRecorder(stream, { mimeType: MediaRecorder.isTypeSupported('video/webm;codecs=vp8') ? 'video/webm;codecs=vp8' : 'video/webm' });
+              rec.ondataavailable = e => { if (e.data.size > 0) chunks.push(e.data); };
+              rec.onstop = () => {
+                const url = URL.createObjectURL(new Blob(chunks, { type: 'video/webm' }));
+                const a = document.createElement('a'); a.href = url; a.download = `previs-shot-${shotIdx+1}-480p.webm`; a.click();
+                setTimeout(() => URL.revokeObjectURL(url), 1000);
+                btn.disabled = false; btn.textContent = 'Record 480p WebM';
+              };
+              btn.disabled = true; btn.textContent = 'Recording…';
+              t = 0; playing = true; lastTs = performance.now();
+              rec.start();
+              requestAnimationFrame(tick);
+              const durMs = Math.min(12000, Math.round((P.shots[shotIdx]?.durationSec || 6) * 1000));
+              setTimeout(() => { playing = false; document.getElementById('btn-play').textContent = 'Play'; if (rec.state !== 'inactive') rec.stop(); }, durMs);
             };
             function tick(now) {
               if (!playing) return;

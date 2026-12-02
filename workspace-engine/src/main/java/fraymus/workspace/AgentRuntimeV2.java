@@ -869,6 +869,7 @@ final class AgentRuntimeV2 implements AutoCloseable {
             "memory.remember", "memory.recall", "memory.list",
             "env.inspect", "env.createRoom", "env.floorplanCut", "env.samplesList", "env.samplesLoad",
             "previs.create", "previs.addShot", "previs.reangle", "previs.exportBrief",
+            "pipeline.run", "pipeline.list", "pipeline.read",
             "studio.status", "videoStudio.render", "nodular.runWorkflow", "chandra.dispatch",
             "nomad.status", "nomad.kiwixSearch", "nomad.kiwixRead", "nomad.qdrantSearch",
             "browser.v2.navigate", "browser.v2.observe", "browser.v2.click", "browser.v2.type",

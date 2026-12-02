@@ -156,12 +156,16 @@ export function createAgencySuiteV2({ request, notice }) {
   const demoPrevisBtn = document.createElement('button');
   demoPrevisBtn.type = 'button';
   demoPrevisBtn.className = 'quiet';
-  demoPrevisBtn.textContent = 'Launch 3D Previs';
+  demoPrevisBtn.textContent = '3D Previs';
+  const fullPipeBtn = document.createElement('button');
+  fullPipeBtn.type = 'button';
+  fullPipeBtn.className = 'quiet';
+  fullPipeBtn.textContent = 'Run 5-Stage Pipeline';
   const voiceTestBtn = document.createElement('button');
   voiceTestBtn.type = 'button';
   voiceTestBtn.className = 'quiet';
-  voiceTestBtn.textContent = 'Test voice';
-  nomadBar.append(nomadProbeBtn, demoPrevisBtn, voiceTestBtn);
+  voiceTestBtn.textContent = 'Voice';
+  nomadBar.append(nomadProbeBtn, demoPrevisBtn, fullPipeBtn, voiceTestBtn);
 
   const packBar = document.createElement('div');
   packBar.className = 'suite-v2-row';
@@ -420,10 +424,21 @@ export function createAgencySuiteV2({ request, notice }) {
     demoPrevisBtn.disabled = true;
     try {
       const res = await request('v2:previsCreate', { args: { title: 'Market Chase · Pillar Previs', genre: 'film', aspect: '16:9', renderTier: '480p_proxy' } });
-      ecoStatus.textContent = `Opened live 3D Pillar Previs (${res.project?.shots?.length || 0} shots, 2x2 Quad + POV ready on Canvas)`;
+      ecoStatus.textContent = `Opened live 3D Pillar Previs (${res.project?.shots?.length || 0} shots, 2x2 Quad + WebM Recorder ready)`;
       notice?.('3D Pillar Previs Studio opened on Creation Canvas');
     } catch (e) { ecoStatus.textContent = e.message; }
     finally { demoPrevisBtn.disabled = false; }
+  };
+
+  fullPipeBtn.onclick = async () => {
+    fullPipeBtn.disabled = true;
+    try {
+      const res = await request('v2:pipelineRun', { args: { title: 'Market Chase Production', genre: 'film', aspect: '16:9', generatePlayable: true } });
+      const pipe = res?.pipeline;
+      ecoStatus.textContent = `5-Stage Pipeline complete · Previs + Verified Room GLB + Playable Prototype + Studio Brief (sha256:${String(pipe?.manifestSha256 || '').slice(0, 10)})`;
+      notice?.('5-Stage Production Pipeline completed — Playable & Previs artifacts saved');
+    } catch (e) { ecoStatus.textContent = e.message; }
+    finally { fullPipeBtn.disabled = false; }
   };
 
   voiceTestBtn.onclick = async () => {

@@ -1688,6 +1688,9 @@ ipcMain.handle('workspace:request',async(event,input)=>{
     case 'v2:studiosStatus':return api('/api/v2/studios/status',{});
     case 'v2:studiosConfig':return api('/api/v2/studios/config',input.patch||{});
     case 'v2:briefRefine':return api('/api/v2/brief/refine',input.args||{});
+    case 'v2:pipelineRun':{const r=await api('/api/v2/pipeline/run',input.args||{});const artId=r?.playableArtifact?.id||r?.previsArtifact?.id;if(artId){try{await openArtifact(await api('/api/artifact/read',{id:artId}));emit('view','preview');}catch{}}return r;}
+    case 'v2:pipelineList':return api('/api/v2/pipeline/list',{});
+    case 'v2:pipelineRead':return api('/api/v2/pipeline/read',{pipelineId:input.pipelineId});
     default:throw Error('Unknown workspace operation');
   }
   } finally {if(manual)manualBusy=false;}
