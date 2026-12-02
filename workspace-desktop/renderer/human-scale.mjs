@@ -109,6 +109,7 @@ export class HumanScalePanel {
             });
         };
         this.origin.querySelector('#worktop-origin-recheck').onclick=()=>{
+            if (this.forwardedOrigin) return this.revisionPackage.replay(undefined,this.sceneId);
             this.archive.open=true;
             return this.replayArchive(undefined,this.sceneId);
         };
@@ -274,10 +275,11 @@ export class HumanScalePanel {
         this.handoff=scene?.humanScaleHandoff;
         this.revisionPackage.bind(scene);
         const original=scene?.worktopOrigin;
+        this.forwardedOrigin=Boolean(original?.forwarded);
         this.origin.hidden=!original;
         this.originLabel.textContent=original ?
             (scene.worktopLocalApproval ? 'Locally approved revision' : 'Editable recipient copy')+
-                ' · Original package '+original.packageSha256.slice(0,12) : '';
+                (this.forwardedOrigin ? ' · Forwarded package ' : ' · Original package ')+original.packageSha256.slice(0,12) : '';
         this.revisions.bind(this.sceneId?scene:null);
         this.recheck.disabled=!this.sceneId;
         this.bundleButton.disabled=!this.sceneId||Boolean(original);

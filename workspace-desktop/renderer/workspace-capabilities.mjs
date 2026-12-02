@@ -73,6 +73,12 @@ export const CAPABILITIES = [
         target:'#spatial-tab',
     },
     {
+        id:'worktop-handoffs', title:'Worktop handoffs', group:'World and simulation',
+        description:'Replay a verified worktop revision, make an editable copy, or forward the locally approved result.',
+        keywords:['worktop','handoff','forwarded','package','review','approval','scene','offline','evidence'],
+        prompt:'Replay saved worktop revision package.',
+    },
+    {
         id:'maps', title:'Maps', group:'World and simulation',
         description:'Open or create a playable map from a reference image.',
         keywords:['map','image','world','level','navigation','dungeon'],
@@ -214,6 +220,7 @@ const SURFACE_NAMES = {
     game:/^(?:game lab|game(?: workspace)?)$/,
     scene:/^(?:3d lab|mechanics lab|scene lab|physics lab)$/,
     spatial:/^(?:spatial|spatial (?:workspace|tools|panel))$/,
+    'worktop-handoffs':/^(?:worktop handoffs?|recipient worktop revisions|worktop revision packages)$/,
     maps:/^(?:maps?|playable maps)$/,
     perception:/^(?:perception|browser perception)$/,
     preview:/^(?:live preview|artifact preview|canvas preview|current artifact)$/,

@@ -25,6 +25,7 @@ test('explicit requests find a workspace surface without changing existing task 
         ['Open height layers', 'height-layers'],
         ['Open the desk recording', 'desk-recording'],
         ['Open the tile workshop', 'tile-workshop'],
+        ['Could you open the worktop handoffs?', 'worktop-handoffs'],
     ];
     for (const [prompt,id] of commands) assert.equal(matchWorkspaceIntent(prompt),id,prompt);
     const tasks = [
@@ -41,6 +42,7 @@ test('explicit requests find a workspace surface without changing existing task 
         'Open a new game and save it as my own',
         'Open https://example.com',
         'Edit current source',
+        'Replay saved worktop revision package.',
         'Tell me if the browser is open',
     ];
     for (const prompt of tasks) assert.equal(matchWorkspaceIntent(prompt),null,prompt);
@@ -53,6 +55,7 @@ test('catalog search uses all query terms across supported actions and aliases',
     assert.deepEqual(searchCapabilities('  '), CAPABILITIES);
     assert.deepEqual(searchCapabilities('door   svg').map(({id})=>id),['floor-plan']);
     assert.deepEqual(searchCapabilities('camera/calendar').map(({id})=>id),['desk-recording']);
+    assert.deepEqual(searchCapabilities('forwarded worktop').map(({id})=>id),['worktop-handoffs']);
     assert.deepEqual(searchCapabilities('does-not-exist'),[]);
     const source = CAPABILITIES.filter(({id})=>id==='source');
     assert.deepEqual(searchCapabilities('javascript',source),source);

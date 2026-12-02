@@ -448,14 +448,25 @@ public final class SpatialStore implements AutoCloseable {
         SpatialScene.keys(input, "sha256");
         available();
         var fork = worktopArchives.fork(input.getString("sha256"), nativeDir);
-        var existing = scenes.get(fork.candidate().getString("id"));
+        return retainWorktopCopy(fork.candidate(), fork.origin());
+    }
+
+    synchronized JSONObject copyForwardedWorktop(JSONObject input) throws Exception {
+        SpatialScene.keys(input, "sha256");
+        available();
+        var fork = worktopRevisionPackages.checkout(input.getString("sha256"), nativeDir);
+        return retainWorktopCopy(fork.scene(), fork.origin());
+    }
+
+    private JSONObject retainWorktopCopy(JSONObject candidate, JSONObject origin) throws Exception {
+        var existing = scenes.get(candidate.getString("id"));
         if (existing != null) {
-            if (!fork.origin().similar(existing.optJSONObject("worktopOrigin")))
+            if (!origin.similar(existing.optJSONObject("worktopOrigin")))
                 throw new IllegalStateException("The editable copy differs from the original evidence.");
             return read(existing.getString("id"));
         }
         if (scenes.size() >= 32) throw new IllegalStateException("Spatial import history limit reached (32)");
-        return retainScene(fork.candidate().put("worktopOrigin", fork.origin()).put("importedAt", Instant.now().toString()));
+        return retainScene(candidate.put("worktopOrigin", origin).put("importedAt", Instant.now().toString()));
     }
 
     synchronized JSONObject exportWorktopRevisionPackage(JSONObject input) throws Exception {
@@ -464,7 +475,8 @@ public final class SpatialStore implements AutoCloseable {
         if (!current.has("worktopLocalApproval"))
             throw new IllegalStateException("Open a locally approved worktop revision before exporting its package.");
         String archiveSha = worktopPackageSha(current);
-        String rootId = current.getJSONObject("worktopOrigin").getString("rootId");
+        var origin = current.getJSONObject("worktopOrigin");
+        String rootId = origin.getString("rootId");
         var steps = new ArrayList<JSONObject>();
         while (!rootId.equals(current.getString("id"))) {
             var revision = current.getJSONObject("humanScaleRevision");
@@ -473,6 +485,8 @@ public final class SpatialStore implements AutoCloseable {
             steps.addFirst(WorktopRevisionPackage.step(mission, parent, current.getString("id")));
             current = parent;
         }
+        if (origin.optBoolean("forwarded"))
+            return WorktopRevisionPackage.forward(worktopRevisionPackages.evidence(archiveSha), steps, nativeDir);
         return WorktopRevisionPackage.issue(worktopArchives.evidence(archiveSha), steps, nativeDir);
     }
 
@@ -484,9 +498,19 @@ public final class SpatialStore implements AutoCloseable {
     synchronized JSONObject replayWorktopOrigin(JSONObject input) throws Exception {
         SpatialScene.keys(input, "id");
         var scene = read(input.getString("id"));
-        String archive = worktopPackageSha(scene);
-        if (archive == null) throw new IllegalArgumentException("Open an editable worktop copy with attached evidence.");
-        return worktopArchives.replayOrigin(archive, nativeDir);
+        var origin = scene.optJSONObject("worktopOrigin");
+        if (origin == null || origin.optBoolean("forwarded"))
+            throw new IllegalArgumentException("Open an editable worktop copy with attached original mission evidence.");
+        return worktopArchives.replayOrigin(origin.getString("packageSha256"), nativeDir);
+    }
+
+    synchronized JSONObject replayForwardedOrigin(JSONObject input) throws Exception {
+        SpatialScene.keys(input, "id");
+        var scene = read(input.getString("id"));
+        var origin = scene.optJSONObject("worktopOrigin");
+        if (origin == null || !origin.optBoolean("forwarded"))
+            throw new IllegalArgumentException("Open an editable worktop copy with attached forwarded evidence.");
+        return worktopRevisionPackages.replayOrigin(origin.getString("packageSha256"), nativeDir);
     }
 
     private static String worktopPackageSha(JSONObject scene) {
@@ -500,18 +524,21 @@ public final class SpatialStore implements AutoCloseable {
     private void validateWorktopOrigin(JSONObject scene) {
         var origin = scene.getJSONObject("worktopOrigin");
         String archiveSha = origin.getString("packageSha256");
-        var archive = worktopArchives.evidence(archiveSha);
-        var root = scenes.get(WorktopMissionArchive.forkId(archiveSha));
-        var recorded = archive.getJSONObject("approval");
+        boolean forwarded = origin.optBoolean("forwarded");
+        var head = forwarded ? WorktopRevisionPackage.tip(worktopRevisionPackages.evidence(archiveSha)) :
+                worktopArchives.evidence(archiveSha);
+        String rootId = forwarded ? WorktopRevisionPackage.checkoutId(archiveSha) : WorktopMissionArchive.forkId(archiveSha);
+        var root = scenes.get(rootId);
+        var recorded = head.getJSONObject("approval");
         if (root == null || !origin.getString("rootId").equals(root.getString("id")) ||
                 !origin.similar(root.optJSONObject("worktopOrigin")) ||
                 !recorded.similar(origin.getJSONObject("recordedApproval")) ||
-                !archive.getString("revisedSceneId").equals(origin.getString("originalSceneId")) ||
+                !head.getString("revisedSceneId").equals(origin.getString("originalSceneId")) ||
                 !root.getString("sourceSha256").equals(origin.getString("originalSourceSha256")) ||
                 root.has("humanScaleRevision") || root.has("worktopLocalApproval"))
             throw new IllegalStateException("The editable worktop copy differs from the original package.");
         boolean originalChoice = false;
-        for (Object item : archive.getJSONObject("comparison").getJSONArray("proposals")) {
+        for (Object item : head.getJSONObject("comparison").getJSONArray("proposals")) {
             var proposal = (JSONObject) item;
             if (recorded.getString("sha256").equals(proposal.getString("sha256")))
                 originalChoice = root.getString("sourceSha256").equals(proposal.getString("revisedSourceSha256"));

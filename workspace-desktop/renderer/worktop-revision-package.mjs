@@ -15,6 +15,7 @@ export class WorktopRevisionPackagePanel {
                         aria-label="Replay worktop revision package">
                 </label>
                 <button id="worktop-revision-reopen" type="button">Recheck saved revision package</button>
+                <button id="worktop-revision-copy" type="button" class="primary" hidden>Make editable copy of final scene</button>
             </div>
             <p id="worktop-revision-package-status" class="spatial-note" role="status"></p>
             <ol id="worktop-revision-steps" hidden></ol>`;
@@ -42,6 +43,20 @@ export class WorktopRevisionPackagePanel {
                 }
             });
         };
+        this.copyButton = this.root.querySelector('#worktop-revision-copy');
+        this.copyButton.onclick = () => {
+            const sha256 = this.packageSha256;
+            return this.owner.action(async () => {
+                try {
+                    const scene = await this.owner.call('worktop-revision-copy', {sha256});
+                    await this.owner.open(scene.id);
+                    this.copyButton.hidden = true;
+                    this.status.textContent = 'Editable copy opened at the verified final position. Ask Chat for a fresh worktop review.';
+                } catch (error) {
+                    this.status.textContent = errorMessage(error);
+                }
+            });
+        };
         const fileInput = this.root.querySelector('#worktop-revision-file');
         fileInput.onchange = () => {
             const file = fileInput.files[0];
@@ -56,15 +71,16 @@ export class WorktopRevisionPackagePanel {
         this.exportButton.hidden = !this.sceneId;
     }
 
-    replay(file) {
+    replay(file, originId) {
         return this.owner.action(async () => {
             this.root.open = true;
-            this.steps.hidden = true;
+            this.steps.hidden = this.copyButton.hidden = true;
             this.steps.replaceChildren();
             this.status.textContent = 'Replaying the original evidence and each local approval…';
             try {
                 if (file?.size > 3 * 1024 * 1024) throw Error('Choose a worktop revision package up to 3 MiB.');
-                const result = await this.owner.call('worktop-revision-replay', file ? {text: await file.text()} : {});
+                const result = originId ? await this.owner.call('worktop-revision-origin', {id: originId}) :
+                    await this.owner.call('worktop-revision-replay', file ? {text: await file.text()} : {});
                 if (!result.packageSha256) {
                     this.status.textContent = 'Choose a recipient worktop package to replay.';
                     return;
@@ -75,6 +91,8 @@ export class WorktopRevisionPackagePanel {
                 this.steps.append(this.step('Sender’s recorded choice', result.original));
                 for (const [index, revision] of result.revisions.entries())
                     this.steps.append(this.step('Local approval ' + (index + 1), revision));
+                this.packageSha256 = result.packageSha256;
+                this.copyButton.hidden = Boolean(originId);
                 this.steps.hidden = false;
             } catch (error) {
                 this.status.textContent = errorMessage(error);
@@ -96,6 +114,12 @@ export class WorktopRevisionPackagePanel {
         request.className = 'spatial-note';
         request.textContent = [report.request, ...report.answers].join(' · ');
         row.append(heading, measures, request);
+        if (report.checkout) {
+            const note = document.createElement("p");
+            note.className = "spatial-note";
+            note.textContent = "Editable copy of package " + report.checkout.packageSha256.slice(0, 12);
+            row.append(note);
+        }
         return row;
     }
 }

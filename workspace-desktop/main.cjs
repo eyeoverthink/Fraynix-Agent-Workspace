@@ -1408,7 +1408,8 @@ ipcMain.handle('workspace:request',async(event,input)=>{
       }
       if(['human-scale-return','human-scale-return-history','human-scale-revision-import','human-scale-revision-review',
           'human-scale-revision-approve','worktop-mission-chat','worktop-mission-latest','worktop-mission-approve','worktop-mission-replay',
-          'worktop-mission-fork','worktop-mission-origin','worktop-revision-replay'].includes(input.command))
+          'worktop-mission-fork','worktop-mission-origin','worktop-revision-replay',
+          'worktop-revision-copy','worktop-revision-origin'].includes(input.command))
         return api('/api/spatial/'+input.command,input.args);
       if(['human-scale','human-scale-recheck','human-scale-import'].includes(input.command)){
         const result=await api('/api/spatial/'+input.command,input.args||{});
@@ -1647,7 +1648,20 @@ else app.whenReady().then(async()=>{
     await browser.navigate(origin+'/welcome');await refresh();
     const artifacts=state.artifacts;
     if(artifacts.length){try{await openArtifact(await api('/api/artifact/read',{id:artifacts[artifacts.length-1].id}));}catch(error){activity('error','Saved artifact could not open; the workspace remains available. Select another artifact or revise its source.',{reason:error.message});}}
-    else await execute('canvas.write',{title:'Welcome canvas',files:{'index.html':starter}});
+    else {
+      try {
+        await execute('canvas.write',{title:'Welcome canvas',files:{'index.html':starter}});
+      } catch (error) {
+        // The write can succeed before Electron runs out of loopback socket buffers.
+        const saved=currentArtifact;
+        if (!saved || !/\bERR_NO_BUFFER_SPACE\b/.test(error.message)) throw error;
+        await new Promise(resolve=>setTimeout(resolve,500));
+        try { await openArtifact(saved); }
+        catch (retry) {
+          activity('error','Saved artifact could not open; the workspace remains available. Select another artifact or revise its source.',{reason:retry.message});
+        }
+      }
+    }
     workflowBridge=createWorkflows({browser,api,withAuthority:(a,fn)=>a?agencyScope043.run(a,fn):fn(),canvas,openArtifact,emit,refresh,activity,getDataset:()=>currentDataset,getScene:()=>currentScene,getGoals:()=>goalBridge,onAudit:async w=>{if(w.profile162&&w.report&&currentArtifact?.id===w.report.id&&currentArtifact?.version===w.report.version){const checked=await api("/api/artifact/read",{id:w.report.id});if(checked.version===w.report.version){currentArtifact=checked;emit("artifact",checked);}}if(captureContext?.ownedWorkflowId===w.id&&w.report)await episodeStep(captureContext,{tool:'workflow.audit',ok:!!w.audit?.passed,failure:w.audit?.passed?'none':'test-failed',elapsedMs:0,artifactId:w.report.id,artifactVersion:w.report.version});}});
     creationBridge=createCreation({api,activity});goalBridge=createGoals({api,withAuthority:(a,fn)=>a?agencyScope043.run(a,fn):fn(),browser,canvas,openArtifact,emit,refresh,activity,getScene:()=>currentScene,getDataset:()=>currentDataset,getSpatial:()=>currentSpatial,getPose:()=>currentPose,getWorld:()=>currentPersistentWorld,getPush:pushSelection,getMapping:()=>currentMapSelection,perception:perceptionBridge,creation:creationBridge,workflow:workflowBridge,getCreationSource:()=>creationSelection(),onScene:async scene=>{currentScene=scene;emit('scene',scene);emit('view','scene');},onTest:async(effect,receipt)=>{if(captureContext?.ownedGoalId===effect.goalId||effect.workflowId&&captureContext?.ownedWorkflowId===effect.workflowId)await episodeStep(captureContext,{tool:'canvas.test',ok:true,failure:receipt.passed?'none':'test-failed',elapsedMs:0,artifactId:receipt.id,artifactVersion:receipt.version,testPassed:receipt.passed});}});goalBridge.start();workflowBridge.start();await agency043.start(createHash('sha256').update(fs.readFileSync(path.join(__dirname,'policy.cjs'))).digest('hex'));
     if(process.env.FRAYNIX_WORKSPACE_CAPTURE){setTimeout(async()=>{await fsp.writeFile(process.env.FRAYNIX_WORKSPACE_CAPTURE,Buffer.from(await captureComposite(),'base64'));},1600);}

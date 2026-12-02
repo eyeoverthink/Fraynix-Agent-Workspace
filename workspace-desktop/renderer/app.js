@@ -447,6 +447,15 @@ async function openWorkspaceCapability(id) {
   shell.updateContext();
   return;
  }
+ if(id==='worktop-handoffs'){
+  await spatial.open();
+  spatial.humanScale.root.open=true;
+  const panel=spatial.humanScale.revisionPackage.root;
+  panel.open=true;
+  panel.scrollIntoView({block:'start'});
+  shell.updateContext();
+  return;
+ }
  if(id==='activity'){
   if(document.querySelector('.timeline').classList.contains('activity-collapsed099'))$('activity-toggle099').click();
   return;
@@ -679,7 +688,7 @@ async function submitWorkspaceChat() {
  }
  const selectedModel=state?.models.some(m=>m.name===$('model').value)?$('model').value:'';
  if(isRouteShotRequest(goal)){await spatial.routeShot.fromChat();return;}
- if(await spatial.humanScale.fromArchiveChat(goal))return;
+ if(await spatial.humanScale.fromArchiveChat(phrasing))return;
  if(await spatial.humanScale.revisions.fromChat(goal))return;
  if(isLoadingAisleRequest(goal)){await spatial.loadingAisle.fromChat(goal);return;}
  if(await spatial.loadingAisle.answerFromChat(goal))return;
