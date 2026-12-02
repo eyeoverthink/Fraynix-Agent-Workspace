@@ -1,3 +1,7 @@
+## Edition 304 — Forward verified worktop revisions with their original evidence
+
+2026-12-01. A locally approved worktop scene exports with its original verified package and ordered local approvals. A clean Windows project replayed the original X 2.35 m and local X 2.45 m and X 2.40 m positions. The final proof retained 17.5 cm of floor margin and at least 7.9 cm of obstacle clearance. Export and replay were checked after independent offline restarts, and six altered packages were refused. The preceding package and editable-copy regressions passed. See [README-304](../README-304.md) and [the implementation plan](publication304/plan.md).
+
 ## Edition 303 — Edit a verified worktop copy with fresh local approval
 
 2026-12-01. A verified Edition 302 package opens as an editable local copy at X 2.35 m with pinned original evidence. A fresh local approval placed the worktop at X 2.45 m, with 12.5 cm of floor margin and at least 11.5 cm of obstacle clearance. The approved revision and original evidence replayed after offline restart. The test refused the sender’s digest and temporarily damaged evidence, and bound another review to the local revision. The prior mission, package and avatar regressions passed locally. See [README-303](../README-303.md) and [the implementation plan](publication303/plan.md).

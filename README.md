@@ -2,6 +2,6 @@
 
 [Download and run on Mac, Linux or Windows](docs/INSTALL.md) · [Capability guide](README-287.md)
 
-[Edition 303 — Edit a verified worktop copy with fresh local approval](README-303.md) · [Previous edition](README-302.md) · [Offline guide](docs/readmes/303/index.html) · [Full history](docs/readmes/INDEX.md)
+[Edition 304 — Forward verified worktop revisions with their original evidence](README-304.md) · [Previous edition](README-303.md) · [Offline guide](docs/readmes/304/index.html) · [Full history](docs/readmes/INDEX.md)
 
-Make a local editable copy of a verified worktop layout, retain its original evidence, and approve measured changes in Chat.
+Share a locally approved worktop revision with its original scene, verification evidence, and approval history. A clean project can replay the complete chain offline.

@@ -1,0 +1,67 @@
+{
+  "summary": "Share an approved worktop revision and independently verify each earlier choice.",
+  "modules": [
+    {
+      "title": "Forwarded package and stepwise verification",
+      "source": "workspace-engine/src/main/java/fraymus/workspace/WorktopRevisionPackage.java",
+      "note": "docs/obsidian/312-forwarded-worktop-revisions.md"
+    },
+    {
+      "title": "Checked review, approval and saved scenes",
+      "source": "workspace-engine/src/main/java/fraymus/workspace/SpatialStore.java",
+      "note": "docs/obsidian/312-forwarded-worktop-revisions.md"
+    },
+    {
+      "title": "Portable scope and bounded alternative search",
+      "source": "workspace-engine/src/main/java/fraymus/workspace/HumanScaleRevision.java",
+      "note": "docs/obsidian/312-forwarded-worktop-revisions.md"
+    },
+    {
+      "title": "Recipient and sender review controls",
+      "source": "workspace-desktop/renderer/human-scale-revision.mjs",
+      "note": "docs/obsidian/312-forwarded-worktop-revisions.md"
+    },
+    {
+      "title": "Clean offline handoff acceptance test",
+      "source": "workspace-desktop/test/worktop-revision-package-integration.cjs",
+      "note": "docs/obsidian/312-forwarded-worktop-revisions.md"
+    },
+    {
+      "title": "Recipient revision replay panel",
+      "source": "workspace-desktop/renderer/worktop-revision-package.mjs",
+      "note": "docs/obsidian/312-forwarded-worktop-revisions.md"
+    }
+  ],
+  "screenshots": [
+    {
+      "title": "The locally approved scene opens with the verified revision export available",
+      "path": "docs/readmes/304/worktop-revision-export.png"
+    },
+    {
+      "title": "A clean project independently reproduces the sender’s choice and two local approvals",
+      "path": "docs/readmes/304/worktop-revision-independent.png"
+    },
+    {
+      "title": "Chat reopens the complete verified chain after an offline restart",
+      "path": "docs/readmes/304/worktop-revision-restart.png"
+    },
+    {
+      "title": "Changing the order of approved edits breaks the parent binding and the package is refused",
+      "path": "docs/readmes/304/worktop-revision-refused.png"
+    }
+  ],
+  "evidence": [
+    {
+      "title": "Download the forwarded workshop revision package",
+      "path": "docs/readmes/304/workshop-recipient.fraynix-worktop-revision.json"
+    },
+    {
+      "title": "Download the independent replay report",
+      "path": "docs/readmes/304/worktop-revision-replay.json"
+    },
+    {
+      "title": "Design and reproduction",
+      "path": "docs/publication304/plan.md"
+    }
+  ]
+}

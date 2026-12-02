@@ -1,0 +1,184 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Fraynix 304 · Forward verified worktop revisions with their original evidence</title>
+<style>
+body {background:#101923;color:#e7f0f5;font:16px/1.55 system-ui;margin:0}
+main {max-width:68rem;margin:auto;padding:clamp(16px,5vw,45px)}
+a {color:#9be4d3} h1 {line-height:1.12;font-size:clamp(2rem,5vw,3rem)}
+nav {display:flex;gap:1rem;flex-wrap:wrap} figure {margin:1.35rem 0}
+img {max-width:100%;height:auto;border:1px solid #3b5064;border-radius:8px}
+input,select {font:inherit;max-width:100%;margin:0.3rem 0;padding:0.4rem}
+li {overflow-wrap:anywhere}
+.oracle {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,15rem),1fr));gap:.8rem}
+figure img {display:block}
+.gallery {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,24rem),1fr));gap:1.25rem}
+.gallery figure {margin:0;min-width:0}
+fieldset {border:1px solid #3b5064;border-radius:8px}
+#tool-list {max-height:22rem;overflow:auto}
+#tool-list strong {display:block;color:#9be4d3}
+</style>
+<main><h1>Forward verified worktop revisions with their original evidence</h1>
+<p>Replay the original decision and the local approval chain in a clean project.</p>
+<nav><a href="../../../README-304.md">App guide</a><a href="../303/index.html">Edition 303</a>
+<a href="../../publication304/plan.md">Reproduction</a>
+<a href="workshop-recipient.fraynix-worktop-revision.json" download>Download the forwarded workshop revision package</a>
+<a href="worktop-revision-replay.json" download>Download the independent replay report</a><a href="#system">System files</a></nav>
+<figure><img src="worktop-revision-export.png" alt="The locally approved scene opens with the verified revision export available"><figcaption>The locally approved scene opens with the verified revision export available</figcaption></figure>
+<figure><img src="worktop-revision-independent.png" alt="A clean project independently reproduces the sender’s choice and two local approvals"><figcaption>A clean project independently reproduces the sender’s choice and two local approvals</figcaption></figure>
+<figure><img src="worktop-revision-restart.png" alt="Chat reopens the complete verified chain after an offline restart"><figcaption>Chat reopens the complete verified chain after an offline restart</figcaption></figure>
+<figure><img src="worktop-revision-refused.png" alt="Changing the order of approved edits breaks the parent binding and the package is refused"><figcaption>Changing the order of approved edits breaks the parent binding and the package is refused</figcaption></figure>
+<h2 id="system">System files</h2>
+<label>Module <select id="modules"><option value="">Choose a module</option></select></label>
+<p><a id="module-link" hidden>Open source</a></p>
+<label>Filter file inventory <input id="filter" type="search"></label><ul id="files"></ul>
+</main>
+<script id="system-data" type="application/json">{
+  "summary": "Share an approved worktop revision and independently verify each earlier choice.",
+  "modules": [
+    {
+      "title": "Forwarded package and stepwise verification",
+      "source": "workspace-engine/src/main/java/fraymus/workspace/WorktopRevisionPackage.java",
+      "note": "docs/obsidian/312-forwarded-worktop-revisions.md"
+    },
+    {
+      "title": "Checked review, approval and saved scenes",
+      "source": "workspace-engine/src/main/java/fraymus/workspace/SpatialStore.java",
+      "note": "docs/obsidian/312-forwarded-worktop-revisions.md"
+    },
+    {
+      "title": "Portable scope and bounded alternative search",
+      "source": "workspace-engine/src/main/java/fraymus/workspace/HumanScaleRevision.java",
+      "note": "docs/obsidian/312-forwarded-worktop-revisions.md"
+    },
+    {
+      "title": "Recipient and sender review controls",
+      "source": "workspace-desktop/renderer/human-scale-revision.mjs",
+      "note": "docs/obsidian/312-forwarded-worktop-revisions.md"
+    },
+    {
+      "title": "Clean offline handoff acceptance test",
+      "source": "workspace-desktop/test/worktop-revision-package-integration.cjs",
+      "note": "docs/obsidian/312-forwarded-worktop-revisions.md"
+    },
+    {
+      "title": "Recipient revision replay panel",
+      "source": "workspace-desktop/renderer/worktop-revision-package.mjs",
+      "note": "docs/obsidian/312-forwarded-worktop-revisions.md"
+    }
+  ],
+  "screenshots": [
+    {
+      "title": "The locally approved scene opens with the verified revision export available",
+      "path": "docs/readmes/304/worktop-revision-export.png"
+    },
+    {
+      "title": "A clean project independently reproduces the sender’s choice and two local approvals",
+      "path": "docs/readmes/304/worktop-revision-independent.png"
+    },
+    {
+      "title": "Chat reopens the complete verified chain after an offline restart",
+      "path": "docs/readmes/304/worktop-revision-restart.png"
+    },
+    {
+      "title": "Changing the order of approved edits breaks the parent binding and the package is refused",
+      "path": "docs/readmes/304/worktop-revision-refused.png"
+    }
+  ],
+  "evidence": [
+    {
+      "title": "Download the forwarded workshop revision package",
+      "path": "docs/readmes/304/workshop-recipient.fraynix-worktop-revision.json"
+    },
+    {
+      "title": "Download the independent replay report",
+      "path": "docs/readmes/304/worktop-revision-replay.json"
+    },
+    {
+      "title": "Design and reproduction",
+      "path": "docs/publication304/plan.md"
+    }
+  ]
+}</script>
+<script id="inventory-data" type="application/json">[
+  {
+    "path": "docs/obsidian/312-forwarded-worktop-revisions.canvas",
+    "bytes": 842,
+    "sha256": "ccfa4d9a6483067f188f29f80a99bb344241079bd5c80d42c6d79c5c4f02e8fd",
+    "hashKind": "utf8-lf"
+  },
+  {
+    "path": "docs/obsidian/312-forwarded-worktop-revisions.md",
+    "bytes": 341,
+    "sha256": "94df4e0ef7cb1accb21eacccb387facb53525545d574530fa2ecc4e8f8d2adad",
+    "hashKind": "utf8-lf"
+  },
+  {
+    "path": "docs/publication304/plan.md",
+    "bytes": 2075,
+    "sha256": "bf4e65af1e1d5a8a99303f27a784fd7053c4516ab49a47d251ee01eba2228670",
+    "hashKind": "utf8-lf"
+  },
+  {
+    "path": "workspace-desktop/renderer/human-scale-revision.mjs",
+    "bytes": 21927,
+    "sha256": "c5faaa580d9b65f7e792ffdfe18232fe1c64dcc60c8a6eb8211d710f535f9394",
+    "hashKind": "utf8-lf"
+  },
+  {
+    "path": "workspace-desktop/renderer/worktop-revision-package.mjs",
+    "bytes": 5162,
+    "sha256": "bddd01b05bd1957bbcb08ceda9612b2d14b8e694396fef74d0751ce48d5bb9a8",
+    "hashKind": "utf8-lf"
+  },
+  {
+    "path": "workspace-desktop/test/worktop-revision-package-integration.cjs",
+    "bytes": 11417,
+    "sha256": "6274d7b3908222ef5c7cc14bdefb665d1f1f91503f9e0431f30dbadf993c41bc",
+    "hashKind": "utf8-lf"
+  },
+  {
+    "path": "workspace-engine/src/main/java/fraymus/workspace/HumanScaleRevision.java",
+    "bytes": 28720,
+    "sha256": "2ab8c4744be8c04f8d62ae9ab434e3080ce87495df89c1814e1331e02b022ac1",
+    "hashKind": "utf8-lf"
+  },
+  {
+    "path": "workspace-engine/src/main/java/fraymus/workspace/SpatialStore.java",
+    "bytes": 114082,
+    "sha256": "79e8076a8cb9ec63024c74773ea1d211ceca618bfd7257ac3da7b5fc293b61e0",
+    "hashKind": "utf8-lf"
+  },
+  {
+    "path": "workspace-engine/src/main/java/fraymus/workspace/WorktopRevisionPackage.java",
+    "bytes": 5159,
+    "sha256": "f7cb3ebd2c954f8a97cdb7eb6e39c9f56605674e4adcc2991089263636ad3b22",
+    "hashKind": "utf8-lf"
+  }
+]</script>
+<script>
+const system = JSON.parse(document.querySelector('#system-data').textContent);
+const inventory = JSON.parse(document.querySelector('#inventory-data').textContent);
+const select = document.querySelector('#modules');
+const link = document.querySelector('#module-link');
+const filter = document.querySelector('#filter');
+for (const item of system.modules) select.add(new Option(item.title,item.source));
+select.addEventListener('change',() => {
+  link.hidden=!select.value;
+  if(select.value) link.href='../../../'+select.value;
+});
+function render() {
+  const match=filter.value.toLowerCase();
+  const rows=inventory.filter(row=>row.path.toLowerCase().includes(match)).map(row=>{
+    const item=document.createElement('li');
+    const file=document.createElement('a');
+    file.href='../../../'+row.path;
+    file.textContent=row.path;
+    item.append(file);
+    return item;
+  });
+  document.querySelector('#files').replaceChildren(...rows);
+}
+filter.addEventListener('input',render);
+render();
+</script></html>

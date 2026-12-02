@@ -1,5 +1,7 @@
 [Edition166 — guarded domain and archive rehearsal](../../README-166.md) | [Offline guide](166/index.html)
 
+[Edition 304 — Forward verified worktop revisions with their original evidence](../../README-304.md) · [Walkthrough](304/index.html)
+
 [Edition 303 — Edit a verified worktop copy with fresh local approval](../../README-303.md) · [Walkthrough](303/index.html)
 
 [Edition 302 — Share and independently replay an approved worktop mission](../../README-302.md) · [Walkthrough](302/index.html)
