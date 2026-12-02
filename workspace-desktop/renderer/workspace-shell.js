@@ -14,8 +14,8 @@ function button(id,label,action,className='') {
 }
 
 export class WorkspaceShell {
-    constructor({open,relayout,request,requireSaved,context,interfaceMode}) {
-        Object.assign(this,{open,relayout,request,requireSaved,context});
+    constructor({open,relayout,request,requireSaved,context,interfaceMode,runV2Tool,runV2Skill}) {
+        Object.assign(this,{open,relayout,request,requireSaved,context,runV2Tool,runV2Skill});
         this.stage='home';
         this.side='';
         this.installHeader();
@@ -358,26 +358,41 @@ export class WorkspaceShell {
         clearTimeout(this.searchDelay);
         this.searchDelay=setTimeout(async()=>{
             try{
-                const result=await this.request('knowledge',{command:'self',args:{query:query.slice(0,80)}});
+                const [result,v2ToolsRes,v2SkillsRes]=await Promise.all([
+                    this.request('knowledge',{command:'self',args:{query:query.slice(0,80)}}),
+                    this.request('v2:toolsList').catch(()=>({tools:[]})),
+                    this.request('v2:skillsList').catch(()=>({skills:[]}))
+                ]);
                 if(sequence!==this.querySequence||!this.tools.open)return;
                 const matches=query?(result.capabilities||[]).slice(0,12):[];
-                this.renderTools(searchCapabilities(query),matches,result.registeredToolCount);
+                const qLower=query.toLowerCase();
+                const v2Tools=query?(v2ToolsRes.tools||[]).filter(t=>(t.name+' '+t.category+' '+t.description).toLowerCase().includes(qLower)).slice(0,8):[];
+                const v2Skills=query?(v2SkillsRes.skills||[]).filter(s=>(s.name+' '+s.slug+' '+s.description).toLowerCase().includes(qLower)).slice(0,6):[];
+                this.renderTools(searchCapabilities(query),matches,result.registeredToolCount,v2Tools,v2Skills);
             }catch{
                 if(sequence===this.querySequence&&this.tools.open)this.renderTools(searchCapabilities(query),[]);
             }
         },220);
     }
 
-    renderTools(rows,tools,count) {
+    renderTools(rows,tools,count,v2Tools=[],v2Skills=[]) {
         const active=this.results.contains(document.activeElement)?document.activeElement.dataset.capability:null;
         this.results.replaceChildren();
         $('workspace-tool-summary').textContent=count===undefined
             ? rows.length+' workspace actions'
-            : rows.length+' workspace actions · '+count+' registered capabilities';
+            : rows.length+' workspace actions · '+count+' registered capabilities'+(v2Tools.length||v2Skills.length?' · '+(v2Tools.length+v2Skills.length)+' v2 matches':'');
         for(const row of rows)this.appendTool(row.title,row.description,row.group,()=>{
             this.tools.close();
             this.choose(row.id);
         },row.id);
+        for(const skill of v2Skills)this.appendTool(skill.name,skill.description,'Skill · '+skill.kind,()=>{
+            this.tools.close();
+            this.runV2Skill?.(skill);
+        },'v2-skill');
+        for(const v2t of v2Tools)this.appendTool(v2t.name,v2t.description,'Agency tool · '+v2t.riskTier,()=>{
+            this.tools.close();
+            this.runV2Tool?.(v2t);
+        },'v2-tool');
         for(const tool of tools)this.appendTool(tool.name,tool.description,'Registered tool',async()=>{
             this.tools.close();
             await this.choose('knowledge');
@@ -385,7 +400,7 @@ export class WorkspaceShell {
             $('knowledge-self').click();
         });
         if(active)[...this.results.querySelectorAll('button')].find(button=>button.dataset.capability===active)?.focus();
-        if(!rows.length&&!tools.length){
+        if(!rows.length&&!tools.length&&!v2Tools.length&&!v2Skills.length){
             const empty=document.createElement('p');
             empty.textContent='No actions match this search.';
             this.results.append(empty);

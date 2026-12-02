@@ -26,7 +26,24 @@ final class LocalModelAdmission {
         if (!digest.matches("(?:sha256:)?[a-fA-F0-9]{64}") || found.optLong("size", 0) <= 0) throw new IOException("Local model needs an advertised weight digest and positive size");
         var show = request(base + "/api/show", new JSONObject().put("model", name)); rejectRemote(show, 0);
         if (show.optString("modelfile").lines().anyMatch(s -> s.strip().matches("(?i)FROM\\s+https?://.*"))) throw new IOException("Remote model source is unavailable in the local workspace");
-        return new JSONObject().put("model", name).put("endpoint", endpoint).put("digest", digest).put("bytes", found.getLong("size")).put("checkedAt", Instant.now()).put("scope", "Fresh local service metadata; not an independent inspection of model weights or the daemon's network behavior");
+        return new JSONObject().put("model", name).put("endpoint", endpoint).put("digest", digest).put("bytes", found.getLong("size")).put("backend", "ollama").put("checkedAt", Instant.now()).put("scope", "Fresh local service metadata; not an independent inspection of model weights or the daemon's network behavior");
+    }
+    static JSONObject verifyOpenAi(String endpoint, String name) throws IOException {
+        URI uri = URI.create(endpoint);
+        if (!"http".equals(uri.getScheme()) || uri.getHost() == null ||
+            !Set.of("localhost", "127.0.0.1", "[::1]", "::1").contains(uri.getHost().toLowerCase(Locale.ROOT)) ||
+            uri.getUserInfo() != null || uri.getQuery() != null || uri.getFragment() != null)
+            throw new IOException("Local OpenAI-compatible endpoint must be a loopback HTTP base URL");
+        if (name.toLowerCase(Locale.ROOT).matches(".*(?:[:/-]cloud|cloud[:/-]).*") || name.toLowerCase(Locale.ROOT).endsWith("-cloud"))
+            throw new IOException("Cloud model aliases are unavailable in the local workspace");
+        String base = fraymus.factory.models.OpenAiCompatibleClient.normalizeBase(endpoint);
+        var advertised = fraymus.factory.models.OpenAiCompatibleClient.listModels(base);
+        JSONObject found = null;
+        for (JSONObject item : advertised) if (name.equals(item.optString("id"))) { found = item; break; }
+        if (found == null) throw new IOException("Local OpenAI-compatible model is no longer advertised; refresh model selection");
+        rejectRemote(found, 0);
+        String digest = WorldFrames.hash(new JSONObject().put("backend", "openai-compatible").put("endpoint", base).put("id", name));
+        return new JSONObject().put("model", name).put("endpoint", base).put("digest", digest).put("bytes", 0L).put("backend", "openai-compatible").put("checkedAt", Instant.now()).put("scope", "Fresh loopback OpenAI-compatible /v1/models check; local daemon controls its own weights and network");
     }
     private static void rejectRemote(Object item, int depth) throws IOException {
         if (depth > 20) throw new IOException("Model metadata is too deeply nested");

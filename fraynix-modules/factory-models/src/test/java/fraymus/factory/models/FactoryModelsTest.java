@@ -118,10 +118,137 @@ public final class FactoryModelsTest {
             try { store.load(); throw new AssertionError("Malformed journal silently accepted"); } catch (java.io.IOException expected) { }
             if (!Files.readString(store.path()).endsWith("broken\n")) throw new AssertionError("Evidence was overwritten");
             try { new FactoryModelService("https://remote.invalid"); throw new AssertionError("Remote accepted"); } catch (IllegalArgumentException expected) { }
-            System.out.println("FactoryModelsTest passed: health, exact routing, Unicode NDJSON streaming, partial rejection, live/pre-connect cancellation, model load/unload, profile restart, legacy attachment migration, evidence and thread/history budgets");
+            verifyPhase1Protocols(root, endpoint, server, service, model);
+            System.out.println("FactoryModelsTest passed: health, exact routing, Unicode NDJSON streaming, partial rejection, live/pre-connect cancellation, model load/unload, profile restart, legacy attachment migration, evidence, thread/history budgets, Phase 1 multi-turn/parallel-tools/prose/embeddings and OpenAI-compatible SSE");
         } finally {
             server.stop(0);
             if (previous == null) System.clearProperty("fraynix.localModelCatalog"); else System.setProperty("fraynix.localModelCatalog", previous);
+        }
+    }
+
+    private static void verifyPhase1Protocols(Path root, String ollamaEndpoint, HttpServer ollamaServer, FactoryModelService service, FactoryModelService.Model ollamaModel) throws Exception {
+        // 1. Ollama multi-turn agentChat: parallel tool calls + prose fallback + embeddings
+        var agentServer = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
+        String agentEp = "http://127.0.0.1:" + agentServer.getAddress().getPort();
+        var agentMode = new AtomicReference<>("parallel-tools");
+        var lastBody = new AtomicReference<String>();
+        agentServer.createContext("/api/tags", ex -> {
+            byte[] b = "{\"models\":[{\"name\":\"qwen-local:14b\",\"size\":8192},{\"name\":\"nomic-embed-text:v1.5\",\"size\":256}]}".getBytes(StandardCharsets.UTF_8);
+            ex.sendResponseHeaders(200, b.length); ex.getResponseBody().write(b); ex.close();
+        });
+        agentServer.createContext("/api/ps", ex -> {
+            byte[] b = "{\"models\":[]}".getBytes(StandardCharsets.UTF_8);
+            ex.sendResponseHeaders(200, b.length); ex.getResponseBody().write(b); ex.close();
+        });
+        agentServer.createContext("/api/show", ex -> {
+            String req = new String(ex.getRequestBody().readAllBytes(), StandardCharsets.UTF_8);
+            byte[] b = (req.contains("embed") ? "{\"capabilities\":[\"embedding\"]}" : "{\"capabilities\":[\"completion\",\"tools\"]}").getBytes(StandardCharsets.UTF_8);
+            ex.sendResponseHeaders(200, b.length); ex.getResponseBody().write(b); ex.close();
+        });
+        agentServer.createContext("/api/chat", ex -> {
+            lastBody.set(new String(ex.getRequestBody().readAllBytes(), StandardCharsets.UTF_8));
+            ex.sendResponseHeaders(200, 0);
+            if ("parallel-tools".equals(agentMode.get())) {
+                String f1 = "{\"model\":\"qwen-local:14b\",\"message\":{\"thinking\":\"planning two reads\",\"content\":\"\"},\"done\":false}\n";
+                String f2 = "{\"model\":\"qwen-local:14b\",\"message\":{\"content\":\"\",\"tool_calls\":[{\"id\":\"c1\",\"function\":{\"name\":\"fs_read\",\"arguments\":{\"path\":\"a.txt\"}}},{\"id\":\"c2\",\"function\":{\"name\":\"fs_read\",\"arguments\":{\"path\":\"b.txt\"}}}]},\"done\":true,\"eval_count\":12}\n";
+                ex.getResponseBody().write((f1 + f2).getBytes(StandardCharsets.UTF_8));
+            } else {
+                String f1 = "{\"model\":\"qwen-local:14b\",\"message\":{\"content\":\"Direct prose \"},\"done\":false}\n";
+                String f2 = "{\"model\":\"qwen-local:14b\",\"message\":{\"content\":\"answer.\"},\"done\":true,\"eval_count\":5}\n";
+                ex.getResponseBody().write((f1 + f2).getBytes(StandardCharsets.UTF_8));
+            }
+            ex.close();
+        });
+        agentServer.createContext("/api/embed", ex -> {
+            byte[] b = "{\"model\":\"nomic-embed-text:v1.5\",\"embeddings\":[[0.25,0.5,-0.75],[0.1,0.2,0.3]]}".getBytes(StandardCharsets.UTF_8);
+            ex.sendResponseHeaders(200, b.length); ex.getResponseBody().write(b); ex.close();
+        });
+        // 2. OpenAI-compatible loopback mock (llama-server / LM Studio / vLLM)
+        var oaiServer = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
+        String oaiEp = "http://127.0.0.1:" + oaiServer.getAddress().getPort();
+        var oaiMode = new AtomicReference<>("parallel-tools");
+        oaiServer.createContext("/v1/models", ex -> {
+            byte[] b = "{\"object\":\"list\",\"data\":[{\"id\":\"local-qwen-32b\",\"owned_by\":\"llama.cpp\",\"context_length\":65536},{\"id\":\"remote:cloud\",\"owned_by\":\"cloud\"}]}".getBytes(StandardCharsets.UTF_8);
+            ex.sendResponseHeaders(200, b.length); ex.getResponseBody().write(b); ex.close();
+        });
+        oaiServer.createContext("/v1/chat/completions", ex -> {
+            ex.sendResponseHeaders(200, 0);
+            if ("parallel-tools".equals(oaiMode.get())) {
+                String sse = ""
+                    + "data: {\"model\":\"local-qwen-32b\",\"choices\":[{\"delta\":{\"reasoning_content\":\"checking\"}}]}\n\n"
+                    + "data: {\"model\":\"local-qwen-32b\",\"choices\":[{\"delta\":{\"tool_calls\":[{\"index\":0,\"id\":\"call_a\",\"function\":{\"name\":\"fs_list\",\"arguments\":\"{\\\"dir\\\":\"}},{\"index\":1,\"id\":\"call_b\",\"function\":{\"name\":\"git_status\",\"arguments\":\"{}\"}}]}}]}\n\n"
+                    + "data: {\"model\":\"local-qwen-32b\",\"choices\":[{\"delta\":{\"tool_calls\":[{\"index\":0,\"function\":{\"arguments\":\"\\\".\\\"}\"}}]},\"finish_reason\":\"tool_calls\"}]}\n\n"
+                    + "data: [DONE]\n\n";
+                ex.getResponseBody().write(sse.getBytes(StandardCharsets.UTF_8));
+            } else {
+                String sse = ""
+                    + "data: {\"model\":\"local-qwen-32b\",\"choices\":[{\"delta\":{\"content\":\"Hello \"}}]}\n\n"
+                    + "data: {\"model\":\"local-qwen-32b\",\"choices\":[{\"delta\":{\"content\":\"offline!\"},\"finish_reason\":\"stop\"}]}\n\n"
+                    + "data: [DONE]\n\n";
+                ex.getResponseBody().write(sse.getBytes(StandardCharsets.UTF_8));
+            }
+            ex.close();
+        });
+        oaiServer.createContext("/v1/embeddings", ex -> {
+            byte[] b = "{\"data\":[{\"embedding\":[0.9,0.1,0.0]}]}".getBytes(StandardCharsets.UTF_8);
+            ex.sendResponseHeaders(200, b.length); ex.getResponseBody().write(b); ex.close();
+        });
+
+        agentServer.start();
+        oaiServer.start();
+        try {
+            Path cat2 = root.resolve("phase1-models.json");
+            Files.writeString(cat2, "{\"stores\":[],\"models\":[{\"name\":\"qwen-local:14b\",\"status\":\"LOCAL_INSTALLED\",\"endpoint\":\"" + agentEp + "\"},{\"name\":\"nomic-embed-text:v1.5\",\"status\":\"LOCAL_INSTALLED\",\"endpoint\":\"" + agentEp + "\"}]}");
+            System.setProperty("fraynix.localModelCatalog", cat2.toString());
+            var svc = new FactoryModelService(agentEp);
+            svc.setOpenAiEndpoints(List.of(oaiEp));
+            var snap = svc.observe();
+            var qwen = snap.models().stream().filter(m -> m.name().equals("qwen-local:14b")).findFirst().orElseThrow();
+            var embedModel = snap.models().stream().filter(m -> m.name().equals("nomic-embed-text:v1.5")).findFirst().orElseThrow();
+            var oaiModel = snap.models().stream().filter(m -> m.name().equals("local-qwen-32b")).findFirst().orElseThrow();
+            if (!FactoryModelService.isOpenAiCompatible(oaiModel) || snap.models().stream().anyMatch(m -> m.name().contains("cloud")))
+                throw new AssertionError("OpenAI-compatible discovery or cloud filtering failed");
+
+            var runSettings = new ModelRunSettings(32768, 4096, 0, -1, 300, 600, 0.15);
+            var tools = new org.json.JSONArray().put(new org.json.JSONObject().put("type", "function").put("function", new org.json.JSONObject().put("name", "fs_read")));
+            var msgs = List.of(
+                AgentChatProtocol.ChatMessage.system("You are an offline agent."),
+                AgentChatProtocol.ChatMessage.user("Read a.txt and b.txt")
+            );
+            var deltas = new ArrayList<AgentChatProtocol.AgentStreamDelta>();
+            var reply = svc.agentChat(qwen, msgs, runSettings, new fraymus.OllamaIntegration.RequestControl(), tools, deltas::add);
+            if (reply.toolCalls().size() != 2 || !reply.toolCalls().get(0).name().equals("fs.read") || !reply.toolCalls().get(1).arguments().getString("path").equals("b.txt") || !reply.thinking().equals("planning two reads") || deltas.size() != 2)
+                throw new AssertionError("Ollama parallel tool calls or streaming deltas failed");
+            var sent = new org.json.JSONObject(lastBody.get());
+            if (sent.getJSONArray("messages").length() != 2 || sent.getJSONObject("options").has("num_gpu") || !sent.getString("keep_alive").equals("600s"))
+                throw new AssertionError("Multi-turn messages or GPU/keep_alive settings wrong: " + sent);
+
+            agentMode.set("prose");
+            var proseReply = svc.agentChat(qwen, msgs, runSettings, new fraymus.OllamaIntegration.RequestControl(), tools, null);
+            if (!proseReply.toolCalls().isEmpty() || !proseReply.content().equals("Direct prose answer."))
+                throw new AssertionError("Ollama prose fallback with tools failed");
+
+            var emb = svc.embed(embedModel, List.of("hello", "world"), 300, new fraymus.OllamaIntegration.RequestControl());
+            if (emb.vectors().size() != 2 || emb.vectors().get(0).length != 3)
+                throw new AssertionError("Ollama embedding failed");
+
+            // OpenAI-compatible parallel SSE tools + prose + embeddings
+            var oaiDeltas = new ArrayList<AgentChatProtocol.AgentStreamDelta>();
+            var oaiReply = svc.agentChat(oaiModel, msgs, runSettings, new fraymus.OllamaIntegration.RequestControl(), tools, oaiDeltas::add);
+            if (oaiReply.toolCalls().size() != 2 || !oaiReply.toolCalls().get(0).name().equals("fs.list") || !oaiReply.toolCalls().get(0).arguments().getString("dir").equals(".") || !oaiReply.toolCalls().get(1).name().equals("git.status") || !oaiReply.thinking().equals("checking"))
+                throw new AssertionError("OpenAI-compatible SSE parallel tool assembly failed: " + oaiReply.toJson());
+            oaiMode.set("prose");
+            var oaiProse = svc.agentChat(oaiModel, msgs, runSettings, new fraymus.OllamaIntegration.RequestControl(), tools, null);
+            if (!oaiProse.content().equals("Hello offline!") || !oaiProse.toolCalls().isEmpty())
+                throw new AssertionError("OpenAI-compatible prose reply failed");
+            var oaiEmb = svc.embed(oaiModel, List.of("test"), 300, new fraymus.OllamaIntegration.RequestControl());
+            if (oaiEmb.vectors().size() != 1 || oaiEmb.vectors().get(0).length != 3)
+                throw new AssertionError("OpenAI-compatible embeddings failed");
+            try { OpenAiCompatibleClient.normalizeBase("https://api.openai.com"); throw new AssertionError("Remote OpenAI endpoint accepted"); }
+            catch (IllegalArgumentException expected) {}
+        } finally {
+            agentServer.stop(0);
+            oaiServer.stop(0);
         }
     }
 }

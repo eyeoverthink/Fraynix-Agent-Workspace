@@ -1,0 +1,137 @@
+.agency-v2-panel {
+  margin: 6px 0;
+  border: 1px solid rgba(130, 180, 175, 0.22);
+  border-radius: 8px;
+  padding: 6px 8px;
+  background: rgba(16, 29, 34, 0.45);
+  font-size: 12px;
+}
+.agency-v2-panel summary {
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-weight: 600;
+}
+.agency-v2-badge {
+  font-size: 10px;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: rgba(56, 189, 248, 0.18);
+  color: #7dd3fc;
+}
+.agency-v2-body {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 8px;
+}
+.agency-v2-section {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding-top: 6px;
+  border-top: 1px solid rgba(130, 180, 175, 0.14);
+}
+.agency-v2-section:first-child {
+  border-top: none;
+  padding-top: 0;
+}
+.agency-v2-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+.agency-v2-row input[type="search"] {
+  flex: 1;
+  min-width: 0;
+}
+.agency-v2-roots,
+.agency-v2-mcp-list {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+.agency-v2-root-chip,
+.agency-v2-mcp-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  padding: 3px 6px;
+  border-radius: 6px;
+  background: rgba(9, 17, 21, 0.5);
+  font-size: 11px;
+}
+.agency-v2-root-chip span,
+.agency-v2-mcp-row span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.agency-v2-tiers {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+}
+.agency-v2-tiers label {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  font-size: 11px;
+}
+.agency-v2-muted {
+  margin: 0;
+  font-size: 11px;
+  opacity: 0.8;
+}
+.agency-v2-results {
+  margin: 0;
+  padding: 6px;
+  border-radius: 6px;
+  background: rgba(9, 17, 21, 0.7);
+  max-height: 120px;
+  overflow-y: auto;
+  white-space: pre-wrap;
+  word-break: break-word;
+  font-size: 11px;
+}
+.agency-v2-subdetails {
+  margin-top: 2px;
+}
+.agency-v2-mcp-form {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin-top: 4px;
+}
+.v2-approval-banner {
+  margin: 4px 0 6px;
+  padding: 8px;
+  border-radius: 8px;
+  border: 1px solid rgba(251, 191, 36, 0.45);
+  background: rgba(45, 30, 8, 0.65);
+  font-size: 12px;
+}
+.v2-approval-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 4px;
+  color: #fde68a;
+}
+.v2-approval-banner pre {
+  margin: 0 0 6px;
+  max-height: 90px;
+  overflow-y: auto;
+  white-space: pre-wrap;
+  word-break: break-word;
+  font-size: 11px;
+}
+.v2-approval-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}

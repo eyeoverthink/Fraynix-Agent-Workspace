@@ -1,4 +1,9 @@
 import {EnvironmentPanel} from './environment.js';
+import {createComputePanel} from './compute-panel.js';
+import {createAgencyToolsPanel} from './agency-tools-panel.js';
+import {createAgentV2Panel} from './agent-v2-panel.js';
+import {createSkillsV2Panel} from './skills-v2-panel.js';
+import {createToolRunnerV2} from './tool-runner-v2.js';
 import {Procedures127} from './procedures127.js';
 import {Inputs100Panel} from './inputs100.js';
 import {Workspace099} from './workspace099.js';
@@ -606,10 +611,15 @@ async function submitWorkspaceChat() {
   $('goal').dispatchEvent(new Event('input'));
  }
  shell.clearInput();
+ if(agentV2Panel?.isEnabled()){
+  await agentV2Panel.submit(goal,$('model').value);
+  return;
+ }
  rampFromChat=false;
  const phrasing=workspaceRequestText(goal);
  const capability=matchWorkspaceIntent(phrasing);
  if(capability) {
+  agentV2Panel?.noteDeterministicRoute(capability.title||capability.id,goal);
   try{await openWorkspaceCapability(capability);}
   catch(error){message('Could not open that workspace action. '+error.message);}
   return;
@@ -885,8 +895,11 @@ window.procedures127=new Procedures127(request,updateLayout);
 window.browserChecks126=new BrowserChecks126();
 window.inputs100=new Inputs100Panel(request,source=>creationPanel.open(source));
 const interfaceMode=await request('workspace-interface');
+let toolRunnerV2,skillsV2Panel;
 shell=new WorkspaceShell({open:openWorkspaceCapability,relayout:updateLayout,request,requireSaved,
- context:workspaceContext,interfaceMode});
+ context:workspaceContext,interfaceMode,
+ runV2Tool:tool=>toolRunnerV2?.open(tool),
+ runV2Skill:skill=>skillsV2Panel?.runSkill(skill)});
 environment.onCatalog=()=>shell.updateContext();
 motionMedia.source.addEventListener('change',()=>shell.updateContext());
 motionMedia.onSources=()=>shell.updateContext();
@@ -894,9 +907,18 @@ $('desk-footage').addEventListener('change',()=>shell.syncFollowup());
 $('desk-setup').addEventListener('input',()=>shell.syncFollowup());
 $('desk-setup-file').addEventListener('change',()=>setTimeout(()=>shell.syncFollowup(),200));
 shell.start();
+const computePanel=createComputePanel({request,onRefresh:async()=>renderState(await request('state')),notice});
+const agencyToolsPanel=createAgencyToolsPanel({request,notice});
+const agentV2Panel=createAgentV2Panel({request,message,notice});
+skillsV2Panel=createSkillsV2Panel({request,message,notice,relayout:updateLayout,onPlaybookStarted:s=>agentV2Panel.attachSession(s)});
+toolRunnerV2=createToolRunnerV2({request,notice,relayout:updateLayout,onInsertPrompt:text=>shell.compose(text)});
 host.onEvent(({type,value})=>{
   window.inputs100.event(type,value);
-  if(type==='state'){document.querySelector('.edition').textContent=value.network?.enabled?'OFFLINE / GUARDED':'LOCAL / 01';}
+  computePanel.onEvent(type,value);
+  agencyToolsPanel.onEvent(type,value);
+  agentV2Panel.onEvent(type,value);
+  skillsV2Panel.onEvent(type,value);
+  if(type==='state'){document.querySelector('.edition').textContent=value.network?.enabled?'OFFLINE / GUARDED':'LOCAL / 01';computePanel.syncFromState(value);agencyToolsPanel.syncFromState(value);skillsV2Panel.syncFromState(value);}
   if(type==='run')for(const element of document.querySelectorAll('#scene-lab input,#scene-lab button,#scene-lab select'))element.disabled=value.active;
   if(type==='state'){renderState(value);shell.updateContext();}
   else if(type==='scene')safe(()=>lab.open(value));
@@ -926,5 +948,5 @@ host.onEvent(({type,value})=>{
 goalsPanel.dialog.addEventListener('close',updateLayout);
 const colliderRecovery = spatial.call('recipient-route-latest')
  .then(route=>showColliderQuestion(route,true)).catch(error=>notice(error.message));
-safe(async()=>{const initial=await request('state');renderState(initial);if(initial.currentArtifact)showArtifact(initial.currentArtifact);if(shell.stage==='home')setCanvasMode('home');for(const entry of initial.log||[])timeline(entry);if(initial.origin)$('address').value=initial.origin+'/welcome';notice('Connected. Your Studio baseline and personal state are separate.');updateLayout();await chartFollowup.refresh();});
+safe(async()=>{const initial=await request('state');renderState(initial);computePanel.syncFromState(initial);agencyToolsPanel.syncFromState(initial);skillsV2Panel.syncFromState(initial);if(initial.currentArtifact)showArtifact(initial.currentArtifact);if(shell.stage==='home')setCanvasMode('home');for(const entry of initial.log||[])timeline(entry);if(initial.origin)$('address').value=initial.origin+'/welcome';notice('Connected. Your Studio baseline and personal state are separate.');updateLayout();await chartFollowup.refresh();});
 setInterval(()=>{if(!running)host.request({operation:'state'}).then(renderState).catch(e=>notice(e.message));},12000);

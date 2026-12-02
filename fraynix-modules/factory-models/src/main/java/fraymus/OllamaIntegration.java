@@ -369,6 +369,8 @@ public class OllamaIntegration {
         private java.util.concurrent.CompletableFuture<?> pending;
         public synchronized void cancel() { cancelled=true; if(pending!=null)pending.cancel(true); }
         public synchronized boolean cancelled() { return cancelled; }
+        public synchronized void bindExternal(java.util.concurrent.CompletableFuture<?> value) { bind(value); }
+        public synchronized void clearExternal() { clear(); }
         private synchronized void bind(java.util.concurrent.CompletableFuture<?> value) {
             if(cancelled){value.cancel(true);throw new CancellationException("Cancelled locally; server termination is unconfirmed");}
             pending=value;
@@ -394,10 +396,191 @@ public class OllamaIntegration {
         return streamingRequest(model,"/api/generate",body,settings,control,ignored->{},false);
     }
     public StreamReply toolChat(String model,List<Map<String,String>> messages,ModelRunSettings settings,RequestControl control,JSONArray tools) throws IOException {
+        return toolChat(model,messages,settings,control,tools,ignored->{});
+    }
+    public StreamReply toolChat(String model,List<Map<String,String>> messages,ModelRunSettings settings,RequestControl control,JSONArray tools,Consumer<StreamUpdate> listener) throws IOException {
         var body=new JSONObject().put("model",model).put("messages",messages).put("stream",true).put("tools",tools)
             .put("options",settings.options()).put("keep_alive",settings.keepAliveSeconds()+"s");
         if(model.toLowerCase(Locale.ROOT).contains("gpt-oss"))body.put("think","low");
-        return streamingRequest(model,"/api/chat",body,settings,control,ignored->{},true);
+        return streamingRequest(model,"/api/chat",body,settings,control,listener==null?ignored->{}:listener,true);
+    }
+    public fraymus.factory.models.AgentChatProtocol.AgentChatReply agentChat(
+            String model,
+            List<fraymus.factory.models.AgentChatProtocol.ChatMessage> messages,
+            ModelRunSettings settings,
+            RequestControl control,
+            JSONArray tools,
+            Consumer<fraymus.factory.models.AgentChatProtocol.AgentStreamDelta> listener) throws IOException {
+        if (control == null) control = new RequestControl();
+        var safeListener = listener == null ? (Consumer<fraymus.factory.models.AgentChatProtocol.AgentStreamDelta>) (ignored -> {}) : listener;
+        JSONArray msgArray = new JSONArray();
+        for (var msg : messages) msgArray.put(msg.toOllamaJson());
+        var body = new JSONObject().put("model", model).put("messages", msgArray).put("stream", true)
+            .put("options", settings.options()).put("keep_alive", settings.keepAliveSeconds() + "s");
+        if (tools != null && !tools.isEmpty()) body.put("tools", tools);
+        if (model.toLowerCase(Locale.ROOT).contains("gpt-oss")) body.put("think", "low");
+
+        long start = System.nanoTime();
+        var lastActivity = new java.util.concurrent.atomic.AtomicLong(start);
+        var firstToken = new java.util.concurrent.atomic.AtomicLong(-1);
+        var firstAnswer = new java.util.concurrent.atomic.AtomicLong(-1);
+        var frames = new java.util.concurrent.atomic.AtomicInteger();
+        var status = new java.util.concurrent.atomic.AtomicInteger();
+        var done = new java.util.concurrent.atomic.AtomicBoolean();
+        var reported = new java.util.concurrent.atomic.AtomicReference<>("");
+        var evidence = new java.util.concurrent.ConcurrentHashMap<String, String>();
+        var content = new StringBuilder();
+        var thinking = new StringBuilder();
+        var errorBody = new StringBuilder();
+        var toolCalls = java.util.Collections.synchronizedList(new ArrayList<fraymus.factory.models.AgentChatProtocol.ToolCall>());
+        java.util.concurrent.CompletableFuture<java.net.http.HttpResponse<Void>> pending = null;
+        try {
+            if (useCloud) throw new IOException("Studio streaming requires a local Ollama service");
+            if (control.cancelled()) throw new CancellationException("Cancelled locally; server termination is unconfirmed");
+            byte[] request = body.toString().getBytes(StandardCharsets.UTF_8);
+            var digest = MessageDigest.getInstance("SHA-256");
+            evidence.put("requestId", UUID.randomUUID().toString());
+            evidence.put("transport", "ollama-http-ndjson-v2");
+            evidence.put("requestSha256", HexFormat.of().formatHex(digest.digest(request)));
+            digest.reset();
+            evidence.put("requestedModel", model);
+            evidence.put("endpoint", modelEndpoint(model));
+            var subscriber = new java.util.concurrent.Flow.Subscriber<String>() {
+                public void onSubscribe(java.util.concurrent.Flow.Subscription subscription) { subscription.request(Long.MAX_VALUE); }
+                public void onError(Throwable problem) {}
+                public void onComplete() {}
+                public void onNext(String line) {
+                    lastActivity.set(System.nanoTime());
+                    if (status.get() != 200) {
+                        if (errorBody.length() < 8192) errorBody.append(line, 0, Math.min(line.length(), 8192 - errorBody.length()));
+                        return;
+                    }
+                    if (line.isBlank() || done.get()) return;
+                    if (line.length() > 4_194_304) throw new IllegalArgumentException("Ollama returned an oversized stream frame");
+                    digest.update((line + "\n").getBytes(StandardCharsets.UTF_8));
+                    frames.incrementAndGet();
+                    var frame = new JSONObject(line);
+                    if (frame.has("error")) throw new IllegalStateException("Ollama: " + frame.optString("error"));
+                    reported.set(frame.optString("model", reported.get()));
+                    var message = frame.optJSONObject("message");
+                    if (message != null && message.optJSONArray("tool_calls") != null) {
+                        JSONArray calls = message.getJSONArray("tool_calls");
+                        for (int i = 0; i < calls.length(); i++) {
+                            JSONObject callObj = calls.optJSONObject(i);
+                            if (callObj == null) continue;
+                            JSONObject fn = callObj.optJSONObject("function");
+                            if (fn == null) continue;
+                            String callId = callObj.optString("id", "call_" + toolCalls.size());
+                            String name = fn.optString("name", "").replace('_', '.');
+                            JSONObject args = fraymus.factory.models.AgentChatProtocol.parseArguments(fn.opt("arguments"));
+                            if (!name.isBlank()) toolCalls.add(new fraymus.factory.models.AgentChatProtocol.ToolCall(callId, name, args));
+                        }
+                    }
+                    String delta = message == null ? frame.optString("response", "") : message.optString("content", "");
+                    String thought = message == null ? "" : message.optString("thinking", "");
+                    long elapsed = (System.nanoTime() - start) / 1_000_000;
+                    if (!delta.isEmpty() || !thought.isEmpty()) firstToken.compareAndSet(-1, elapsed);
+                    if (!delta.isEmpty()) firstAnswer.compareAndSet(-1, elapsed);
+                    content.append(delta);
+                    thinking.append(thought);
+                    done.set(frame.optBoolean("done"));
+                    List<fraymus.factory.models.AgentChatProtocol.ToolCall> toolSnapshot;
+                    synchronized (toolCalls) { toolSnapshot = List.copyOf(toolCalls); }
+                    safeListener.accept(new fraymus.factory.models.AgentChatProtocol.AgentStreamDelta(
+                        delta, thought, content.toString(), thinking.toString(),
+                        toolSnapshot, frames.get(), reported.get(), done.get()));
+                    if (done.get()) {
+                        for (String key : List.of("total_duration", "load_duration", "prompt_eval_count", "prompt_eval_duration", "eval_count", "eval_duration", "done_reason")) {
+                            if (frame.has(key)) evidence.put(key, String.valueOf(frame.get(key)));
+                        }
+                    }
+                }
+            };
+            var httpRequest = java.net.http.HttpRequest.newBuilder(URI.create(modelEndpoint(model) + "/api/chat"))
+                .header("Content-Type", "application/json").header("Accept", "application/x-ndjson")
+                .POST(java.net.http.HttpRequest.BodyPublishers.ofByteArray(request)).build();
+            pending = STREAM_CLIENT.sendAsync(httpRequest, info -> {
+                status.set(info.statusCode());
+                lastActivity.set(System.nanoTime());
+                return java.net.http.HttpResponse.BodySubscribers.fromLineSubscriber(subscriber);
+            });
+            control.bind(pending);
+            while (true) {
+                if (control.cancelled()) throw new CancellationException("Cancelled locally; server termination is unconfirmed");
+                try { pending.get(100, java.util.concurrent.TimeUnit.MILLISECONDS); break; }
+                catch (java.util.concurrent.TimeoutException waiting) {
+                    if (System.nanoTime() - lastActivity.get() > settings.idleSeconds() * 1_000_000_000L)
+                        throw new java.net.SocketTimeoutException("No Ollama response frame for " + settings.idleSeconds() + " seconds");
+                }
+            }
+            if (control.cancelled()) throw new CancellationException("Cancelled locally; server termination is unconfirmed");
+            if (status.get() != 200) throw new IOException("Ollama HTTP " + status.get() + ": " + errorBody);
+            if (!done.get()) throw new IOException("Ollama stream ended without a completion frame");
+            List<fraymus.factory.models.AgentChatProtocol.ToolCall> finalTools;
+            synchronized (toolCalls) { finalTools = List.copyOf(toolCalls); }
+            evidence.put("httpStatus", String.valueOf(status.get()));
+            evidence.put("responseSha256", HexFormat.of().formatHex(digest.digest()));
+            evidence.put("reportedModel", reported.get());
+            evidence.put("done", "true");
+            evidence.put("frames", String.valueOf(frames.get()));
+            evidence.put("firstTokenMillis", String.valueOf(firstToken.get()));
+            evidence.put("firstAnswerMillis", String.valueOf(firstAnswer.get()));
+            evidence.put("elapsedMillis", String.valueOf((System.nanoTime() - start) / 1_000_000));
+            return new fraymus.factory.models.AgentChatProtocol.AgentChatReply(content.toString(), thinking.toString(), finalTools, evidence);
+        } catch (CancellationException cancelled) { throw cancelled; }
+        catch (Exception failure) {
+            if (control.cancelled()) throw new CancellationException("Cancelled locally; server termination is unconfirmed");
+            Throwable cause = failure;
+            while (cause.getCause() != null) cause = cause.getCause();
+            if (cause instanceof IOException io) throw io;
+            throw new IOException("Ollama request failed: " + cause.getMessage(), cause);
+        } finally {
+            if (pending != null && !pending.isDone()) pending.cancel(true);
+            control.clear();
+        }
+    }
+    public fraymus.factory.models.AgentChatProtocol.EmbeddingResult embed(
+            String model, List<String> inputs, int keepAliveSeconds, RequestControl control) throws IOException {
+        if (useCloud) throw new IOException("Local embeddings require a local Ollama service");
+        if (inputs == null || inputs.isEmpty()) throw new IllegalArgumentException("At least one embedding input is required");
+        if (control != null && control.cancelled()) throw new CancellationException("Cancelled locally");
+        long start = System.nanoTime();
+        String ep = modelEndpoint(model);
+        var body = new JSONObject().put("model", model).put("input", new JSONArray(inputs))
+            .put("keep_alive", Math.max(0, keepAliveSeconds) + "s");
+        byte[] reqBytes = body.toString().getBytes(StandardCharsets.UTF_8);
+        HttpURLConnection conn = (HttpURLConnection) URI.create(ep + "/api/embed").toURL().openConnection();
+        conn.setInstanceFollowRedirects(false);
+        conn.setConnectTimeout(5000);
+        conn.setReadTimeout(60_000);
+        conn.setRequestMethod("POST");
+        conn.setDoOutput(true);
+        conn.setRequestProperty("Content-Type", "application/json");
+        try {
+            try (var out = conn.getOutputStream()) { out.write(reqBytes); }
+            int code = conn.getResponseCode();
+            byte[] respBytes;
+            try (var in = code == 200 ? conn.getInputStream() : conn.getErrorStream()) {
+                respBytes = in == null ? new byte[0] : in.readNBytes(16_000_000);
+            }
+            if (code != 200) throw new IOException("Ollama /api/embed HTTP " + code + ": " + new String(respBytes, StandardCharsets.UTF_8));
+            JSONObject root = new JSONObject(new String(respBytes, StandardCharsets.UTF_8));
+            JSONArray embArray = root.getJSONArray("embeddings");
+            List<double[]> vectors = new ArrayList<>(embArray.length());
+            for (int i = 0; i < embArray.length(); i++) {
+                JSONArray row = embArray.getJSONArray(i);
+                double[] vec = new double[row.length()];
+                for (int j = 0; j < row.length(); j++) vec[j] = row.getDouble(j);
+                vectors.add(vec);
+            }
+            Map<String, String> ev = new LinkedHashMap<>();
+            ev.put("transport", "ollama-http-embed");
+            ev.put("endpoint", ep);
+            ev.put("elapsedMillis", String.valueOf((System.nanoTime() - start) / 1_000_000));
+            return new fraymus.factory.models.AgentChatProtocol.EmbeddingResult(model, ep, vectors, ev);
+        } finally {
+            conn.disconnect();
+        }
     }
     private static final java.net.http.HttpClient STREAM_CLIENT=java.net.http.HttpClient.newBuilder()
         .connectTimeout(java.time.Duration.ofSeconds(10)).followRedirects(java.net.http.HttpClient.Redirect.NEVER).build();

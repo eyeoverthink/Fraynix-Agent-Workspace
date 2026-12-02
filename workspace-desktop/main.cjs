@@ -17,6 +17,7 @@ const {Inputs100}=require('./inputs100.cjs');
 const {openHistoryResult}=require('./history113.cjs');
 const {chartFollowup}=require('./chart-followup.cjs');
 const {createAgency043}=require('./agency043.cjs');const {AsyncLocalStorage}=require('node:async_hooks');const agencyScope043=new AsyncLocalStorage();let agency043;let pendingAgency043=0,agencyLaunchGeneration043=0;
+const {createEventStreamV2}=require('./event-stream-v2.cjs');let eventStreamV2;
 const {createAgent042}=require('./agent042.cjs');let agent042,runtimeConnection042;
 const {NativeExports}=require('./exports.cjs');
 const {createTileEvidence}=require('./tile-evidence.cjs');
@@ -1627,6 +1628,34 @@ ipcMain.handle('workspace:request',async(event,input)=>{
     case 'back':if(browser.view.webContents.navigationHistory.canGoBack())browser.view.webContents.navigationHistory.goBack();return true;
     case 'forward':if(browser.view.webContents.navigationHistory.canGoForward())browser.view.webContents.navigationHistory.goForward();return true;
     case 'game':return launchGame();
+    case 'v2:modelsConfig':{const res=await api('/api/v2/models/config',input.patch||{});await refresh();return res;}
+    case 'v2:modelsList':return api('/api/v2/models/list',{});
+    case 'v2:modelsRefresh':{const res=await api('/api/v2/models/refresh',{});await refresh();return res;}
+    case 'v2:chat':return api('/api/v2/chat',input.args||{});
+    case 'v2:embed':return api('/api/v2/embed',input.args||{});
+    case 'v2:permissions':{const res=await api('/api/v2/permissions',input.patch||{});await refresh();return res;}
+    case 'v2:pickFolder':{const picked=await dialog.showOpenDialog(window,{title:'Grant local workspace folder',properties:['openDirectory']});return {folder:picked.canceled?null:(picked.filePaths?.[0]||null)};}
+    case 'v2:toolsList':return api('/api/v2/tools/list',{});
+    case 'v2:toolsExecute':return api('/api/v2/tools/execute',input.args||{});
+    case 'v2:toolsApprove':return api('/api/v2/tools/approve',{approvalId:input.approvalId,expectedSha256:input.expectedSha256||'',decision:input.decision});
+    case 'v2:ragStatus':return api('/api/v2/rag/status',{});
+    case 'v2:ragIndex':return api('/api/v2/rag/index',input.args||{});
+    case 'v2:ragQuery':return api('/api/v2/rag/query',input.args||{});
+    case 'v2:mcpList':return api('/api/v2/mcp/list',{});
+    case 'v2:mcpAdd':return api('/api/v2/mcp/add',input.args||{});
+    case 'v2:mcpRemove':return api('/api/v2/mcp/remove',{id:input.id});
+    case 'v2:mcpReconnect':return api('/api/v2/mcp/reconnect',{id:input.id});
+    case 'v2:agentStart':return api('/api/v2/agent/start',input.args||{});
+    case 'v2:agentRead':return api('/api/v2/agent/read',{sessionId:input.sessionId});
+    case 'v2:agentList':return api('/api/v2/agent/list',{});
+    case 'v2:agentApprove':return api('/api/v2/agent/approve',{approvalId:input.approvalId,expectedSha256:input.expectedSha256||'',decision:input.decision});
+    case 'v2:agentCancel':return api('/api/v2/agent/cancel',{sessionId:input.sessionId});
+    case 'v2:skillsList':return api('/api/v2/skills/list',{kind:input.kind||''});
+    case 'v2:skillsRead':return api('/api/v2/skills/read',{slug:input.slug});
+    case 'v2:skillsSave':return api('/api/v2/skills/save',input.args||{});
+    case 'v2:skillsPromote':return api('/api/v2/skills/promote',{slug:input.slug,expectedSha256:input.expectedSha256||''});
+    case 'v2:skillsRun':return api('/api/v2/skills/run',input.args||{});
+    case 'v2:skillsDelete':return api('/api/v2/skills/delete',{slug:input.slug});
     default:throw Error('Unknown workspace operation');
   }
   } finally {if(manual)manualBusy=false;}
@@ -1664,6 +1693,7 @@ else app.whenReady().then(async()=>{
     }
     workflowBridge=createWorkflows({browser,api,withAuthority:(a,fn)=>a?agencyScope043.run(a,fn):fn(),canvas,openArtifact,emit,refresh,activity,getDataset:()=>currentDataset,getScene:()=>currentScene,getGoals:()=>goalBridge,onAudit:async w=>{if(w.profile162&&w.report&&currentArtifact?.id===w.report.id&&currentArtifact?.version===w.report.version){const checked=await api("/api/artifact/read",{id:w.report.id});if(checked.version===w.report.version){currentArtifact=checked;emit("artifact",checked);}}if(captureContext?.ownedWorkflowId===w.id&&w.report)await episodeStep(captureContext,{tool:'workflow.audit',ok:!!w.audit?.passed,failure:w.audit?.passed?'none':'test-failed',elapsedMs:0,artifactId:w.report.id,artifactVersion:w.report.version});}});
     creationBridge=createCreation({api,activity});goalBridge=createGoals({api,withAuthority:(a,fn)=>a?agencyScope043.run(a,fn):fn(),browser,canvas,openArtifact,emit,refresh,activity,getScene:()=>currentScene,getDataset:()=>currentDataset,getSpatial:()=>currentSpatial,getPose:()=>currentPose,getWorld:()=>currentPersistentWorld,getPush:pushSelection,getMapping:()=>currentMapSelection,perception:perceptionBridge,creation:creationBridge,workflow:workflowBridge,getCreationSource:()=>creationSelection(),onScene:async scene=>{currentScene=scene;emit('scene',scene);emit('view','scene');},onTest:async(effect,receipt)=>{if(captureContext?.ownedGoalId===effect.goalId||effect.workflowId&&captureContext?.ownedWorkflowId===effect.workflowId)await episodeStep(captureContext,{tool:'canvas.test',ok:true,failure:receipt.passed?'none':'test-failed',elapsedMs:0,artifactId:receipt.id,artifactVersion:receipt.version,testPassed:receipt.passed});}});goalBridge.start();workflowBridge.start();await agency043.start(createHash('sha256').update(fs.readFileSync(path.join(__dirname,'policy.cjs'))).digest('hex'));
+    eventStreamV2=createEventStreamV2({getOrigin:()=>origin,getToken:()=>token,getSessionId:()=>selfHostSession,onEvent:(type,data)=>{emit('v2:'+type,data);if(type==='models.updated')refresh().catch(()=>{});}});eventStreamV2.start();
     if(process.env.FRAYNIX_WORKSPACE_CAPTURE){setTimeout(async()=>{await fsp.writeFile(process.env.FRAYNIX_WORKSPACE_CAPTURE,Buffer.from(await captureComposite(),'base64'));},1600);}
     if(process.env.FRAYNIX_WORKSPACE_TEST)global.workspaceTest={surfaceClass102:Surface,sessionId043:selfHostSession,agency043,activityTrace:()=>log,crashEngine:()=>engine?.kill(),canvasChecks:steps=>canvas.test(steps),canvasRead:code=>canvas.isolated(code),execute,controlledExecute,guidedProof,api,capture:captureComposite,surfaceLayout:()=>({browser:{visible:surfacesVisible.browser,bounds:browser.view.getBounds()},canvas:{visible:surfacesVisible.canvas,bounds:canvas.view.getBounds()}}),launchGame,stopTestGame:()=>gameProcess?.kill(),origin:()=>origin,surfaces:()=>({browser:browser.view.webContents.id,canvas:canvas.view.webContents.id}),network:()=>networkPolicy.status(),knowledge:knowledgeBridge,runtime040,alignment041,research:researchWorker,stopAgent,startAgent,learnFromEpisodes,replay,project,goals:goalBridge,workflows:workflowBridge};
   } catch (error) {
@@ -1678,4 +1708,4 @@ else app.whenReady().then(async()=>{
   }
 });
 app.on('window-all-closed',()=>app.quit());
-app.on('before-quit',event=>{if(closing)return;event.preventDefault();closing=true;agency043?.stop();researchWorker?.stop();workflowBridge?.stop();goalBridge?.stop();learningJob?.abort();if(run)run.cancelled=true;browser?.close();canvas?.close();Promise.race([runtimeConnection042?runtimeConnection042.detach().catch(()=>{}):api('/api/game/close',{}).catch(()=>{}),new Promise(r=>setTimeout(r,5000))]).finally(()=>{if(!runtimeConnection042)engine?.kill();app.quit();});});
+app.on('before-quit',event=>{if(closing)return;event.preventDefault();closing=true;eventStreamV2?.stop();agency043?.stop();researchWorker?.stop();workflowBridge?.stop();goalBridge?.stop();learningJob?.abort();if(run)run.cancelled=true;browser?.close();canvas?.close();Promise.race([runtimeConnection042?runtimeConnection042.detach().catch(()=>{}):api('/api/game/close',{}).catch(()=>{}),new Promise(r=>setTimeout(r,5000))]).finally(()=>{if(!runtimeConnection042)engine?.kill();app.quit();});});

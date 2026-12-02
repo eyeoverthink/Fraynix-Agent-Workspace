@@ -1,0 +1,82 @@
+.tool-runner-v2-dialog {
+  width: min(600px, 92vw);
+  max-height: 86vh;
+}
+.trv2-desc {
+  margin: 2px 0 0;
+  font-size: 12px;
+  opacity: 0.85;
+}
+.trv2-head-right {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.trv2-risk {
+  font-size: 10px;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: rgba(16, 185, 129, 0.22);
+  color: #6ee7b7;
+  font-weight: 600;
+}
+.trv2-risk.workspace_write {
+  background: rgba(245, 158, 11, 0.24);
+  color: #fde68a;
+}
+.trv2-risk.execution {
+  background: rgba(239, 68, 68, 0.24);
+  color: #fca5a5;
+}
+.trv2-form {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 8px;
+}
+.trv2-fields {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.trv2-field {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  font-size: 12px;
+}
+.trv2-check {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+}
+.trv2-field textarea {
+  font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+  font-size: 12px;
+}
+.trv2-empty {
+  margin: 0;
+  font-size: 12px;
+  opacity: 0.78;
+}
+.trv2-actions {
+  display: flex;
+  gap: 8px;
+}
+.trv2-status {
+  margin: 0;
+  font-size: 12px;
+  color: #99f6e4;
+}
+.trv2-output {
+  margin: 0;
+  padding: 8px;
+  border-radius: 6px;
+  background: rgba(6, 12, 16, 0.85);
+  max-height: 240px;
+  overflow-y: auto;
+  white-space: pre-wrap;
+  word-break: break-word;
+  font-size: 11px;
+}

@@ -1,0 +1,83 @@
+.compute-v2-panel {
+  margin: 6px 0;
+  border: 1px solid rgba(130, 180, 175, 0.22);
+  border-radius: 8px;
+  padding: 6px 8px;
+  background: rgba(16, 29, 34, 0.45);
+  font-size: 12px;
+}
+.compute-v2-panel summary {
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-weight: 600;
+}
+.compute-v2-badge {
+  font-size: 10px;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: rgba(20, 184, 166, 0.22);
+  color: #5eead4;
+  letter-spacing: 0.04em;
+}
+.compute-v2-badge.cpu {
+  background: rgba(245, 158, 11, 0.2);
+  color: #fcd34d;
+}
+.compute-v2-body {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-top: 8px;
+}
+.compute-v2-check {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.compute-v2-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+}
+.compute-v2-grid label,
+.compute-v2-field {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  font-size: 11px;
+}
+.compute-v2-actions {
+  display: flex;
+  gap: 6px;
+}
+.compute-v2-status {
+  margin: 0;
+  font-size: 11px;
+  opacity: 0.85;
+}
+.v2-stream-preview {
+  margin: 4px 0 6px;
+  padding: 6px 8px;
+  border-radius: 8px;
+  border: 1px solid rgba(94, 234, 212, 0.25);
+  background: rgba(12, 24, 29, 0.72);
+  font-size: 11px;
+}
+.v2-stream-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 4px;
+  color: #99f6e4;
+}
+.v2-stream-preview pre {
+  margin: 0;
+  max-height: 96px;
+  overflow-y: auto;
+  white-space: pre-wrap;
+  word-break: break-word;
+  font-size: 11px;
+  line-height: 1.35;
+}

@@ -15,12 +15,34 @@ import java.util.*;
 /** Observes live local services; inference uses the existing Fraynix model adapter. */
 public final class FactoryModelService {
     private final String primary;
+    private final Set<String> openAiEndpoints = java.util.concurrent.ConcurrentHashMap.newKeySet();
     private record CapabilityCheck(Set<String> capabilities,String source,String reason,long checkedAt,int systemContextEstimate) {}
     private final Map<String,CapabilityCheck> checks=new java.util.concurrent.ConcurrentHashMap<>();
     public FactoryModelService() { this("http://127.0.0.1:11434"); }
     public FactoryModelService(String primary) {
         if (!loopback(primary)) throw new IllegalArgumentException("Only local endpoints are supported");
         this.primary = primary;
+        String envEndpoints = System.getenv("FRAYNIX_OPENAI_LOCAL_ENDPOINTS");
+        if (envEndpoints != null && !envEndpoints.isBlank()) {
+            for (String item : envEndpoints.split(",")) {
+                if (OpenAiCompatibleClient.isLoopback(item)) openAiEndpoints.add(OpenAiCompatibleClient.normalizeBase(item));
+            }
+        }
+    }
+    public void setOpenAiEndpoints(Collection<String> endpoints) {
+        Set<String> validated = new LinkedHashSet<>();
+        if (endpoints != null) {
+            for (String ep : endpoints) {
+                if (ep == null || ep.isBlank()) continue;
+                validated.add(OpenAiCompatibleClient.normalizeBase(ep));
+            }
+        }
+        openAiEndpoints.clear();
+        openAiEndpoints.addAll(validated);
+    }
+    public List<String> openAiEndpoints() { return List.copyOf(openAiEndpoints); }
+    public static boolean isOpenAiCompatible(Model model) {
+        return model != null && model.source() != null && model.source().startsWith("openai-compatible@");
     }
     public record Store(String endpoint, boolean online, String status, int advertised, int loaded) {}
     public record Model(String name, String endpoint, String family, String parameters, String quantization,
@@ -101,6 +123,24 @@ public final class FactoryModelService {
                 chatReady, ps != null, check.source().isEmpty()?row.optString("sourcePath","Advertised by "+endpoint):check.source(),
                 check.capabilities(),chatReady?"Chat completion verified":check.reason(),check.systemContextEstimate()));
         }
+        for (String oaiEndpoint : openAiEndpoints) {
+            try {
+                List<JSONObject> advertised = OpenAiCompatibleClient.listModels(oaiEndpoint);
+                stores.add(new Store(oaiEndpoint, true, "Online (OpenAI-compatible)", advertised.size(), advertised.size()));
+                for (JSONObject item : advertised) {
+                    String id = item.getString("id");
+                    boolean embedOnly = id.toLowerCase(Locale.ROOT).contains("embed");
+                    Set<String> caps = embedOnly ? Set.of("embedding") : Set.of("completion", "tools");
+                    int ctx = item.optInt("max_model_len", item.optInt("context_length", 32768));
+                    String family = item.optString("owned_by", "openai-compatible");
+                    models.add(new Model(id, oaiEndpoint, family, "local", "local",
+                        0L, 0L, ctx, !embedOnly, true, "openai-compatible@" + oaiEndpoint,
+                        caps, embedOnly ? "Embedding model (OpenAI-compatible)" : "OpenAI-compatible local server", 0));
+                }
+            } catch (Exception error) {
+                stores.add(new Store(oaiEndpoint, false, "OpenAI-compatible: " + error.getMessage(), 0, 0));
+            }
+        }
         models.sort(Comparator.comparing(Model::name, String.CASE_INSENSITIVE_ORDER));
         return new Snapshot(Instant.now(), stores, models, warning);
     }
@@ -131,11 +171,56 @@ public final class FactoryModelService {
         checkRoute(model);return OllamaIntegration.localService(model.endpoint()).manageModel(model.name(),load,settings,control);
     }
     public OllamaIntegration.StreamReply toolChat(Model model,List<Map<String,String>> messages,ModelRunSettings settings,OllamaIntegration.RequestControl control,JSONArray tools) throws IOException {
+        return toolChat(model,messages,settings,control,tools,ignored->{});
+    }
+    public OllamaIntegration.StreamReply toolChat(Model model,List<Map<String,String>> messages,ModelRunSettings settings,OllamaIntegration.RequestControl control,JSONArray tools,java.util.function.Consumer<OllamaIntegration.StreamUpdate> listener) throws IOException {
         checkRoute(model);if(!model.capabilities().contains("tools"))throw new IllegalArgumentException("This model does not advertise native tool calling");
-        return OllamaIntegration.localService(model.endpoint()).toolChat(model.name(),messages,settings,control,tools);
+        if (isOpenAiCompatible(model)) {
+            List<AgentChatProtocol.ChatMessage> chatMessages = new ArrayList<>();
+            for (var m : messages) chatMessages.add(new AgentChatProtocol.ChatMessage(m.get("role"), m.get("content"), List.of(), "", ""));
+            var reply = OpenAiCompatibleClient.agentChat(model.endpoint(), model.name(), chatMessages, settings, control, tools,
+                delta -> { if (listener != null) listener.accept(new OllamaIntegration.StreamUpdate(delta.content(), delta.thinking(), delta.frames(), delta.reportedModel(), delta.done())); });
+            if (reply.toolCalls().isEmpty()) throw new IOException("The model returned no native tool call. No answer or reasoning text was executed.");
+            var first = reply.toolCalls().get(0);
+            String payload = new JSONObject().put("tool", first.name()).put("args", first.arguments()).toString();
+            return new OllamaIntegration.StreamReply(payload, reply.thinking(), reply.evidence());
+        }
+        return OllamaIntegration.localService(model.endpoint()).toolChat(model.name(),messages,settings,control,tools,listener);
+    }
+    public AgentChatProtocol.AgentChatReply agentChat(
+            Model model,
+            List<AgentChatProtocol.ChatMessage> messages,
+            ModelRunSettings settings,
+            OllamaIntegration.RequestControl control,
+            JSONArray tools,
+            java.util.function.Consumer<AgentChatProtocol.AgentStreamDelta> listener) throws IOException {
+        checkRoute(model);
+        if (tools != null && !tools.isEmpty() && !model.capabilities().contains("tools")) {
+            throw new IllegalArgumentException("This model does not advertise native tool calling");
+        }
+        if (isOpenAiCompatible(model)) {
+            return OpenAiCompatibleClient.agentChat(model.endpoint(), model.name(), messages, settings, control, tools, listener);
+        }
+        return OllamaIntegration.localService(model.endpoint()).agentChat(model.name(), messages, settings, control, tools, listener);
+    }
+    public AgentChatProtocol.EmbeddingResult embed(
+            Model model,
+            List<String> inputs,
+            int keepAliveSeconds,
+            OllamaIntegration.RequestControl control) throws IOException {
+        if (model == null || !loopback(model.endpoint())) throw new IllegalArgumentException("Select a local model");
+        if (isOpenAiCompatible(model)) {
+            return OpenAiCompatibleClient.embed(model.endpoint(), model.name(), inputs, control);
+        }
+        return OllamaIntegration.localService(model.endpoint()).embed(model.name(), inputs, keepAliveSeconds, control);
     }
     private void checkRoute(Model model) {
         if(!model.available()||!loopback(model.endpoint()))throw new IllegalArgumentException("Select an available local model");
+        if(isOpenAiCompatible(model)) {
+            if(!openAiEndpoints.contains(OpenAiCompatibleClient.normalizeBase(model.endpoint())))
+                throw new IllegalStateException("Local OpenAI-compatible endpoint is no longer configured; refresh services");
+            return;
+        }
         if(!LocalModelCatalog.endpointForModel(model.name(),primary).equals(model.endpoint()))throw new IllegalStateException("Model routing changed; refresh services");
     }
     private CapabilityCheck capabilities(String endpoint,String name,String digest) {
