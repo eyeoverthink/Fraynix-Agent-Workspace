@@ -158,6 +158,28 @@ final class AgencyPermissionPolicy {
                 if (this.workspaceRoots.isEmpty()) this.workspaceRoots.add(defaultWorkspaceDir.toRealPath());
             }
         }
+        if (patch.has("trustProfile")) {
+            String prof = patch.getString("trustProfile").trim().toLowerCase(java.util.Locale.ROOT);
+            switch (prof) {
+                case "read_only" -> {
+                    this.readMode = "auto";
+                    this.writeMode = "deny";
+                    this.shellMode = "deny";
+                    this.sessionApprovedTools.clear();
+                }
+                case "supervised" -> {
+                    this.readMode = "auto";
+                    this.writeMode = "approve";
+                    this.shellMode = "approve";
+                }
+                case "autonomous_sandbox" -> {
+                    this.readMode = "auto";
+                    this.writeMode = "auto";
+                    this.shellMode = "approve";
+                }
+                default -> throw new IllegalArgumentException("trustProfile must be read_only, supervised, or autonomous_sandbox");
+            }
+        }
         if (patch.optBoolean("clearSessionApprovals", false)) {
             sessionApprovedTools.clear();
         }

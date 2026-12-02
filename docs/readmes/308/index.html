@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Fraynix 308 · Offline Private-Model Agency Suite &amp; Project NOMAD Bridge</title>
+<style>
+body {background:#101923;color:#e7f0f5;font:16px/1.55 system-ui;margin:0}
+main {max-width:68rem;margin:auto;padding:clamp(16px,5vw,45px)}
+a {color:#9be4d3} h1 {line-height:1.12;font-size:clamp(2rem,5vw,3rem)}
+h2 {margin-top:2rem;border-bottom:1px solid #26394c;padding-bottom:.35rem}
+nav {display:flex;gap:1rem;flex-wrap:wrap;margin:1rem 0 1.5rem}
+.grid {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,18rem),1fr));gap:1rem;margin:1.25rem 0}
+.card {background:#162230;border:1px solid #2d4257;border-radius:10px;padding:1rem}
+.card h3 {margin:.1rem 0 .4rem;color:#9be4d3;font-size:1.05rem}
+.card p {margin:0;color:#cfe0ea;font-size:.94rem}
+code {background:#0b121a;padding:.12rem .35rem;border-radius:4px;font-size:.9em}
+input,select {font:inherit;max-width:100%;margin:.3rem 0;padding:.45rem .6rem;background:#0d151e;color:#e7f0f5;border:1px solid #3b5064;border-radius:6px}
+li {overflow-wrap:anywhere;margin:.2rem 0}
+</style>
+<main>
+<h1>Edition 308 — Offline Private-Model Agency Suite &amp; Project NOMAD Bridge</h1>
+<p>Phases 10–14 add first-class 3D/Spatial v2 tools, parametric room generation, built-in sample loading, visual green/red diff approval cards, automatic rollback checkpoints, live Ollama VRAM monitoring, Planner→Worker→Critic teams with schema-guided tool repair, next-gen AST/Office RAG, a loopback Project NOMAD bridge (Kiwix, Qdrant, FlatNotes), vision pixel diffing, 100% offline voice, trust profiles, and signed <code>.fraynix-pack</code> bundles.</p>
+<nav>
+  <a href="../../../README.md">Main README</a>
+  <a href="../../../README-308.md">Edition 308 guide</a>
+  <a href="../307/index.html">Edition 307</a>
+  <a href="../INDEX.md">All editions</a>
+  <a href="../../INSTALL.md">Install guide</a>
+</nav>
+<div class="grid">
+  <div class="card"><h3>Phase 10 · Spatial Tools &amp; Samples</h3><p><code>env.createRoom</code>, <code>env.floorplanCut</code>, <code>env.extrudePlan</code>, <code>env.heightLayers</code>, <code>env.importGlb</code>, and one-click sample loading in Environment.</p></div>
+  <div class="card"><h3>Phase 11 · Visual Diffs, Undo &amp; VRAM</h3><p>Unified line diffs on approvals, atomic rollback checkpoints (<code>fs.revert</code>), session approvals, live Ollama <code>/api/ps</code> VRAM Unload, and context budget bar.</p></div>
+  <div class="card"><h3>Phase 12 · Critic Teams &amp; Repair</h3><p><code>agent.team</code> Planner→Workers→Critic revision loop (with optional <code>git worktree</code> isolation) and schema-guided tool repair for 8B–14B models.</p></div>
+  <div class="card"><h3>Phase 13 · Next-Gen RAG &amp; NOMAD</h3><p>Pure-Java <code>.docx</code>/<code>.xlsx</code>/<code>.epub</code>/<code>.html</code>, AST code chunking, two-stage reranking, plus loopback Project NOMAD Kiwix/Qdrant/FlatNotes tools.</p></div>
+  <div class="card"><h3>Phase 14 · Vision, Voice &amp; Packs</h3><p><code>vision.v2.diff</code> pixel diffing, offline TTS/STT (<code>LocalVoiceServiceV2</code>), Trust Profiles, process-tree sandboxing, and SHA-256 verified <code>.fraynix-pack</code> bundles.</p></div>
+</div>
+</main></html>

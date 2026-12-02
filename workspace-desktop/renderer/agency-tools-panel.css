@@ -135,3 +135,11 @@
   flex-wrap: wrap;
   gap: 6px;
 }
+
+.v2-diff-box{max-height:190px;overflow:auto;border:1px solid #2b4452;border-radius:6px;background:#0a1216;font:11.5px/1.4 ui-monospace,Consolas,monospace;margin:6px 0}
+.v2-diff-summary{padding:4px 8px;background:#12222c;color:#9be4d3;font-weight:600;border-bottom:1px solid #203642}
+.v2-diff-line{padding:1px 8px;white-space:pre-wrap;word-break:break-word}
+.v2-diff-line.add{background:rgba(46,160,67,0.18);color:#9bf0a8}
+.v2-diff-line.del{background:rgba(248,81,73,0.18);color:#ffb3ad}
+.v2-diff-line.hunk{background:rgba(88,166,255,0.12);color:#79c0ff}
+.v2-diff-line.ctx{color:#9ab2be}

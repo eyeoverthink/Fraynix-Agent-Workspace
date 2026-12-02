@@ -102,7 +102,11 @@ export function createAgentV2Panel({ request, message, notice }) {
       return;
     }
     trace.hidden = false;
-    $('v2-step-summary').textContent = `${sorted.length} turn${sorted.length === 1 ? '' : 's'} · ${activeStatus}`;
+    const estChars = sorted.reduce((acc, s) => acc + JSON.stringify(s).length, 0);
+    const estTok = Math.max(1, Math.round(estChars / 4));
+    const maxCtx = Number(document.getElementById('compute-v2-ctx')?.value || 32768);
+    const pct = Math.min(100, Math.round((estTok / maxCtx) * 100));
+    $('v2-step-summary').textContent = `${sorted.length} turn${sorted.length === 1 ? '' : 's'} · ~${estTok >= 1000 ? (estTok / 1000).toFixed(1) + 'K' : estTok}/${Math.round(maxCtx / 1024)}K ctx (${pct}%) · ${activeStatus}`;
 
     for (const step of sorted) {
       const card = document.createElement('div');
@@ -142,6 +146,25 @@ export function createAgentV2Panel({ request, message, notice }) {
           const pre = document.createElement('pre');
           pre.textContent = JSON.stringify({ args: tc.args, result: res?.output?.result || res?.output?.error || res?.output || null }, null, 2).slice(0, 1400);
           row.append(summary, pre);
+          const cpId = res?.output?.result?.checkpointId;
+          if (cpId && status === 'ok') {
+            const undoBtn = document.createElement('button');
+            undoBtn.type = 'button';
+            undoBtn.className = 'quiet v2-undo-btn';
+            undoBtn.textContent = 'Undo edit';
+            undoBtn.onclick = async () => {
+              undoBtn.disabled = true;
+              try {
+                const rv = await request('v2:checkpointsRevert', { checkpointId: cpId });
+                undoBtn.textContent = rv.action === 'deleted_new_file' ? 'Removed' : 'Reverted ✓';
+                notice?.(`Reverted ${tc.name} (${cpId})`);
+              } catch (e) {
+                undoBtn.disabled = false;
+                notice?.(e.message);
+              }
+            };
+            row.append(undoBtn);
+          }
           card.append(row);
         }
       }

@@ -921,6 +921,7 @@ host.onEvent(({type,value})=>{
   agentV2Panel.onEvent(type,value);
   skillsV2Panel.onEvent(type,value);
   agencySuiteV2.onEvent(type,value);
+  if(type==='v2Event'&&value?.type==='agency.v2.environment'&&value?.data?.environmentId)environment.load(value.data.environmentId,true).catch(()=>{});
   if(type==='state'){document.querySelector('.edition').textContent=value.network?.enabled?'OFFLINE / GUARDED':'LOCAL / 01';computePanel.syncFromState(value);agencyToolsPanel.syncFromState(value);skillsV2Panel.syncFromState(value);agencySuiteV2.syncFromState(value);}
   if(type==='run')for(const element of document.querySelectorAll('#scene-lab input,#scene-lab button,#scene-lab select'))element.disabled=value.active;
   if(type==='state'){renderState(value);shell.updateContext();}

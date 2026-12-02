@@ -5,7 +5,7 @@ export function createAgencySuiteV2({ request, notice }) {
 
   const summary = document.createElement('summary');
   const sumTitle = document.createElement('span');
-  sumTitle.textContent = 'Memory Vault, Automations & Router';
+  sumTitle.textContent = 'Memory, Automations, Router & NOMAD';
   const sumBadge = document.createElement('span');
   sumBadge.id = 'suite-v2-badge';
   sumBadge.className = 'suite-v2-badge';
@@ -19,7 +19,7 @@ export function createAgencySuiteV2({ request, notice }) {
   tabs.className = 'suite-v2-tabs';
   const panes = {};
   const tabBtns = {};
-  for (const [id, label] of [['memory', 'Memory'], ['automations', 'Automations'], ['router', 'Model Router']]) {
+  for (const [id, label] of [['memory', 'Memory'], ['automations', 'Automations'], ['router', 'Router'], ['ecosystem', 'NOMAD & Packs']]) {
     const b = document.createElement('button');
     b.type = 'button';
     b.className = id === 'memory' ? 'selected' : '';
@@ -110,7 +110,77 @@ export function createAgencySuiteV2({ request, notice }) {
   routerStatus.className = 'suite-v2-muted';
   panes.router.append(routerGrid, routerSaveBtn, routerStatus);
 
-  body.append(tabs, panes.memory, panes.automations, panes.router);
+  // --- Tab 4: Project NOMAD Loopback Bridge, Trust Profiles, Offline Voice & .fraynix-pack ---
+  const trustLabel = document.createElement('label');
+  const trustSpan = document.createElement('span');
+  trustSpan.textContent = 'Trust profile';
+  const trustSel = document.createElement('select');
+  for (const [v, t] of [['supervised', 'Supervised Builder (writes & shell ask)'], ['read_only', 'Read-Only Analyst (writes & shell denied)'], ['autonomous_sandbox', 'Autonomous Sandbox (auto writes w/ Undo, shell asks)']]) {
+    const o = document.createElement('option'); o.value = v; o.textContent = t; trustSel.append(o);
+  }
+  const trustApplyBtn = document.createElement('button');
+  trustApplyBtn.type = 'button';
+  trustApplyBtn.className = 'quiet';
+  trustApplyBtn.textContent = 'Apply profile';
+  const trustRow = document.createElement('div');
+  trustRow.className = 'suite-v2-row';
+  trustLabel.append(trustSpan, trustSel);
+  trustRow.append(trustLabel, trustApplyBtn);
+
+  const nomadInputs = {};
+  const nomadGrid = document.createElement('div');
+  nomadGrid.className = 'suite-v2-router-grid';
+  for (const [key, lblText, ph] of [
+    ['kiwixUrl', 'NOMAD Kiwix', 'http://127.0.0.1:8090'],
+    ['qdrantUrl', 'NOMAD Qdrant', 'http://127.0.0.1:6333'],
+    ['flatNotesUrl', 'NOMAD FlatNotes', 'http://127.0.0.1:8085'],
+    ['commandCenterUrl', 'NOMAD Center', 'http://127.0.0.1:8080'],
+  ]) {
+    const l = document.createElement('label');
+    const s = document.createElement('span');
+    s.textContent = lblText;
+    const inp = document.createElement('input');
+    inp.type = 'text';
+    inp.placeholder = ph;
+    inp.value = ph;
+    nomadInputs[key] = inp;
+    l.append(s, inp);
+    nomadGrid.append(l);
+  }
+  const nomadBar = document.createElement('div');
+  nomadBar.className = 'suite-v2-row';
+  const nomadProbeBtn = document.createElement('button');
+  nomadProbeBtn.type = 'button';
+  nomadProbeBtn.className = 'primary';
+  nomadProbeBtn.textContent = 'Save & probe NOMAD';
+  const voiceTestBtn = document.createElement('button');
+  voiceTestBtn.type = 'button';
+  voiceTestBtn.className = 'quiet';
+  voiceTestBtn.textContent = 'Test offline voice';
+  nomadBar.append(nomadProbeBtn, voiceTestBtn);
+
+  const packBar = document.createElement('div');
+  packBar.className = 'suite-v2-row';
+  const packExportBtn = document.createElement('button');
+  packExportBtn.type = 'button';
+  packExportBtn.className = 'quiet';
+  packExportBtn.textContent = 'Export .fraynix-pack';
+  const packImportInput = document.createElement('input');
+  packImportInput.type = 'file';
+  packImportInput.accept = '.json';
+  packImportInput.hidden = true;
+  const packImportBtn = document.createElement('button');
+  packImportBtn.type = 'button';
+  packImportBtn.className = 'quiet';
+  packImportBtn.textContent = 'Import .fraynix-pack';
+  packBar.append(packExportBtn, packImportBtn, packImportInput);
+
+  const ecoStatus = document.createElement('p');
+  ecoStatus.className = 'suite-v2-muted';
+  ecoStatus.textContent = 'Loopback-only Project NOMAD bridge, offline voice & signed agency packs.';
+  panes.ecosystem.append(trustRow, nomadGrid, nomadBar, packBar, ecoStatus);
+
+  body.append(tabs, panes.memory, panes.automations, panes.router, panes.ecosystem);
   details.append(summary, body);
 
   const anchor = document.getElementById('skills-v2-panel') || document.getElementById('agency-v2-tools-panel') || document.getElementById('model');
@@ -319,6 +389,63 @@ export function createAgencySuiteV2({ request, notice }) {
       renderRouter(updated);
       notice?.('Multi-model role routing saved');
     } catch (e) { notice?.(e.message); }
+  };
+
+  trustApplyBtn.onclick = async () => {
+    try {
+      await request('v2:permissions', { patch: { trustProfile: trustSel.value } });
+      ecoStatus.textContent = `Applied trust profile: ${trustSel.value}`;
+      notice?.(`Trust profile switched to ${trustSel.value}`);
+    } catch (e) { ecoStatus.textContent = e.message; }
+  };
+
+  nomadProbeBtn.onclick = async () => {
+    try {
+      const patch = {};
+      for (const [k, inp] of Object.entries(nomadInputs)) if (inp.value.trim()) patch[k] = inp.value.trim();
+      await request('v2:nomadConfig', { patch });
+      const st = await request('v2:nomadStatus');
+      const sv = st.services || {};
+      const cols = (st.qdrantCollections || []).length;
+      ecoStatus.textContent = `NOMAD loopback · Kiwix:${sv.kiwix ? 'ON' : 'off'} · Qdrant:${sv.qdrant ? `ON(${cols})` : 'off'} · FlatNotes:${sv.flatNotes ? 'ON' : 'off'} · Center:${sv.commandCenter ? 'ON' : 'off'}`;
+    } catch (e) { ecoStatus.textContent = e.message; }
+  };
+
+  voiceTestBtn.onclick = async () => {
+    try {
+      const st = await request('v2:voiceStatus');
+      ecoStatus.textContent = `Offline Voice · TTS:${st.ttsBackend} · STT:${st.sttAvailable ? 'whisper ready' : 'install whisper-cli'}`;
+      if (st.ttsAvailable) {
+        await request('v2:voiceSpeak', { text: 'Fraynix offline agency is ready.' });
+      }
+    } catch (e) { ecoStatus.textContent = e.message; }
+  };
+
+  packExportBtn.onclick = async () => {
+    try {
+      const pack = await request('v2:packsExport', { args: { name: 'fraynix-agency-pack' } });
+      const blob = new Blob([JSON.stringify(pack, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `fraynix-agency-pack-${String(pack.payloadSha256 || '').slice(0, 8)}.json`;
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+      ecoStatus.textContent = `Exported signed pack (${pack.counts?.skills || 0} skills, ${pack.counts?.memories || 0} memories, sha256:${String(pack.payloadSha256 || '').slice(0, 10)})`;
+    } catch (e) { ecoStatus.textContent = e.message; }
+  };
+
+  packImportBtn.onclick = () => packImportInput.click();
+  packImportInput.onchange = async () => {
+    const f = packImportInput.files?.[0];
+    packImportInput.value = '';
+    if (!f) return;
+    try {
+      const parsed = JSON.parse(await f.text());
+      const res = await request('v2:packsImport', { pack: parsed });
+      ecoStatus.textContent = `Imported verified pack (${res.imported?.skills || 0} skills, ${res.imported?.memories || 0} memories, ${res.imported?.automations || 0} automations)`;
+      notice?.('Imported verified .fraynix-pack bundle');
+    } catch (e) { ecoStatus.textContent = e.message; }
   };
 
   details.addEventListener('toggle', async () => {

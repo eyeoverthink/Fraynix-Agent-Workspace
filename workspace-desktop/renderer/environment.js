@@ -19,6 +19,8 @@ export class EnvironmentPanel {
         this.root.innerHTML=`
           <div class="environment-toolbar">
             <label class="spatial-file">Import environment GLB<input id="environment-file" type="file" accept=".glb"></label>
+            <select id="environment-sample-select" aria-label="Load bundled sample"><option value="">Load sample…</option></select>
+            <button id="environment-quick-room" type="button" title="Generate a verified 6×4.5m parametric room GLB">Generate 6×4.5m room</button>
             <button id="environment-fit" disabled>Fit scene</button>
             <button id="environment-focus" disabled>Focus selection</button>
             <button id="environment-export" disabled>Export inventory JSON</button>
@@ -67,6 +69,47 @@ export class EnvironmentPanel {
                 await this.load(info.id,true);
             }));
         };
+        this.sampleSelect=this.find('environment-sample-select');
+        this.sampleSelect.onchange=()=>this.run(async()=>{
+            const sampleId=this.sampleSelect.value;
+            this.sampleSelect.value='';
+            if(!sampleId)return;
+            this.tell('Loading sample '+sampleId+'…');
+            const res=await window.workspace.action({type:'v2:samplesLoad',args:{sampleId}});
+            if(res?.environment?.id)await this.load(res.environment.id,true);
+            else if(res?.result?.id)await this.load(res.result.id,true);
+            else if(res?.setup&&this.desk){
+                const area=this.desk.get('desk-setup');
+                if(area)area.value=JSON.stringify(res.setup,null,2);
+                this.tell('Loaded mission setup JSON sample.');
+            }
+        });
+        this.find('environment-quick-room').onclick=()=>this.run(async()=>{
+            this.tell('Generating verified 6×4.5m parametric room GLB…');
+            const res=await window.workspace.action({type:'v2:createRoom',args:{name:'parametric-studio',widthM:6.0,depthM:4.5,wallHeightM:2.6,cellM:0.10}});
+            if(res?.id)await this.load(res.id,true);
+        });
+        this.refreshSamples();
+    }
+
+    async refreshSamples() {
+        try {
+            if(!window.workspace?.action)return;
+            const res=await window.workspace.action({type:'v2:samplesList'});
+            const samples=res?.samples||[];
+            this.sampleSelect.replaceChildren();
+            const first=document.createElement('option');
+            first.value='';
+            first.textContent=samples.length?'Load sample ('+samples.length+')…':'No samples found';
+            this.sampleSelect.appendChild(first);
+            for(const s of samples){
+                if(!['glb','floorplan_png','floorplan_json','desk_setup'].includes(s.kind))continue;
+                const opt=document.createElement('option');
+                opt.value=s.id;
+                opt.textContent=s.title;
+                this.sampleSelect.appendChild(opt);
+            }
+        } catch {}
     }
 
     find(id) {return this.root.querySelector('#'+id);}

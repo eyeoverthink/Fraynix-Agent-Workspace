@@ -35,7 +35,9 @@ export function createComputePanel({ request, onRefresh, notice }) {
       <div class="compute-v2-actions">
         <button id="compute-v2-save" type="button" class="primary">Save &amp; refresh</button>
         <button id="compute-v2-refresh" type="button" class="quiet">Refresh stores</button>
+        <button id="compute-v2-vram-btn" type="button" class="quiet">Check VRAM</button>
       </div>
+      <div id="compute-v2-vram-list" class="compute-v2-vram-list"></div>
       <p id="compute-v2-status" class="compute-v2-status" role="status">GPU enabled · Ollama loopback</p>
     </div>
   `;
@@ -168,8 +170,55 @@ export function createComputePanel({ request, onRefresh, notice }) {
     }
   }
 
+  function renderVram(data) {
+    const box = $('compute-v2-vram-list');
+    if (!box) return;
+    box.replaceChildren();
+    if (!data || !data.online) return;
+    const models = data.models || [];
+    const totalGb = ((data.totalVramBytes || 0) / (1024 ** 3)).toFixed(2);
+    const head = document.createElement('div');
+    head.className = 'compute-v2-status';
+    head.textContent = models.length
+      ? `Resident in VRAM (${totalGb} GB across ${models.length} model${models.length === 1 ? '' : 's'}):`
+      : 'VRAM clear · no Ollama models resident';
+    box.append(head);
+    for (const m of models) {
+      const row = document.createElement('div');
+      row.className = 'compute-v2-vram-row';
+      const label = document.createElement('span');
+      const gb = ((m.vramBytes || m.sizeBytes || 0) / (1024 ** 3)).toFixed(2);
+      label.textContent = `${m.name} · ${gb} GB`;
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'quiet';
+      btn.textContent = 'Unload';
+      btn.onclick = async () => {
+        btn.disabled = true;
+        try {
+          await request('v2:modelsUnload', { model: m.name });
+          await refreshVram();
+          notice?.(`Unloaded ${m.name} from VRAM`);
+        } catch (e) {
+          notice?.(e.message);
+          btn.disabled = false;
+        }
+      };
+      row.append(label, btn);
+      box.append(row);
+    }
+  }
+
+  async function refreshVram() {
+    try {
+      renderVram(await request('v2:modelsVram'));
+    } catch {}
+  }
+
   $('compute-v2-save').onclick = () => save();
   $('compute-v2-refresh').onclick = () => refreshStores();
+  $('compute-v2-vram-btn').onclick = () => refreshVram();
+  details.ontoggle = () => { if (details.open) refreshVram(); };
 
   return {
     syncFromState(state) {
@@ -177,6 +226,7 @@ export function createComputePanel({ request, onRefresh, notice }) {
     },
     onEvent(type, value) {
       if (type === 'v2:model.compute') renderConfig(value);
+      else if (type === 'v2:model.vram') renderVram(value);
       else if (type === 'v2:model.stream') onStreamEvent(value);
     },
   };

@@ -54,42 +54,50 @@ final class SandboxedShellTool {
 
         ProcessBuilder pb = new ProcessBuilder(argv);
         pb.directory(cwd.toFile());
-        // Scrub control-plane credentials from child environment
-        pb.environment().remove("FRAYNIX_WORKSPACE_TOKEN");
-        pb.environment().remove("FRAYNIX_GAME_TOKEN");
+        // Scrub control-plane and cloud credentials from child environment
+        for (String secret : List.of("FRAYNIX_WORKSPACE_TOKEN", "FRAYNIX_GAME_TOKEN",
+                "OPENAI_API_KEY", "ANTHROPIC_API_KEY", "GEMINI_API_KEY", "GITHUB_TOKEN", "GH_TOKEN", "AWS_SECRET_ACCESS_KEY")) {
+            pb.environment().remove(secret);
+        }
 
         long start = System.nanoTime();
         Process proc = pb.start();
-        CompletableFuture<byte[]> stdoutFuture = CompletableFuture.supplyAsync(() -> {
-            try (var in = proc.getInputStream()) { return in.readNBytes(MAX_STDOUT); }
-            catch (IOException e) { return new byte[0]; }
-        });
-        CompletableFuture<byte[]> stderrFuture = CompletableFuture.supplyAsync(() -> {
-            try (var in = proc.getErrorStream()) { return in.readNBytes(MAX_STDERR); }
-            catch (IOException e) { return new byte[0]; }
-        });
+        try {
+            CompletableFuture<byte[]> stdoutFuture = CompletableFuture.supplyAsync(() -> {
+                try (var in = proc.getInputStream()) { return in.readNBytes(MAX_STDOUT); }
+                catch (IOException e) { return new byte[0]; }
+            });
+            CompletableFuture<byte[]> stderrFuture = CompletableFuture.supplyAsync(() -> {
+                try (var in = proc.getErrorStream()) { return in.readNBytes(MAX_STDERR); }
+                catch (IOException e) { return new byte[0]; }
+            });
 
-        boolean finished = proc.waitFor(timeout, TimeUnit.SECONDS);
-        if (!finished) {
+            boolean finished = proc.waitFor(timeout, TimeUnit.SECONDS);
+            if (!finished) {
+                proc.descendants().forEach(ProcessHandle::destroyForcibly);
+                proc.destroyForcibly();
+                throw new IOException("Command timed out after " + timeout + "s");
+            }
+            long durationMs = (System.nanoTime() - start) / 1_000_000;
+            byte[] stdoutBytes = stdoutFuture.get(5, TimeUnit.SECONDS);
+            byte[] stderrBytes = stderrFuture.get(5, TimeUnit.SECONDS);
+            String stdout = new String(stdoutBytes, StandardCharsets.UTF_8);
+            String stderr = new String(stderrBytes, StandardCharsets.UTF_8);
+
+            return new JSONObject()
+                .put("command", command)
+                .put("cwd", cwd.toString())
+                .put("exitCode", proc.exitValue())
+                .put("stdout", stdout)
+                .put("stderr", stderr)
+                .put("stdoutTruncated", stdoutBytes.length >= MAX_STDOUT)
+                .put("stderrTruncated", stderrBytes.length >= MAX_STDERR)
+                .put("durationMs", durationMs)
+                .put("stdoutSha256", WorkspaceFsTools.sha256(stdoutBytes));
+        } finally {
+            // Ensure no orphaned child processes outlive the bounded command
             proc.descendants().forEach(ProcessHandle::destroyForcibly);
-            proc.destroyForcibly();
-            throw new IOException("Command timed out after " + timeout + "s");
+            if (proc.isAlive()) proc.destroyForcibly();
         }
-        long durationMs = (System.nanoTime() - start) / 1_000_000;
-        byte[] stdoutBytes = stdoutFuture.get(5, TimeUnit.SECONDS);
-        byte[] stderrBytes = stderrFuture.get(5, TimeUnit.SECONDS);
-        String stdout = new String(stdoutBytes, StandardCharsets.UTF_8);
-        String stderr = new String(stderrBytes, StandardCharsets.UTF_8);
-
-        return new JSONObject()
-            .put("command", command)
-            .put("cwd", cwd.toString())
-            .put("exitCode", proc.exitValue())
-            .put("stdout", stdout)
-            .put("stderr", stderr)
-            .put("stdoutTruncated", stdoutBytes.length >= MAX_STDOUT)
-            .put("stderrTruncated", stderrBytes.length >= MAX_STDERR)
-            .put("durationMs", durationMs)
-            .put("stdoutSha256", WorkspaceFsTools.sha256(stdoutBytes));
     }
 }

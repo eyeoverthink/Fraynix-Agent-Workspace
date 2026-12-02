@@ -32,6 +32,10 @@ final class WorkspaceFsTools {
     private WorkspaceFsTools() {}
 
     static void registerAll(ToolRegistryV2 registry, AgencyPermissionPolicy policy) {
+        registerAll(registry, policy, null);
+    }
+
+    static void registerAll(ToolRegistryV2 registry, AgencyPermissionPolicy policy, CheckpointStoreV2 checkpoints) {
         registry.register(new ToolRegistryV2.ToolSpec(
             "fs.list",
             "workspace-fs",
@@ -73,7 +77,7 @@ final class WorkspaceFsTools {
             new JSONObject("""
                 {"type":"object","properties":{"path":{"type":"string"},"content":{"type":"string"},"createParents":{"type":"boolean"}},"required":["path","content"],"additionalProperties":false}
                 """),
-            args -> writeFile(policy, args)
+            args -> writeFile(policy, checkpoints, args)
         ));
 
         registry.register(new ToolRegistryV2.ToolSpec(
@@ -84,7 +88,7 @@ final class WorkspaceFsTools {
             new JSONObject("""
                 {"type":"object","properties":{"path":{"type":"string"},"target":{"type":"string"},"replacement":{"type":"string"},"expectedSha256":{"type":"string"},"replaceAll":{"type":"boolean"}},"required":["path","target","replacement"],"additionalProperties":false}
                 """),
-            args -> patchFile(policy, args)
+            args -> patchFile(policy, checkpoints, args)
         ));
 
         registry.register(new ToolRegistryV2.ToolSpec(
@@ -238,7 +242,7 @@ final class WorkspaceFsTools {
             .put("hits", hits);
     }
 
-    private static JSONObject writeFile(AgencyPermissionPolicy policy, JSONObject args) throws IOException {
+    private static JSONObject writeFile(AgencyPermissionPolicy policy, CheckpointStoreV2 checkpoints, JSONObject args) throws IOException {
         Path file = policy.resolveScopedPath(args.getString("path"), true);
         String content = args.getString("content");
         byte[] bytes = content.getBytes(StandardCharsets.UTF_8);
@@ -246,18 +250,26 @@ final class WorkspaceFsTools {
         if (args.optBoolean("createParents", true) && file.getParent() != null) {
             Files.createDirectories(file.getParent());
         }
+        String beforeText = Files.isRegularFile(file) ? Files.readString(file, StandardCharsets.UTF_8) : "";
         String beforeSha = Files.isRegularFile(file) ? sha256(Files.readAllBytes(file)) : "";
+        JSONObject cp = checkpoints == null ? null : checkpoints.captureBefore(file, "fs.write", "Write " + bytes.length + " bytes");
         Path tmp = file.resolveSibling(file.getFileName() + "." + UUID.randomUUID() + ".tmp");
         Files.write(tmp, bytes);
         Files.move(tmp, file, StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING);
-        return new JSONObject()
+        String afterSha = sha256(bytes);
+        JSONObject diff = CheckpointStoreV2.computeDiff(beforeText, content, file.getFileName().toString());
+        if (cp != null) checkpoints.recordAfter(cp.getString("id"), file, afterSha, diff);
+        JSONObject out = new JSONObject()
             .put("path", file.toString())
             .put("bytes", bytes.length)
             .put("beforeSha256", beforeSha)
-            .put("afterSha256", sha256(bytes));
+            .put("afterSha256", afterSha)
+            .put("diff", diff);
+        if (cp != null) out.put("checkpointId", cp.getString("id"));
+        return out;
     }
 
-    private static JSONObject patchFile(AgencyPermissionPolicy policy, JSONObject args) throws IOException {
+    private static JSONObject patchFile(AgencyPermissionPolicy policy, CheckpointStoreV2 checkpoints, JSONObject args) throws IOException {
         Path file = policy.resolveScopedPath(args.getString("path"), false);
         if (!Files.isRegularFile(file)) throw new IOException("File does not exist: " + file);
         byte[] beforeBytes = Files.readAllBytes(file);
@@ -278,14 +290,21 @@ final class WorkspaceFsTools {
         }
         String updated = replaceAll ? original.replace(target, replacement) : replaceFirstLiteral(original, target, replacement);
         byte[] afterBytes = updated.getBytes(StandardCharsets.UTF_8);
+        JSONObject cp = checkpoints == null ? null : checkpoints.captureBefore(file, "fs.patch", "Patch " + file.getFileName());
         Path tmp = file.resolveSibling(file.getFileName() + "." + UUID.randomUUID() + ".tmp");
         Files.write(tmp, afterBytes);
         Files.move(tmp, file, StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING);
-        return new JSONObject()
+        String afterSha = sha256(afterBytes);
+        JSONObject diff = CheckpointStoreV2.computeDiff(original, updated, file.getFileName().toString());
+        if (cp != null) checkpoints.recordAfter(cp.getString("id"), file, afterSha, diff);
+        JSONObject out = new JSONObject()
             .put("path", file.toString())
             .put("replacements", replaceAll ? count : 1)
             .put("beforeSha256", beforeSha)
-            .put("afterSha256", sha256(afterBytes));
+            .put("afterSha256", afterSha)
+            .put("diff", diff);
+        if (cp != null) out.put("checkpointId", cp.getString("id"));
+        return out;
     }
 
     private static JSONObject runGit(AgencyPermissionPolicy policy, String rawPath, List<String> cmd) throws Exception {

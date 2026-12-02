@@ -102,6 +102,7 @@ public final class WorkspaceServer implements AutoCloseable {
     private final LocalComputeConfig computeConfig;
     private final EventStreamBus eventBus = new EventStreamBus();
     private final AgencyPermissionPolicy permissionPolicy;
+    private final CheckpointStoreV2 checkpointsV2;
     private final ToolRegistryV2 toolRegistryV2;
     private final LocalRagStore ragStore;
     private final LocalMcpClient mcpClient;
@@ -110,6 +111,10 @@ public final class WorkspaceServer implements AutoCloseable {
     private final DesktopBridgeV2 desktopBridgeV2;
     private final MemoryVaultV2 memoryVaultV2;
     private final AutomationSchedulerV2 automationsV2;
+    private final SpatialAgencyToolsV2 spatialToolsV2;
+    private final NomadBridgeV2 nomadBridgeV2;
+    private final LocalVoiceServiceV2 voiceServiceV2;
+    private final AgencyPackServiceV2 packServiceV2;
     private final AgentRuntimeV2 agentV2;
     private final FactoryModelService models=new FactoryModelService();
     private volatile FactoryModelService.Snapshot catalog;
@@ -123,11 +128,16 @@ public final class WorkspaceServer implements AutoCloseable {
         this.models.setOpenAiEndpoints(this.computeConfig.openAiEndpoints());
         ScreenVision043.setComputeConfig(this.computeConfig);
         this.permissionPolicy = new AgencyPermissionPolicy(project);
+        this.checkpointsV2 = new CheckpointStoreV2(project, this.permissionPolicy, this.eventBus);
         this.toolRegistryV2 = new ToolRegistryV2(this.permissionPolicy, this.eventBus);
-        WorkspaceFsTools.registerAll(this.toolRegistryV2, this.permissionPolicy);
+        this.toolRegistryV2.attachCheckpoints(this.checkpointsV2);
+        WorkspaceFsTools.registerAll(this.toolRegistryV2, this.permissionPolicy, this.checkpointsV2);
+        this.checkpointsV2.registerTools(this.toolRegistryV2);
         SandboxedShellTool.register(this.toolRegistryV2, this.permissionPolicy);
         this.ragStore = new LocalRagStore(project, this.permissionPolicy, this::embedForRag);
         this.ragStore.registerTools(this.toolRegistryV2);
+        this.nomadBridgeV2 = new NomadBridgeV2(project, this::embedForRag);
+        this.nomadBridgeV2.registerTools(this.toolRegistryV2);
         this.mcpClient = new LocalMcpClient(project, this.permissionPolicy, this.toolRegistryV2, this.eventBus);
         this.skillsV2 = new SkillRegistryV2(project, this.toolRegistryV2, this.eventBus);
         this.modelRouterV2 = new ModelRouterV2(project);
@@ -140,6 +150,9 @@ public final class WorkspaceServer implements AutoCloseable {
         this.agentV2.attachMemory(this.memoryVaultV2);
         this.agentV2.attachRoleResolver((role, fallback) -> this.modelRouterV2.resolve(role, fallback, this.catalog));
         this.automationsV2 = new AutomationSchedulerV2(project, this.permissionPolicy, this.eventBus, this::runAutomationV2);
+        this.voiceServiceV2 = new LocalVoiceServiceV2(project, this.permissionPolicy);
+        this.voiceServiceV2.registerTools(this.toolRegistryV2);
+        this.packServiceV2 = new AgencyPackServiceV2(this.skillsV2, this.memoryVaultV2, this.automationsV2, this.modelRouterV2, this.nomadBridgeV2);
         CompletableFuture.runAsync(this.mcpClient::connectEnabledOnStartup);
         media = new SpriteWorkshop(project);
         tiles = new TileWorkshop(project);
@@ -153,6 +166,8 @@ public final class WorkspaceServer implements AutoCloseable {
         floorPlans = new EnvironmentFloorPlan(environments);
         heightLayers = new EnvironmentHeightLayers(project, environments);
         deskRecording = new DeskRecordingMission(project,environments);
+        this.spatialToolsV2 = new SpatialAgencyToolsV2(project, environments, floorPlans, heightLayers, this.permissionPolicy, this.eventBus);
+        this.spatialToolsV2.registerTools(this.toolRegistryV2);
         if(token==null||token.length()<32)throw new IllegalArgumentException("A private session capability is required");
         this.token=token;this.persistentHost=persistentHost;store=new WorkspaceStore(project);requestWorkbench=new RequestWorkbench(project,store);learning=new LearningStore(project);
         classificationRouting = new ClassifiedProcedurePlan(project, requestWorkbench);
@@ -280,6 +295,20 @@ public final class WorkspaceServer implements AutoCloseable {
                         case "/api/v2/automations/toggle"->automationsV2.toggle(input.getString("id"),input.getBoolean("enabled"));
                         case "/api/v2/automations/run"->automationsV2.runNow(input.getString("id"));
                         case "/api/v2/router/config"->routerConfigV2(input);
+                        case "/api/v2/samples/list"->spatialToolsV2.listSamples();
+                        case "/api/v2/samples/load"->spatialToolsV2.loadSample(input);
+                        case "/api/v2/env/create-room"->spatialToolsV2.createRoom(input);
+                        case "/api/v2/checkpoints/list"->checkpointsV2.list(input.optInt("limit",25));
+                        case "/api/v2/checkpoints/revert"->checkpointsV2.revert(input.getString("checkpointId"));
+                        case "/api/v2/models/vram"->modelsVramV2();
+                        case "/api/v2/models/unload"->modelsUnloadV2(input);
+                        case "/api/v2/nomad/status"->nomadBridgeV2.status();
+                        case "/api/v2/nomad/config"->nomadBridgeV2.updateConfig(input);
+                        case "/api/v2/voice/status"->voiceServiceV2.status();
+                        case "/api/v2/voice/config"->voiceServiceV2.updateConfig(input);
+                        case "/api/v2/voice/speak"->voiceServiceV2.speak(input.getString("text"),input.optInt("rate",0));
+                        case "/api/v2/packs/export"->packServiceV2.exportPack(input);
+                        case "/api/v2/packs/import"->packServiceV2.importPack(input);
                         default->throw new IllegalArgumentException("Unknown v2 API operation: "+route);
                     };send(exchange,200,result);return;
                 }
@@ -1861,6 +1890,20 @@ public final class WorkspaceServer implements AutoCloseable {
             return new JSONObject().put("call", new JSONObject(reply.text())).put("provider", provider);
         } finally { requests.remove(requestId); }
     }
+    private JSONObject modelsVramV2() {
+        JSONObject ps = new OllamaIntegration(false).listRunningModels();
+        ps.put("contextLength", computeConfig.contextLength());
+        ps.put("cpuOnly", computeConfig.cpuOnly());
+        return ps;
+    }
+
+    private JSONObject modelsUnloadV2(JSONObject input) {
+        String model = input.optString("model", "").trim();
+        JSONObject res = new OllamaIntegration(false).unloadModel(model);
+        eventBus.publish("model.vram", modelsVramV2());
+        return res;
+    }
+
     private JSONObject plan(JSONObject input)throws Exception{return plan(input,false);}
     private JSONObject plan(JSONObject input,boolean javaOwned) throws Exception {
         if(catalog==null)throw new IllegalStateException("Local models are still being discovered");

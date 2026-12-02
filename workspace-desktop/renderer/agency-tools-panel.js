@@ -175,6 +175,22 @@ export function createAgencyToolsPanel({ request, notice }) {
     head.append(titleEl, metaEl);
     const preview = document.createElement('pre');
     preview.textContent = item.preview || JSON.stringify(item.args, null, 2);
+    let diffEl = null;
+    if (item.diff && Array.isArray(item.diff.lines) && item.diff.lines.length) {
+      diffEl = document.createElement('div');
+      diffEl.className = 'v2-diff-box';
+      const sum = document.createElement('div');
+      sum.className = 'v2-diff-summary';
+      sum.textContent = `${item.diff.label || item.tool} · ${item.diff.summary || ''}${item.diff.truncated ? ' (truncated)' : ''}`;
+      diffEl.append(sum);
+      for (const ln of item.diff.lines) {
+        const row = document.createElement('div');
+        const op = ln.op || ' ';
+        row.className = 'v2-diff-line ' + (op === '+' ? 'add' : op === '-' ? 'del' : op === '@' ? 'hunk' : 'ctx');
+        row.textContent = `${op} ${ln.text ?? ''}`;
+        diffEl.append(row);
+      }
+    }
     const bar = document.createElement('div');
     bar.className = 'v2-approval-actions';
     for (const [label, decision, cls] of [['Approve once', 'approve', 'primary'], ['Approve for session', 'approve_session', 'quiet'], ['Deny', 'deny', 'quiet']]) {
@@ -194,7 +210,7 @@ export function createAgencyToolsPanel({ request, notice }) {
       };
       bar.append(btn);
     }
-    approvalBox.append(head, preview, bar);
+    approvalBox.append(head, diffEl || preview, bar);
   }
 
   async function updatePermissions(patch) {

@@ -1667,6 +1667,20 @@ ipcMain.handle('workspace:request',async(event,input)=>{
     case 'v2:automationsToggle':return api('/api/v2/automations/toggle',{id:input.id,enabled:Boolean(input.enabled)});
     case 'v2:automationsRun':return api('/api/v2/automations/run',{id:input.id});
     case 'v2:routerConfig':return api('/api/v2/router/config',input.patch||{});
+    case 'v2:samplesList':return api('/api/v2/samples/list',{});
+    case 'v2:samplesLoad':return api('/api/v2/samples/load',input.args||{});
+    case 'v2:createRoom':return api('/api/v2/env/create-room',input.args||{});
+    case 'v2:checkpointsList':return api('/api/v2/checkpoints/list',{limit:input.limit||25});
+    case 'v2:checkpointsRevert':return api('/api/v2/checkpoints/revert',{checkpointId:input.checkpointId});
+    case 'v2:modelsVram':return api('/api/v2/models/vram',{});
+    case 'v2:modelsUnload':return api('/api/v2/models/unload',{model:input.model});
+    case 'v2:nomadStatus':return api('/api/v2/nomad/status',{});
+    case 'v2:nomadConfig':return api('/api/v2/nomad/config',input.patch||{});
+    case 'v2:voiceStatus':return api('/api/v2/voice/status',{});
+    case 'v2:voiceConfig':return api('/api/v2/voice/config',input.patch||{});
+    case 'v2:voiceSpeak':return api('/api/v2/voice/speak',{text:input.text,rate:input.rate||0});
+    case 'v2:packsExport':return api('/api/v2/packs/export',input.args||{});
+    case 'v2:packsImport':return api('/api/v2/packs/import',input.pack||{});
     default:throw Error('Unknown workspace operation');
   }
   } finally {if(manual)manualBusy=false;}

@@ -174,6 +174,7 @@ final class LocalComputeConfig {
     synchronized int visionKeepAliveSeconds() { return visionKeepAliveSeconds; }
     synchronized long visionMaxBytes() { return visionMaxBytes; }
     synchronized int keepAliveSeconds() { return keepAliveSeconds; }
+    synchronized int contextLength() { return contextLength; }
     synchronized List<String> openAiEndpoints() { return List.copyOf(openAiEndpoints); }
 
     synchronized ModelRunSettings planSettings(FactoryModelService.Model model, boolean creationOutput) {

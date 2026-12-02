@@ -260,6 +260,17 @@ final class AgentRuntimeV2 implements AutoCloseable {
                 """),
             this::runParallelSubagents
         ));
+
+        registry.register(new ToolRegistryV2.ToolSpec(
+            "agent.team",
+            "agent",
+            "Run a Planner -> Parallel Workers -> Critic/Verifier multi-agent team pipeline with optional git worktree isolation and automatic critic-guided revision.",
+            AgencyPermissionPolicy.RiskTier.READ_ONLY,
+            new JSONObject("""
+                {"type":"object","properties":{"goal":{"type":"string"},"tasks":{"type":"array","minItems":1,"maxItems":6,"items":{"type":"object","properties":{"goal":{"type":"string"},"role":{"type":"string"},"model":{"type":"string"},"maxSteps":{"type":"integer","minimum":1,"maximum":8}},"required":["goal"]}},"criticRole":{"type":"string"},"criticModel":{"type":"string"},"maxRevisions":{"type":"integer","minimum":0,"maximum":2},"isolateWorktree":{"type":"boolean"}},"required":["goal","tasks"],"additionalProperties":false}
+                """),
+            this::runTeamWithCritic
+        ));
     }
 
     JSONObject start(JSONObject input) throws Exception {
@@ -604,9 +615,20 @@ final class AgentRuntimeV2 implements AutoCloseable {
     }
 
     private JSONObject invokeSingleTool(Session session, AgentChatProtocol.ToolCall tc) {
+        ToolRegistryV2.ToolSpec spec = registry.get(tc.name());
+        JSONObject argsToUse = tc.arguments() == null ? new JSONObject() : new JSONObject(tc.arguments().toString());
+        boolean coerced = false;
+        if (spec != null) {
+            JSONObject repaired = coerceArgsToSchema(spec.parametersSchema(), argsToUse);
+            if (!repaired.toString().equals(argsToUse.toString())) {
+                argsToUse = repaired;
+                coerced = true;
+            }
+        }
         try {
             // If a model calls tools.search, dynamically unlock returned tools for this session
-            JSONObject out = registry.execute(tc.name(), tc.arguments(), false, "");
+            JSONObject out = registry.execute(tc.name(), argsToUse, false, "");
+            if (coerced) out.put("schemaRepaired", true);
             if ("tools.search".equals(tc.name()) && "ok".equals(out.optString("status"))) {
                 JSONArray found = out.getJSONObject("result").optJSONArray("tools");
                 if (found != null) {
@@ -619,11 +641,54 @@ final class AgentRuntimeV2 implements AutoCloseable {
             }
             return out;
         } catch (Exception err) {
-            return new JSONObject()
+            JSONObject errJson = new JSONObject()
                 .put("status", "error")
                 .put("tool", tc.name())
                 .put("error", String.valueOf(err.getMessage()));
+            if (spec != null && err instanceof IllegalArgumentException) {
+                errJson.put("expectedSchema", spec.parametersSchema());
+                errJson.put("repairHint", "Fix the tool arguments to match expectedSchema exactly and retry the call.");
+            }
+            return errJson;
         }
+    }
+
+    /** Phase 12: Safe type coercion & unknown-key cleanup for 8B-14B local models. */
+    static JSONObject coerceArgsToSchema(JSONObject schema, JSONObject raw) {
+        JSONObject out = raw == null ? new JSONObject() : new JSONObject(raw.toString());
+        if (schema == null) return out;
+        JSONObject props = schema.optJSONObject("properties");
+        boolean disallowExtra = schema.has("additionalProperties") && !schema.optBoolean("additionalProperties", true);
+        if (props != null && disallowExtra) {
+            for (String key : new ArrayList<>(out.keySet())) {
+                if (!props.has(key)) out.remove(key);
+            }
+        }
+        if (props != null) {
+            for (String key : new ArrayList<>(out.keySet())) {
+                JSONObject prop = props.optJSONObject(key);
+                if (prop == null) continue;
+                String expectedType = prop.optString("type", "");
+                Object val = out.opt(key);
+                if (val instanceof String s) {
+                    String trimmed = s.trim();
+                    try {
+                        if ("integer".equals(expectedType) && trimmed.matches("-?\\d+")) {
+                            out.put(key, Integer.parseInt(trimmed));
+                        } else if ("number".equals(expectedType) && trimmed.matches("-?\\d+(?:\\.\\d+)?")) {
+                            out.put(key, Double.parseDouble(trimmed));
+                        } else if ("boolean".equals(expectedType) && ("true".equalsIgnoreCase(trimmed) || "false".equalsIgnoreCase(trimmed))) {
+                            out.put(key, Boolean.parseBoolean(trimmed));
+                        } else if ("array".equals(expectedType) && trimmed.startsWith("[")) {
+                            out.put(key, new JSONArray(trimmed));
+                        } else if ("object".equals(expectedType) && trimmed.startsWith("{")) {
+                            out.put(key, new JSONObject(trimmed));
+                        }
+                    } catch (Exception ignored) {}
+                }
+            }
+        }
+        return out;
     }
 
     private JSONObject runDelegatedSubagent(JSONObject args) throws Exception {
@@ -651,7 +716,8 @@ final class AgentRuntimeV2 implements AutoCloseable {
         for (var spec : registry.sortedSpecs()) {
             if (spec.riskTier() == AgencyPermissionPolicy.RiskTier.READ_ONLY
                     && !"agent.delegate".equals(spec.name())
-                    && !"agent.parallel".equals(spec.name())) {
+                    && !"agent.parallel".equals(spec.name())
+                    && !"agent.team".equals(spec.name())) {
                 sub.activeTools.add(spec.name());
             }
         }
@@ -696,6 +762,94 @@ final class AgentRuntimeV2 implements AutoCloseable {
         return new JSONObject().put("count", reports.length()).put("reports", reports);
     }
 
+    /** Phase 12: Planner -> Parallel Workers -> Critic/Verifier with optional git worktree & revision loop. */
+    private JSONObject runTeamWithCritic(JSONObject args) throws Exception {
+        String teamGoal = args.getString("goal").trim();
+        JSONArray tasks = args.getJSONArray("tasks");
+        String criticRole = args.optString("criticRole", "planner").trim();
+        String criticModel = args.optString("criticModel", "").trim();
+        int maxRevisions = Math.max(0, Math.min(2, args.optInt("maxRevisions", 1)));
+        boolean isolateWorktree = args.optBoolean("isolateWorktree", false);
+
+        Path worktreeDir = null;
+        boolean worktreeCreated = false;
+        if (isolateWorktree) {
+            Path root = policy.primaryRoot();
+            if (Files.exists(root.resolve(".git"))) {
+                worktreeDir = Files.createTempDirectory("fraynix-wt-");
+                Files.deleteIfExists(worktreeDir);
+                Process p = new ProcessBuilder("git", "worktree", "add", "--detach", worktreeDir.toString(), "HEAD")
+                    .directory(root.toFile()).redirectErrorStream(true).start();
+                if (p.waitFor(15, java.util.concurrent.TimeUnit.SECONDS) && p.exitValue() == 0) {
+                    worktreeCreated = true;
+                }
+            }
+        }
+
+        try {
+            JSONArray workerReports = runParallelSubagents(new JSONObject().put("tasks", tasks)).getJSONArray("reports");
+            int revisions = 0;
+            JSONObject criticReport = null;
+            String verdict = "pass";
+
+            for (int round = 0; round <= maxRevisions; round++) {
+                StringBuilder criticPrompt = new StringBuilder();
+                criticPrompt.append("You are an independent Critic/Verifier reviewing specialist worker reports for the goal:\n")
+                    .append(teamGoal).append("\n\nWorker Reports (Round ").append(round + 1).append("):\n");
+                for (int i = 0; i < workerReports.length(); i++) {
+                    JSONObject w = workerReports.getJSONObject(i);
+                    criticPrompt.append("- [").append(w.optString("role", "worker")).append("] ")
+                        .append(w.optString("goal", "")).append(":\n")
+                        .append(w.optString("answer", w.optString("error", ""))).append("\n\n");
+                }
+                criticPrompt.append("Evaluate completeness, factual grounding, and contradictions. ")
+                    .append("Begin your reply with either 'VERDICT: PASS' or 'VERDICT: REVISE' on the first line, followed by concise findings and synthesis.");
+
+                JSONObject criticSpec = new JSONObject()
+                    .put("goal", criticPrompt.toString())
+                    .put("role", criticRole.isEmpty() ? "planner" : criticRole)
+                    .put("maxSteps", 4);
+                if (!criticModel.isEmpty()) criticSpec.put("model", criticModel);
+                criticReport = runDelegatedSubagent(criticSpec);
+                String criticAnswer = criticReport.optString("answer", "");
+                boolean needsRevision = criticAnswer.toUpperCase(Locale.ROOT).contains("VERDICT: REVISE");
+                verdict = needsRevision ? "revise" : "pass";
+
+                if (!needsRevision || round >= maxRevisions) break;
+
+                // Revision round directed by critic feedback
+                revisions++;
+                JSONArray revisedTasks = new JSONArray();
+                for (int i = 0; i < tasks.length(); i++) {
+                    JSONObject orig = tasks.getJSONObject(i);
+                    JSONObject copy = new JSONObject(orig.toString());
+                    copy.put("goal", orig.getString("goal")
+                        + "\n\nCritic revision feedback to address:\n"
+                        + criticAnswer.substring(0, Math.min(1200, criticAnswer.length())));
+                    revisedTasks.put(copy);
+                }
+                workerReports = runParallelSubagents(new JSONObject().put("tasks", revisedTasks)).getJSONArray("reports");
+            }
+
+            return new JSONObject()
+                .put("ok", true)
+                .put("goal", teamGoal)
+                .put("verdict", verdict)
+                .put("revisions", revisions)
+                .put("worktreeIsolated", worktreeCreated)
+                .put("workers", workerReports)
+                .put("critic", criticReport == null ? new JSONObject() : criticReport)
+                .put("synthesis", criticReport == null ? "" : criticReport.optString("answer", ""));
+        } finally {
+            if (worktreeCreated && worktreeDir != null) {
+                try {
+                    new ProcessBuilder("git", "worktree", "remove", "--force", worktreeDir.toString())
+                        .directory(policy.primaryRoot().toFile()).start().waitFor(10, java.util.concurrent.TimeUnit.SECONDS);
+                } catch (Exception ignored) {}
+            }
+        }
+    }
+
     private JSONArray selectModelTools(Session session) {
         List<ToolRegistryV2.ToolSpec> all = registry.sortedSpecs();
         if (!session.activeTools.isEmpty()) {
@@ -708,11 +862,12 @@ final class AgentRuntimeV2 implements AutoCloseable {
         }
         // Core tools + dynamic discovery when many MCP tools are attached
         Set<String> core = new LinkedHashSet<>(List.of(
-            "tools.search", "workspace.summary", "agent.delegate", "agent.parallel",
-            "fs.list", "fs.read", "fs.search", "fs.write", "fs.patch",
+            "tools.search", "workspace.summary", "agent.delegate", "agent.parallel", "agent.team",
+            "fs.list", "fs.read", "fs.search", "fs.write", "fs.patch", "fs.checkpoints", "fs.revert",
             "git.status", "git.diff", "shell.exec",
             "rag.status", "rag.index", "rag.query",
             "memory.remember", "memory.recall", "memory.list",
+            "env.inspect", "env.createRoom", "env.floorplanCut", "env.samplesList", "env.samplesLoad",
             "browser.v2.navigate", "browser.v2.observe", "browser.v2.click", "browser.v2.type",
             "canvas.v2.write", "canvas.v2.observe", "canvas.v2.test", "vision.v2.capture",
             "skills.v2.list", "skills.v2.read", "skills.v2.draft", "skills.v2.run"

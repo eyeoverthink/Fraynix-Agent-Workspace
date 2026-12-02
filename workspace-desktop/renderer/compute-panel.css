@@ -81,3 +81,6 @@
   font-size: 11px;
   line-height: 1.35;
 }
+
+.compute-v2-vram-list{display:flex;flex-direction:column;gap:4px;margin:4px 0}
+.compute-v2-vram-row{display:flex;justify-content:space-between;align-items:center;font-size:12px;padding:3px 6px;border-radius:5px;background:#0e1b21;border:1px solid #223842}

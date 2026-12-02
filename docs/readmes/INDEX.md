@@ -1,5 +1,7 @@
 [Edition166 — guarded domain and archive rehearsal](../../README-166.md) | [Offline guide](166/index.html)
 
+[Edition 308 — Offline Private-Model Agency Suite & Project NOMAD Bridge](../../README-308.md) · [Walkthrough](308/index.html)
+
 [Edition 307 — Full Offline Private-Model Agency Platform](../../README-307.md) · [Walkthrough](307/index.html)
 
 [Edition 306 — Open verified collider and Blender handoffs from Workspace](../../README-306.md) · [Walkthrough](306/index.html)

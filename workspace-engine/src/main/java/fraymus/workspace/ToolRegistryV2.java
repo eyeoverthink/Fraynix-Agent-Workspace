@@ -51,11 +51,16 @@ final class ToolRegistryV2 {
     private final AgencyPermissionPolicy policy;
     private final EventStreamBus eventBus;
     private final Map<String, ToolSpec> tools = new ConcurrentHashMap<>();
+    private volatile CheckpointStoreV2 checkpoints;
 
     ToolRegistryV2(AgencyPermissionPolicy policy, EventStreamBus eventBus) {
         this.policy = policy;
         this.eventBus = eventBus;
         registerMetaTools();
+    }
+
+    void attachCheckpoints(CheckpointStoreV2 checkpoints) {
+        this.checkpoints = checkpoints;
     }
 
     private void registerMetaTools() {
@@ -142,8 +147,13 @@ final class ToolRegistryV2 {
             if ("approve".equals(decision)) {
                 String preview = buildPreview(spec, args);
                 AgencyPermissionPolicy.PendingApproval pa = policy.createApproval(spec.name(), spec.riskTier(), args, preview);
-                if (eventBus != null) eventBus.publish("agency.approval", pa.toJson());
-                return pa.toJson().put("status", "approval_required");
+                JSONObject payload = pa.toJson();
+                if (checkpoints != null) {
+                    JSONObject diff = checkpoints.previewForApproval(spec.name(), args);
+                    if (diff != null) payload.put("diff", diff);
+                }
+                if (eventBus != null) eventBus.publish("agency.approval", payload);
+                return payload.put("status", "approval_required");
             }
         }
 

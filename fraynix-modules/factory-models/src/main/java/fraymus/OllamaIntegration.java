@@ -684,6 +684,71 @@ public class OllamaIntegration {
     // SANDBOX TEST MAIN
     // ============================================================
     
+    /** Phase 11: Query local Ollama /api/ps for resident VRAM models (loopback-only). */
+    public JSONObject listRunningModels() {
+        JSONObject out = new JSONObject().put("online", false).put("totalVramBytes", 0L).put("totalSizeBytes", 0L).put("models", new JSONArray());
+        HttpURLConnection conn = null;
+        try {
+            URL url = URI.create(baseUrl + "/api/ps").toURL();
+            conn = (HttpURLConnection) url.openConnection();
+            conn.setRequestMethod("GET");
+            conn.setConnectTimeout(2500);
+            conn.setReadTimeout(3500);
+            if (conn.getResponseCode() != 200) return out;
+            String body = new String(conn.getInputStream().readAllBytes(), StandardCharsets.UTF_8);
+            JSONObject parsed = new JSONObject(body);
+            JSONArray raw = parsed.optJSONArray("models");
+            JSONArray items = new JSONArray();
+            long totalVram = 0L, totalSize = 0L;
+            if (raw != null) {
+                for (int i = 0; i < raw.length(); i++) {
+                    JSONObject m = raw.optJSONObject(i);
+                    if (m == null) continue;
+                    long sz = m.optLong("size", 0L);
+                    long vram = m.optLong("size_vram", 0L);
+                    totalSize += sz;
+                    totalVram += vram;
+                    items.put(new JSONObject()
+                        .put("name", m.optString("name", m.optString("model", "")))
+                        .put("sizeBytes", sz)
+                        .put("vramBytes", vram)
+                        .put("contextLength", m.optInt("context_length", 0))
+                        .put("expiresAt", m.optString("expires_at", "")));
+                }
+            }
+            out.put("online", true).put("totalVramBytes", totalVram).put("totalSizeBytes", totalSize).put("models", items);
+        } catch (Exception ignored) {
+        } finally {
+            if (conn != null) conn.disconnect();
+        }
+        return out;
+    }
+
+    /** Phase 11: Immediately evict a loaded model from Ollama VRAM via keep_alive=0. */
+    public JSONObject unloadModel(String modelName) {
+        if (modelName == null || modelName.isBlank()) throw new IllegalArgumentException("model is required");
+        HttpURLConnection conn = null;
+        try {
+            URL url = URI.create(baseUrl + "/api/generate").toURL();
+            conn = (HttpURLConnection) url.openConnection();
+            conn.setRequestMethod("POST");
+            conn.setRequestProperty("Content-Type", "application/json");
+            conn.setDoOutput(true);
+            conn.setConnectTimeout(3000);
+            conn.setReadTimeout(10_000);
+            String body = new JSONObject().put("model", modelName.trim()).put("prompt", "").put("keep_alive", 0).put("stream", false).toString();
+            try (OutputStream os = conn.getOutputStream()) {
+                os.write(body.getBytes(StandardCharsets.UTF_8));
+            }
+            int code = conn.getResponseCode();
+            return new JSONObject().put("ok", code >= 200 && code < 300).put("model", modelName.trim()).put("statusCode", code);
+        } catch (Exception e) {
+            return new JSONObject().put("ok", false).put("model", modelName.trim()).put("error", String.valueOf(e.getMessage()));
+        } finally {
+            if (conn != null) conn.disconnect();
+        }
+    }
+
     public static void main(String[] args) {
         System.out.println("╔════════════════════════════════════════════════════════╗");
         System.out.println("║   OLLAMA INTEGRATION SANDBOX TEST                      ║");

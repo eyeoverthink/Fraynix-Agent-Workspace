@@ -89,11 +89,19 @@ final class LocalRagStore {
 
     private static final Set<String> SKIP_DIRS = Set.of(".git", "node_modules", "build", "dist", "target", "__pycache__", ".gradle", ".venv");
     private static final Set<String> INDEXABLE_EXT = Set.of(
-        "md", "txt", "pdf", "java", "js", "mjs", "cjs", "ts", "tsx", "jsx", "py", "json", "yaml", "yml",
-        "toml", "xml", "html", "css", "sql", "sh", "ps1", "bat", "gradle", "c", "cpp", "h", "rs", "go", "csv"
+        "md", "txt", "pdf", "docx", "xlsx", "epub", "htm", "tsv",
+        "java", "js", "mjs", "cjs", "ts", "tsx", "jsx", "py", "json", "yaml", "yml",
+        "toml", "xml", "html", "css", "sql", "sh", "ps1", "bat", "gradle", "c", "cpp", "h", "rs", "go", "cs", "csv"
+    );
+    private static final Set<String> CODE_EXT = Set.of(
+        "java", "js", "mjs", "cjs", "ts", "tsx", "jsx", "py", "go", "rs", "c", "cpp", "h", "cs"
+    );
+    private static final Pattern SYMBOL_BOUNDARY = Pattern.compile(
+        "^\\s*(?:(?:public|private|protected|static|final|abstract|export|default|async)\\s+)*(?:class|interface|record|enum|function|def|fn|func|struct|trait|impl)\\s+\\w+|"
+        + "^\\s*(?:public|private|protected)\\s+[\\w<>\\[\\],.?\\s]+\\s+\\w+\\s*\\("
     );
     private static final Pattern WORD_PATTERN = Pattern.compile("[a-z0-9_]{2,}");
-    private static final int MAX_CHUNKS = 4000;
+    private static final int MAX_CHUNKS = 12_000;
     private static final int CHUNK_CHARS = 1000;
     private static final int OVERLAP_CHARS = 150;
 
@@ -229,19 +237,20 @@ final class LocalRagStore {
         for (Path file : files) {
             if (chunks.size() >= MAX_CHUNKS) break;
             byte[] bytes = Files.readAllBytes(file);
-            boolean isPdf = file.getFileName().toString().toLowerCase(Locale.ROOT).endsWith(".pdf");
-            if (!isPdf && WorkspaceFsTools.looksBinary(bytes)) continue;
+            String ext = extensionOf(file.getFileName().toString());
+            boolean isStructuredBinary = "pdf".equals(ext) || "docx".equals(ext) || "xlsx".equals(ext) || "epub".equals(ext);
+            if (!isStructuredBinary && WorkspaceFsTools.looksBinary(bytes)) continue;
             String sha = WorkspaceFsTools.sha256(bytes);
             String key = file.toString();
             if (sha.equals(indexedFileHashes.get(key))) {
                 skippedUnchanged++;
                 continue;
             }
-            String content = isPdf ? extractPdfText(file, bytes) : new String(bytes, StandardCharsets.UTF_8);
+            String content = extractDocumentText(file, ext, bytes);
             if (content == null || content.isBlank()) continue;
             // Replace old chunks for this file
             chunks.removeIf(c -> c.path.equals(key));
-            List<RawChunk> rawChunks = chunkFile(content);
+            List<RawChunk> rawChunks = CODE_EXT.contains(ext) ? chunkCodeFile(content) : chunkFile(content);
             if (rawChunks.isEmpty()) continue;
 
             List<String> texts = new ArrayList<>(rawChunks.size());
@@ -298,24 +307,57 @@ final class LocalRagStore {
         }
 
         Map<String, Integer> qTerms = tokenize(q);
-        record Scored(Chunk chunk, double score, double denseScore, double lexicalScore) {}
-        List<Scored> scored = new ArrayList<>(chunks.size());
+        String lowerQ = q.toLowerCase(Locale.ROOT);
+        int totalDocs = Math.max(1, chunks.size());
+        Map<String, Double> idf = new HashMap<>();
+        for (String term : qTerms.keySet()) {
+            int df = 0;
+            for (Chunk c : chunks) {
+                if (c.terms.containsKey(term)) df++;
+            }
+            idf.put(term, Math.log((totalDocs + 1.0) / (df + 1.0)) + 1.0);
+        }
+
+        record Scored(Chunk chunk, double score, double denseScore, double lexicalScore, double rerankBoost) {}
+        List<Scored> candidates = new ArrayList<>(chunks.size());
 
         for (Chunk c : chunks) {
-            double lex = lexicalScore(qTerms, c.terms);
+            double lex = idfWeightedLexical(qTerms, c.terms, idf);
             double dense = (usedDense && c.vector != null && c.vector.length == queryVec.length)
                 ? Math.max(0.0, cosine(queryVec, c.vector))
                 : 0.0;
-            double combined = usedDense ? (0.72 * dense + 0.28 * lex) : lex;
-            if (combined > 0.01) {
-                scored.add(new Scored(c, combined, dense, lex));
+            double stage1 = usedDense ? (0.68 * dense + 0.32 * lex) : lex;
+            if (stage1 > 0.01) {
+                candidates.add(new Scored(c, stage1, dense, lex, 0.0));
             }
         }
-        scored.sort(Comparator.comparingDouble((Scored s) -> s.score).reversed());
+        candidates.sort(Comparator.comparingDouble((Scored s) -> s.score).reversed());
+
+        // Stage 2: Two-stage reranker on top candidates (exact phrase + coverage + filename relevance)
+        int rerankPool = Math.min(candidates.size(), Math.max(20, topK * 4));
+        List<Scored> reranked = new ArrayList<>(rerankPool);
+        for (int i = 0; i < rerankPool; i++) {
+            Scored s = candidates.get(i);
+            String lowerText = s.chunk.text.toLowerCase(Locale.ROOT);
+            String lowerPath = s.chunk.path.toLowerCase(Locale.ROOT);
+            double boost = 0.0;
+            if (lowerQ.length() >= 4 && lowerText.contains(lowerQ)) boost += 0.22;
+            int matchedTerms = 0;
+            int pathHits = 0;
+            for (String t : qTerms.keySet()) {
+                if (s.chunk.terms.containsKey(t)) matchedTerms++;
+                if (lowerPath.contains(t)) pathHits++;
+            }
+            double coverage = qTerms.isEmpty() ? 0.0 : (double) matchedTerms / qTerms.size();
+            boost += 0.14 * coverage;
+            if (pathHits > 0) boost += Math.min(0.12, 0.06 * pathHits);
+            reranked.add(new Scored(s.chunk, s.score + boost, s.denseScore, s.lexicalScore, boost));
+        }
+        reranked.sort(Comparator.comparingDouble((Scored s) -> s.score).reversed());
 
         JSONArray hits = new JSONArray();
-        for (int i = 0; i < Math.min(topK, scored.size()); i++) {
-            Scored s = scored.get(i);
+        for (int i = 0; i < Math.min(topK, reranked.size()); i++) {
+            Scored s = reranked.get(i);
             hits.put(new JSONObject()
                 .put("path", s.chunk.path)
                 .put("startLine", s.chunk.startLine)
@@ -323,6 +365,7 @@ final class LocalRagStore {
                 .put("score", Math.round(s.score * 10000.0) / 10000.0)
                 .put("denseScore", Math.round(s.denseScore * 10000.0) / 10000.0)
                 .put("lexicalScore", Math.round(s.lexicalScore * 10000.0) / 10000.0)
+                .put("rerankBoost", Math.round(s.rerankBoost * 10000.0) / 10000.0)
                 .put("fileSha256", s.chunk.fileSha256)
                 .put("text", s.chunk.text));
         }
@@ -330,12 +373,103 @@ final class LocalRagStore {
         return new JSONObject()
             .put("query", q)
             .put("mode", usedDense ? "hybrid-dense+lexical" : "lexical-only")
+            .put("reranked", true)
             .put("embeddingModel", activeEmbeddingModel)
             .put("totalChunks", chunks.size())
             .put("hits", hits);
     }
 
     private record RawChunk(int startLine, int endLine, String text) {}
+
+    /** Phase 13: Symbol/AST-boundary aware chunker for code files. */
+    static List<RawChunk> chunkCodeFile(String content) {
+        String[] lines = content.split("\r?\n", -1);
+        List<RawChunk> out = new ArrayList<>();
+        int start = 0;
+        StringBuilder sb = new StringBuilder();
+        for (int i = 0; i < lines.length; i++) {
+            boolean isBoundary = i > start && sb.length() >= 320 && SYMBOL_BOUNDARY.matcher(lines[i]).find();
+            if (isBoundary || sb.length() >= CHUNK_CHARS * 1.35) {
+                String text = sb.toString().trim();
+                if (!text.isEmpty()) out.add(new RawChunk(start + 1, i, text));
+                start = i;
+                sb.setLength(0);
+            }
+            if (sb.length() > 0) sb.append('\n');
+            sb.append(lines[i]);
+        }
+        String tail = sb.toString().trim();
+        if (!tail.isEmpty()) out.add(new RawChunk(start + 1, lines.length, tail));
+        return out;
+    }
+
+    private static String extensionOf(String filename) {
+        if (filename == null) return "";
+        int dot = filename.lastIndexOf('.');
+        return dot >= 0 && dot + 1 < filename.length() ? filename.substring(dot + 1).toLowerCase(Locale.ROOT) : "";
+    }
+
+    /** Phase 13: Extract text from PDF, DOCX, XLSX, EPUB, HTML, or UTF-8 text files cleanly offline. */
+    static String extractDocumentText(Path file, String ext, byte[] bytes) {
+        return switch (ext) {
+            case "pdf" -> extractPdfText(file, bytes);
+            case "docx" -> extractZipXmlText(bytes, "word/document.xml", "word/header", "word/footer");
+            case "xlsx" -> extractZipXmlText(bytes, "xl/sharedStrings.xml", "xl/worksheets/sheet");
+            case "epub" -> extractZipXmlText(bytes, ".xhtml", ".html", ".htm");
+            case "html", "htm" -> stripHtml(new String(bytes, StandardCharsets.UTF_8));
+            default -> new String(bytes, StandardCharsets.UTF_8);
+        };
+    }
+
+    private static String extractZipXmlText(byte[] bytes, String... entryMatchers) {
+        StringBuilder out = new StringBuilder();
+        try (var zis = new java.util.zip.ZipInputStream(new java.io.ByteArrayInputStream(bytes))) {
+            java.util.zip.ZipEntry entry;
+            while ((entry = zis.getNextEntry()) != null) {
+                String name = entry.getName().toLowerCase(Locale.ROOT);
+                boolean matched = false;
+                for (String m : entryMatchers) {
+                    if (name.contains(m.toLowerCase(Locale.ROOT))) { matched = true; break; }
+                }
+                if (!matched) continue;
+                byte[] xmlBytes = zis.readAllBytes();
+                String xml = new String(xmlBytes, StandardCharsets.UTF_8);
+                String stripped = stripHtml(xml.replaceAll("</(?:w:p|p|tr|row|div|h[1-6]|li|si)>", "\n"));
+                if (!stripped.isBlank()) {
+                    if (out.length() > 0) out.append("\n\n");
+                    out.append(stripped);
+                }
+                if (out.length() > 500_000) break;
+            }
+        } catch (Exception ignored) {
+        }
+        return out.toString().trim();
+    }
+
+    static String stripHtml(String html) {
+        if (html == null || html.isEmpty()) return "";
+        String cleaned = html
+            .replaceAll("(?is)<(script|style)[^>]*>.*?</\\1>", " ")
+            .replaceAll("(?i)<br\\s*/?>", "\n")
+            .replaceAll("(?i)</(?:p|div|li|tr|h[1-6]|section|article)>", "\n")
+            .replaceAll("<[^>]+>", " ")
+            .replace("&amp;", "&").replace("&lt;", "<").replace("&gt;", ">").replace("&quot;", "\"").replace("&nbsp;", " ");
+        return cleaned.replaceAll("[ \\t]+", " ").replaceAll("\\n{3,}", "\n\n").trim();
+    }
+
+    private static double idfWeightedLexical(Map<String, Integer> qTerms, Map<String, Integer> docTerms, Map<String, Double> idf) {
+        if (qTerms.isEmpty() || docTerms.isEmpty()) return 0.0;
+        double num = 0.0, den = 0.0;
+        for (var e : qTerms.entrySet()) {
+            double w = idf.getOrDefault(e.getKey(), 1.0);
+            den += w;
+            int tf = docTerms.getOrDefault(e.getKey(), 0);
+            if (tf > 0) {
+                num += w * (1.0 + Math.log(tf)) / (1.0 + 0.5 * Math.log(Math.max(1, docTerms.size())));
+            }
+        }
+        return den <= 0.0 ? 0.0 : Math.min(1.0, num / den);
+    }
 
     private static List<RawChunk> chunkFile(String content) {
         String[] lines = content.split("\r?\n", -1);
