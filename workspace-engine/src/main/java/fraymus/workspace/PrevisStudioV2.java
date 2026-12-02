@@ -377,6 +377,11 @@ final class PrevisStudioV2 {
               <button data-cam="actor_b_pov">Actor B POV</button>
               <button data-cam="overhead">Overhead Route</button>
               <button data-cam="quad_2x2">2×2 Quad Split</button>
+              <span style="margin-left:auto;display:flex;gap:6px;align-items:center">
+                <button id="btn-add-prop" type="button">+ Prop</button>
+                <button id="btn-add-beat" type="button">+ Beat</button>
+                <span style="font-size:11px;color:#8eb1c2">Drag S/E dots in Overhead to re-block live</span>
+              </span>
             </div>
             <main>
               <div id="stage-wrap"><canvas id="stage" width="960" height="540"></canvas></div>
@@ -402,6 +407,7 @@ final class PrevisStudioV2 {
             const canvas = document.getElementById('stage');
             const ctx = canvas.getContext('2d');
             let shotIdx = 0, camMode = (P.shots[0]?.camera || 'director'), t = 0, playing = false, lastTs = 0;
+            let overheadRect = null, dragTarget = null;
 
             function setCam(m) {
               camMode = m;
@@ -479,6 +485,7 @@ final class PrevisStudioV2 {
               if (mode === 'overhead') {
                 const pad = 28, sc = Math.min((vw - pad*2)/W, (vh - pad*2)/D);
                 const gx = (vw - W*sc)/2, gz = (vh - D*sc)/2;
+                overheadRect = { ox, oy, gx, gz, sc, W, D };
                 ctx.strokeStyle = '#254254'; ctx.lineWidth = 2; ctx.strokeRect(gx, gz, W*sc, D*sc);
                 for (let x=1; x<W; x++) { ctx.strokeStyle='#132431'; ctx.lineWidth=1; ctx.beginPath(); ctx.moveTo(gx+x*sc,gz); ctx.lineTo(gx+x*sc,gz+D*sc); ctx.stroke(); }
                 for (let z=1; z<D; z++) { ctx.strokeStyle='#132431'; ctx.beginPath(); ctx.moveTo(gx,gz+z*sc); ctx.lineTo(gx+W*sc,gz+z*sc); ctx.stroke(); }
@@ -490,12 +497,21 @@ final class PrevisStudioV2 {
                 for (const a of P.cast) {
                   const mv = (shot.actorMoves || []).find(m => m.actorId === a.id);
                   if (mv) {
-                    ctx.strokeStyle = a.color || '#2dd4bf'; ctx.setLineDash([4,4]); ctx.lineWidth = 1.5;
-                    ctx.beginPath(); ctx.moveTo(gx + mv.from[0]*sc, gz + mv.from[1]*sc); ctx.lineTo(gx + mv.to[0]*sc, gz + mv.to[1]*sc); ctx.stroke();
+                    const sx = gx + mv.from[0]*sc, sz = gz + mv.from[1]*sc;
+                    const ex = gx + mv.to[0]*sc, ez = gz + mv.to[1]*sc;
+                    ctx.strokeStyle = a.color || '#2dd4bf'; ctx.setLineDash([4,4]); ctx.lineWidth = 1.6;
+                    ctx.beginPath(); ctx.moveTo(sx, sz); ctx.lineTo(ex, ez); ctx.stroke();
                     ctx.setLineDash([]);
+                    // Draggable Start (S) and End (E) handles
+                    ctx.fillStyle = '#0d151d'; ctx.strokeStyle = a.color || '#2dd4bf'; ctx.lineWidth = 2;
+                    ctx.beginPath(); ctx.arc(sx, sz, 7, 0, Math.PI*2); ctx.fill(); ctx.stroke();
+                    ctx.beginPath(); ctx.arc(ex, ez, 7, 0, Math.PI*2); ctx.fill(); ctx.stroke();
+                    ctx.fillStyle = '#fff'; ctx.font = 'bold 8.5px system-ui'; ctx.textAlign = 'center';
+                    ctx.fillText('S', sx, sz + 3); ctx.fillText('E', ex, ez + 3); ctx.textAlign = 'left';
                   }
                   const pos = actorPos(shot, a.id, t);
                   ctx.fillStyle = a.color || '#2dd4bf'; ctx.beginPath(); ctx.arc(gx + pos.x*sc, gz + pos.z*sc, 9, 0, Math.PI*2); ctx.fill();
+                  ctx.strokeStyle = '#fff'; ctx.lineWidth = 1.5; ctx.stroke();
                   ctx.fillStyle = '#fff'; ctx.font = 'bold 10px system-ui'; ctx.fillText(a.name, gx + pos.x*sc + 12, gz + pos.z*sc + 4);
                 }
               } else {
@@ -626,6 +642,43 @@ final class PrevisStudioV2 {
               draw();
               requestAnimationFrame(tick);
             }
+            function canvasCoords(ev) {
+              const r = canvas.getBoundingClientRect();
+              return { x: (ev.clientX - r.left) * (canvas.width / r.width), y: (ev.clientY - r.top) * (canvas.height / r.height) };
+            }
+            canvas.addEventListener('pointerdown', ev => {
+              if (!overheadRect) return;
+              const pt = canvasCoords(ev), o = overheadRect;
+              const lx = pt.x - o.ox, ly = pt.y - o.oy;
+              const shot = P.shots[shotIdx];
+              for (const mv of (shot?.actorMoves || [])) {
+                for (const key of ['from', 'to']) {
+                  const hx = o.gx + mv[key][0]*o.sc, hz = o.gz + mv[key][1]*o.sc;
+                  if (Math.hypot(lx - hx, ly - hz) <= 13) { dragTarget = { mv, key }; canvas.setPointerCapture(ev.pointerId); return; }
+                }
+              }
+            });
+            canvas.addEventListener('pointermove', ev => {
+              if (!dragTarget || !overheadRect) return;
+              const pt = canvasCoords(ev), o = overheadRect;
+              const wx = Math.max(0.3, Math.min(o.W - 0.3, (pt.x - o.ox - o.gx) / o.sc));
+              const wz = Math.max(0.3, Math.min(o.D - 0.3, (pt.y - o.oy - o.gz) / o.sc));
+              dragTarget.mv[dragTarget.key] = [Math.round(wx * 10) / 10, Math.round(wz * 10) / 10];
+              draw();
+            });
+            canvas.addEventListener('pointerup', () => { dragTarget = null; });
+            document.getElementById('btn-add-prop').onclick = () => {
+              const n = (P.environment.props || []).length + 1;
+              P.environment.props = P.environment.props || [];
+              P.environment.props.push({ name: 'Prop ' + n, x: Math.round((P.environment.widthM||12)*0.5), z: Math.round((P.environment.depthM||8)*0.65), w: 1.2, h: 1.1, d: 1.2, color: '#8b5cf6' });
+              draw();
+            };
+            document.getElementById('btn-add-beat').onclick = () => {
+              const prev = P.shots[P.shots.length - 1] || P.shots[0];
+              const nextNum = P.shots.length + 1;
+              P.shots.push({ title: `Shot ${nextNum} · Alternate Beat`, durationSec: 5.0, camera: nextNum % 2 === 0 ? 'actor_b_pov' : 'director', notes: 'Added live in Previs Studio', actorMoves: JSON.parse(JSON.stringify(prev?.actorMoves || [])) });
+              shotIdx = P.shots.length - 1; t = 0; renderSidebar(); setCam(P.shots[shotIdx].camera);
+            };
             renderSidebar();
             setCam(camMode);
             </script></body></html>

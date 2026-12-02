@@ -157,15 +157,19 @@ export function createAgencySuiteV2({ request, notice }) {
   demoPrevisBtn.type = 'button';
   demoPrevisBtn.className = 'quiet';
   demoPrevisBtn.textContent = '3D Previs';
+  const storyboardBtn = document.createElement('button');
+  storyboardBtn.type = 'button';
+  storyboardBtn.className = 'quiet';
+  storyboardBtn.textContent = 'Storyboard';
   const fullPipeBtn = document.createElement('button');
   fullPipeBtn.type = 'button';
   fullPipeBtn.className = 'quiet';
-  fullPipeBtn.textContent = 'Run 5-Stage Pipeline';
+  fullPipeBtn.textContent = '5-Stage Pipeline';
   const voiceTestBtn = document.createElement('button');
   voiceTestBtn.type = 'button';
   voiceTestBtn.className = 'quiet';
   voiceTestBtn.textContent = 'Voice';
-  nomadBar.append(nomadProbeBtn, demoPrevisBtn, fullPipeBtn, voiceTestBtn);
+  nomadBar.append(nomadProbeBtn, demoPrevisBtn, storyboardBtn, fullPipeBtn, voiceTestBtn);
 
   const packBar = document.createElement('div');
   packBar.className = 'suite-v2-row';
@@ -193,6 +197,31 @@ export function createAgencySuiteV2({ request, notice }) {
 
   const anchor = document.getElementById('skills-v2-panel') || document.getElementById('agency-v2-tools-panel') || document.getElementById('model');
   if (anchor && anchor.parentElement) anchor.after(details);
+
+  // Phase 17: Compact 1-click Agency Command Center strip above chat controls
+  const cmdCenter = document.createElement('div');
+  cmdCenter.id = 'v2-command-center';
+  cmdCenter.className = 'v2-cmd-center';
+  const cmdTitle = document.createElement('span');
+  cmdTitle.className = 'v2-cmd-center-title';
+  cmdTitle.textContent = 'STUDIO HUB';
+  cmdCenter.append(cmdTitle);
+  const quickSpecs = [
+    ['Previs', () => demoPrevisBtn.click()],
+    ['Storyboard', () => storyboardBtn.click()],
+    ['5-Stage', () => fullPipeBtn.click()],
+    ['Probe Studios', () => { details.open = true; selectTab('ecosystem'); nomadProbeBtn.click(); }],
+  ];
+  for (const [label, fn] of quickSpecs) {
+    const qb = document.createElement('button');
+    qb.type = 'button';
+    qb.className = 'quiet';
+    qb.textContent = label;
+    qb.onclick = fn;
+    cmdCenter.append(qb);
+  }
+  const chatBar = document.getElementById('agent-v2-bar');
+  if (chatBar && chatBar.parentElement) chatBar.before(cmdCenter);
 
   // Parallel specialist workers live strip above step trace
   const workersStrip = document.createElement('div');
@@ -424,10 +453,20 @@ export function createAgencySuiteV2({ request, notice }) {
     demoPrevisBtn.disabled = true;
     try {
       const res = await request('v2:previsCreate', { args: { title: 'Market Chase · Pillar Previs', genre: 'film', aspect: '16:9', renderTier: '480p_proxy' } });
-      ecoStatus.textContent = `Opened live 3D Pillar Previs (${res.project?.shots?.length || 0} shots, 2x2 Quad + WebM Recorder ready)`;
+      ecoStatus.textContent = `Opened live 3D Pillar Previs (${res.project?.shots?.length || 0} shots, draggable S/E waypoints + WebM Recorder)`;
       notice?.('3D Pillar Previs Studio opened on Creation Canvas');
     } catch (e) { ecoStatus.textContent = e.message; }
     finally { demoPrevisBtn.disabled = false; }
+  };
+
+  storyboardBtn.onclick = async () => {
+    storyboardBtn.disabled = true;
+    try {
+      const res = await request('v2:storyboardGenerate', { args: { recipe: 'cartoon-director' } });
+      ecoStatus.textContent = `Generated Visual Storyboard (${res.shotCount || 0} beats · sha256:${String(res.storyboardSha256 || '').slice(0, 10)})`;
+      notice?.('Visual Storyboard & Cast Sheet opened on Creation Canvas');
+    } catch (e) { ecoStatus.textContent = e.message; }
+    finally { storyboardBtn.disabled = false; }
   };
 
   fullPipeBtn.onclick = async () => {
