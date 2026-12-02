@@ -187,6 +187,7 @@ public final class WorkspaceServer implements AutoCloseable {
                     case "/api/spatial/image-assembly" -> 2_900_000;
                     case "/api/spatial/shot-import" -> 10_010_000;
                     case "/api/spatial/human-scale-import" -> 525_000;
+                    case "/api/spatial/worktop-revision-replay" -> 7_000_000;
                     case "/api/spatial/human-scale-return", "/api/spatial/human-scale-revision-import" -> 34_000;
                     default -> 2_100_000;
                 };
@@ -847,7 +848,8 @@ public final class WorkspaceServer implements AutoCloseable {
                          "/api/spatial/worktop-mission-chat", "/api/spatial/worktop-mission-latest",
                          "/api/spatial/worktop-mission-approve", "/api/spatial/worktop-mission-export",
                          "/api/spatial/worktop-mission-replay", "/api/spatial/worktop-mission-fork",
-                         "/api/spatial/worktop-mission-origin" -> {
+                         "/api/spatial/worktop-mission-origin", "/api/spatial/worktop-revision-export",
+                         "/api/spatial/worktop-revision-replay" -> {
                         if (agency.busy() || sharedBusy043() || goals.workflowReserved() || goals.ownsSpatial())
                             throw new IllegalStateException("Finish active work before running the human scale check.");
                         result=switch(route) {
@@ -868,6 +870,8 @@ public final class WorkspaceServer implements AutoCloseable {
                             case "/api/spatial/worktop-mission-replay" -> spatial.replayWorktopArchive(input);
                             case "/api/spatial/worktop-mission-fork" -> spatial.forkWorktopArchive(input);
                             case "/api/spatial/worktop-mission-origin" -> spatial.replayWorktopOrigin(input);
+                            case "/api/spatial/worktop-revision-export" -> spatial.exportWorktopRevisionPackage(input);
+                            case "/api/spatial/worktop-revision-replay" -> spatial.replayWorktopRevisionPackage(input);
                             default -> spatial.createHumanScale(input);
                         };
                     }

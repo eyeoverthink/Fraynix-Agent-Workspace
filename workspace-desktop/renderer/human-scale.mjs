@@ -1,3 +1,4 @@
+import {WorktopRevisionPackagePanel} from './worktop-revision-package.mjs';
 import {HumanScaleRevisionPanel} from './human-scale-revision.mjs';
 
 const metre=value=>value.toFixed(2)+' m';
@@ -93,6 +94,7 @@ export class HumanScalePanel {
         this.archiveCopy=this.archive.querySelector('#worktop-archive-copy');
         this.origin=this.root.querySelector('#worktop-origin');
         this.originLabel=this.origin.querySelector('#worktop-origin-label');
+        this.revisionPackage=new WorktopRevisionPackagePanel(owner,this.archive,this.origin);
         this.archiveCopy.onclick=()=>{
             const sha256=this.archiveHash;
             return this.owner.action(async()=>{
@@ -165,12 +167,18 @@ export class HumanScalePanel {
     }
 
     async fromArchiveChat(text) {
-        if (!/^(?:open|replay|recheck) (?:the )?(?:saved )?worktop package[.!]?$/i.test(text)) return false;
+        const match=/^(?:open|replay|recheck) (?:the )?(?:saved )?worktop (revision )?package[.!]?$/i.exec(text);
+        if (!match) return false;
         await this.owner.open();
         this.root.open=true;
-        this.archive.open=true;
-        await this.replayArchive();
-        this.owner.announce(this.archive.querySelector('#worktop-archive-status').textContent);
+        if (match[1]) {
+            await this.revisionPackage.replay();
+            this.owner.announce(this.revisionPackage.status.textContent);
+        } else {
+            this.archive.open=true;
+            await this.replayArchive();
+            this.owner.announce(this.archiveStatus.textContent);
+        }
         return true;
     }
 
@@ -264,6 +272,7 @@ export class HumanScalePanel {
     bind(scene) {
         this.sceneId=scene?.objects?.some(item=>item.sourceId==='human-reference')?scene.id:null;
         this.handoff=scene?.humanScaleHandoff;
+        this.revisionPackage.bind(scene);
         const original=scene?.worktopOrigin;
         this.origin.hidden=!original;
         this.originLabel.textContent=original ?

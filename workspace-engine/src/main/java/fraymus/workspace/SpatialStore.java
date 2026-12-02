@@ -18,13 +18,14 @@ public final class SpatialStore implements AutoCloseable {
     private final HumanScaleReturns humanScaleReturns;
     private final WorktopMission worktopMissions;
     private final WorktopMissionArchive worktopArchives;
+    private final WorktopRevisionPackage worktopRevisionPackages;
     private final Map<String,ImageSceneAssembly.Plan> verifiedTiltPlans = new HashMap<>();
     final HeightStudyStore heightStudies;
     private final Path file,nativeDir;private final LinkedHashMap<String,JSONObject> scenes=new LinkedHashMap<>(),runs=new LinkedHashMap<>();
     private final ExecutorService worker=Executors.newSingleThreadExecutor(r->{var t=new Thread(r,"spatial-native-owner");t.setDaemon(true);return t;});
     private final AtomicBoolean cancelled=new AtomicBoolean();private String active="";private JSONObject current;private volatile boolean closed;
     public SpatialStore(Path project) throws Exception { this(project, new TileWorkshop(project)); }
-    SpatialStore(Path project, TileWorkshop library) throws Exception {this.library=library;recipientMissions=new RecipientMissionStore(project);worktopMissions=new WorktopMission(project);worktopArchives=new WorktopMissionArchive(project);placements=new SpatialPlacement(project);recipientEdits=new SpatialPlacement(project,"recipient-edits");exchange=new PlacementExchange(project);carries=new SpatialCarryStore(project);heightStudies=new HeightStudyStore(project);file=project.resolve("spatial/state.json");humanScaleReturns=new HumanScaleReturns(file.resolveSibling("human-scale-returns"));nativeDir=project.resolve("native");if(Files.exists(file)){var data=new JSONObject(Files.readString(file));for(Object raw:data.getJSONArray("scenes")){var s=(JSONObject)raw;validateDefinition(s);scenes.put(s.getString("id"),s);}for(Object raw:data.getJSONArray("runs")){var r=(JSONObject)raw;if(Set.of("executing","prepared").contains(r.getString("status")))r.put("status","interrupted").put("reason","Process ended; resume creates a separate native attempt from the immutable import");runs.put(r.getString("id"),r);}persist();}}
+    SpatialStore(Path project, TileWorkshop library) throws Exception {this.library=library;recipientMissions=new RecipientMissionStore(project);worktopMissions=new WorktopMission(project);worktopArchives=new WorktopMissionArchive(project);worktopRevisionPackages=new WorktopRevisionPackage(project);placements=new SpatialPlacement(project);recipientEdits=new SpatialPlacement(project,"recipient-edits");exchange=new PlacementExchange(project);carries=new SpatialCarryStore(project);heightStudies=new HeightStudyStore(project);file=project.resolve("spatial/state.json");humanScaleReturns=new HumanScaleReturns(file.resolveSibling("human-scale-returns"));nativeDir=project.resolve("native");if(Files.exists(file)){var data=new JSONObject(Files.readString(file));for(Object raw:data.getJSONArray("scenes")){var s=(JSONObject)raw;validateDefinition(s);scenes.put(s.getString("id"),s);}for(Object raw:data.getJSONArray("runs")){var r=(JSONObject)raw;if(Set.of("executing","prepared").contains(r.getString("status")))r.put("status","interrupted").put("reason","Process ended; resume creates a separate native attempt from the immutable import");runs.put(r.getString("id"),r);}persist();}}
     private static JSONObject copy(JSONObject x){return new JSONObject(x.toString());}
     private Path glbFile(String id) {
         if (!UUID.fromString(id).toString().equals(id)) throw new IllegalArgumentException("Invalid spatial import identity.");
@@ -455,6 +456,29 @@ public final class SpatialStore implements AutoCloseable {
         }
         if (scenes.size() >= 32) throw new IllegalStateException("Spatial import history limit reached (32)");
         return retainScene(fork.candidate().put("worktopOrigin", fork.origin()).put("importedAt", Instant.now().toString()));
+    }
+
+    synchronized JSONObject exportWorktopRevisionPackage(JSONObject input) throws Exception {
+        SpatialScene.keys(input, "id");
+        var current = read(input.getString("id"));
+        if (!current.has("worktopLocalApproval"))
+            throw new IllegalStateException("Open a locally approved worktop revision before exporting its package.");
+        String archiveSha = worktopPackageSha(current);
+        String rootId = current.getJSONObject("worktopOrigin").getString("rootId");
+        var steps = new ArrayList<JSONObject>();
+        while (!rootId.equals(current.getString("id"))) {
+            var revision = current.getJSONObject("humanScaleRevision");
+            var mission = worktopMissions.read(current.getJSONObject("worktopLocalApproval").getString("missionId"));
+            var parent = scenes.get(revision.getString("sourceSceneId"));
+            steps.addFirst(WorktopRevisionPackage.step(mission, parent, current.getString("id")));
+            current = parent;
+        }
+        return WorktopRevisionPackage.issue(worktopArchives.evidence(archiveSha), steps, nativeDir);
+    }
+
+    synchronized JSONObject replayWorktopRevisionPackage(JSONObject input) throws Exception {
+        SpatialScene.keys(input, "text");
+        return worktopRevisionPackages.replay(input.has("text") ? input.getString("text") : null, nativeDir);
     }
 
     synchronized JSONObject replayWorktopOrigin(JSONObject input) throws Exception {

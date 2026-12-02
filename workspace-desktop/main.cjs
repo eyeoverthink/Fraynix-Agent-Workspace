@@ -1388,6 +1388,11 @@ ipcMain.handle('workspace:request',async(event,input)=>{
         return nativeExports.save(input.command,extension,data.text,
           {sceneId:input.args.id,recordSha256:data.recordSha256},data.fileSha256);
       }
+      if(input.command==='worktop-revision-export'){
+        const data=await api('/api/spatial/worktop-revision-export',input.args);
+        return nativeExports.save(input.command,'fraynix-worktop-revision.json',data.text,
+          {sceneId:input.args.id,recordSha256:data.recordSha256},data.fileSha256);
+      }
       if(input.command==='worktop-mission-export'){
         const data=await api('/api/spatial/worktop-mission-export',input.args);
         return nativeExports.save(input.command,'fraynix-worktop-mission.json',data.text,
@@ -1403,7 +1408,7 @@ ipcMain.handle('workspace:request',async(event,input)=>{
       }
       if(['human-scale-return','human-scale-return-history','human-scale-revision-import','human-scale-revision-review',
           'human-scale-revision-approve','worktop-mission-chat','worktop-mission-latest','worktop-mission-approve','worktop-mission-replay',
-          'worktop-mission-fork','worktop-mission-origin'].includes(input.command))
+          'worktop-mission-fork','worktop-mission-origin','worktop-revision-replay'].includes(input.command))
         return api('/api/spatial/'+input.command,input.args);
       if(['human-scale','human-scale-recheck','human-scale-import'].includes(input.command)){
         const result=await api('/api/spatial/'+input.command,input.args||{});

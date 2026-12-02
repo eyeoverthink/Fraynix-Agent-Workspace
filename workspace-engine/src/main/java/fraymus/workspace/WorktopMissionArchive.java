@@ -41,7 +41,7 @@ final class WorktopMissionArchive {
             if (!archive.similar(evidence(expected)))
                 throw new IllegalStateException("The pinned worktop package differs from its verified copy.");
         } else AgentFiles042.saveChecked(pinned, archive);
-        return new Fork(SpatialScene.parse(candidate.getString("sourceText"), origin.getString("rootId")), origin);
+        return new Fork(localRoot(verified, expected), origin);
     }
 
     JSONObject evidence(String sha) {
@@ -67,27 +67,46 @@ final class WorktopMissionArchive {
         return UUID.nameUUIDFromBytes(("worktop-mission-copy-v1:" + sha).getBytes(StandardCharsets.UTF_8)).toString();
     }
 
-    private record Verified(JSONObject report, JSONObject candidate) {}
+    record Verified(JSONObject report, JSONObject candidate) {}
 
     static JSONObject issue(JSONObject mission, JSONObject handoff, String revisedId) {
-        var archive = HumanScaleHandoff.seal(new JSONObject().put("format", FORMAT)
-                .put("missionId", mission.getString("id"))
+        HumanScaleHandoff.parse(handoff.toString());
+        return HumanScaleHandoff.download(seal(fields(mission, revisedId), handoff), MAX_BYTES,
+                "The approved worktop package exceeds 320 KiB.");
+    }
+
+    static JSONObject fields(JSONObject mission, String revisedId) {
+        return new JSONObject().put("missionId", mission.getString("id"))
                 .put("requestedAt", mission.getString("requestedAt"))
                 .put("request", mission.getString("request"))
                 .put("answers", mission.getJSONArray("answers"))
                 .put("parameters", mission.getJSONObject("parameters"))
-                .put("handoff", handoff)
                 .put("comparison", mission.getJSONObject("comparison"))
                 .put("approval", mission.getJSONObject("approval"))
-                .put("revisedSceneId", revisedId));
-        HumanScaleHandoff.parse(handoff.toString());
-        return HumanScaleHandoff.download(archive, MAX_BYTES, "The approved worktop package exceeds 320 KiB.");
+                .put("revisedSceneId", revisedId);
+    }
+
+    static JSONObject seal(JSONObject fields, JSONObject handoff) {
+        return HumanScaleHandoff.seal(fields.put("format", FORMAT).put("handoff", handoff));
+    }
+
+    static JSONObject localRoot(Verified verified, String archiveSha) {
+        return SpatialScene.parse(verified.candidate().getString("sourceText"), forkId(archiveSha));
+    }
+
+    static JSONObject boundedOriginal(JSONObject archive) {
+        checkSize(MapCheckpoint.canonical(archive));
+        return archive;
+    }
+
+    private static void checkSize(String text) {
+        if (text.getBytes(StandardCharsets.UTF_8).length > MAX_BYTES)
+            throw new IllegalArgumentException("Choose an approved worktop package up to 320 KiB.");
     }
 
     JSONObject replay(String text, Path nativeDir) throws Exception {
         boolean importing = text != null;
-        if (importing && text.getBytes(StandardCharsets.UTF_8).length > MAX_BYTES)
-            throw new IllegalArgumentException("Choose an approved worktop package up to 320 KiB.");
+        if (importing) checkSize(text);
         if (!importing && !Files.exists(latest, LinkOption.NOFOLLOW_LINKS)) return new JSONObject();
         var archive = importing ? new JSONObject(text) : AgentFiles042.loadChecked(latest);
         var verified = verify(archive, nativeDir);
@@ -95,7 +114,7 @@ final class WorktopMissionArchive {
         return verified.report();
     }
 
-    private static Verified verify(JSONObject archive, Path nativeDir) throws Exception {
+    static Verified verify(JSONObject archive, Path nativeDir) throws Exception {
         SpatialScene.keys(archive, "format", "missionId", "requestedAt", "request", "answers", "parameters",
                 "handoff", "comparison", "approval", "revisedSceneId", "sha256");
         if (!FORMAT.equals(archive.getString("format")) || !HumanScaleHandoff.checksumMatches(archive))
