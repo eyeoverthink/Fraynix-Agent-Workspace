@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "latest": 305,
+  "latest": 306,
   "canonicalization": "UTF-8 without BOM; CRLF normalized to LF for text",
   "editions": [
     {
@@ -273651,6 +273651,70 @@
         {
           "path": "docs/readmes/305/workshop-forwarded-twice.fraynix-worktop-revision.json",
           "sha256": "9264a351581c42010a26ce0414c9e1bc3335ed133e7ada583776ca6bc939b55a",
+          "kind": "text"
+        }
+      ]
+    },
+    {
+      "number": 306,
+      "date": "2026-12-01",
+      "title": "Open verified collider and Blender handoffs from Workspace",
+      "status": "published",
+      "markdown": "README-306.md",
+      "markdownSha256": "21c46481b7ab3ff084923542f8c32b2611091afada8712fea95353ecfe1105ec",
+      "snapshotDirectory": "docs/readmes/306",
+      "companion": "docs/readmes/306/index.html",
+      "tag": "readme-306",
+      "sourceBaseline": "d0bec4da82d2b4da7923f4e67aea5b44d255d391",
+      "snapshotFiles": [
+        {
+          "path": "docs/readmes/306/file-inventory.json",
+          "sha256": "41490474657be28826a14823de00b59af54c8841de5317b2c27690e81e4c0715",
+          "kind": "text"
+        },
+        {
+          "path": "docs/readmes/306/FILE_TREE.md",
+          "sha256": "83fff85239709245fc158303a66bfff294056eafac3928a3966db7234cd51fe3",
+          "kind": "text"
+        },
+        {
+          "path": "docs/readmes/306/handoff-blender-resumed.png",
+          "sha256": "b857fdcb133396bf682927ae43107169ae771fcfe94e196ed9c61a1a66cd515d",
+          "kind": "binary"
+        },
+        {
+          "path": "docs/readmes/306/handoff-collider-replayed.png",
+          "sha256": "b97ab9571b0bb5d52ff53ae133ba13106fdc5a2f5bc1bb7aca1784116161e2a0",
+          "kind": "binary"
+        },
+        {
+          "path": "docs/readmes/306/handoff-portable-shot.png",
+          "sha256": "795e928d148e11b39a718a55569a73ef50a791cde677bcd93d09b7ceeab9b579",
+          "kind": "binary"
+        },
+        {
+          "path": "docs/readmes/306/handoff-workspace-tools.png",
+          "sha256": "78f776d05fcdb7a4890e8db9a635755bc7e5aad3b99185dbb34688f6a63689d2",
+          "kind": "binary"
+        },
+        {
+          "path": "docs/readmes/306/index.html",
+          "sha256": "4e6e990e2322ed519e1c9d5323b0eb61459c511fda3f50242fb324a92bab1131",
+          "kind": "text"
+        },
+        {
+          "path": "docs/readmes/306/system-map.json",
+          "sha256": "dd5d16e262daf10f59d90f58b436feb8401787d1cdb8839aea17dd347a6c2925",
+          "kind": "text"
+        },
+        {
+          "path": "docs/readmes/306/workspace-blender-handoff.json",
+          "sha256": "301d00f5eca547eb4ea00ab87098b36d4a708e6f3f09f8435234fe9b7a5031fd",
+          "kind": "text"
+        },
+        {
+          "path": "docs/readmes/306/workspace-collider-handoff.json",
+          "sha256": "7d4fc2b7a656f35d6f2ac92ce03c8149918f8f805e7e33ca3fcd38e00c23a94f",
           "kind": "text"
         }
       ]

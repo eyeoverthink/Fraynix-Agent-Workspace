@@ -1,3 +1,7 @@
+## Edition 306 — Open verified collider and Blender handoffs from Workspace
+
+2026-12-01. Workspace Tools and Chat now expose one entry for verified collider archives and portable Blender route shots. Held-out archive and native Blender tests used misleading filenames, reopened their saved reviews and verified the same measured collision and camera outputs after offline restart. The approved Blender shot replayed all 144 frames per take. The main Workspace regression passed. See [README-306](README-306.md) and [the implementation plan](docs/publication306/plan.md).
+
 ## Edition 305 — Continue verified worktop handoffs across projects
 
 2026-12-01. Workspace Tools and Chat open the handoff surface. Two clean projects took editable copies of the verified tip and approved new positions at X 2.43 m and X 2.42 m. Offline replay reproduced the original choice and four later approvals with both copy points checked. The final scene had 15.5 cm of support margin and at least 9.1 cm of obstacle clearance. The shared desktop startup recovered from an injected loopback failure with one saved welcome artifact. The main workspace and original worktop regressions passed. See [README-305](README-305.md) and [the implementation plan](docs/publication305/plan.md).

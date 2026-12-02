@@ -1,0 +1,173 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Fraynix 306 · Open verified collider and Blender handoffs from Workspace</title>
+<style>
+body {background:#101923;color:#e7f0f5;font:16px/1.55 system-ui;margin:0}
+main {max-width:68rem;margin:auto;padding:clamp(16px,5vw,45px)}
+a {color:#9be4d3} h1 {line-height:1.12;font-size:clamp(2rem,5vw,3rem)}
+nav {display:flex;gap:1rem;flex-wrap:wrap} figure {margin:1.35rem 0}
+img {max-width:100%;height:auto;border:1px solid #3b5064;border-radius:8px}
+input,select {font:inherit;max-width:100%;margin:0.3rem 0;padding:0.4rem}
+li {overflow-wrap:anywhere}
+.oracle {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,15rem),1fr));gap:.8rem}
+figure img {display:block}
+.gallery {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,24rem),1fr));gap:1.25rem}
+.gallery figure {margin:0;min-width:0}
+fieldset {border:1px solid #3b5064;border-radius:8px}
+#tool-list {max-height:22rem;overflow:auto}
+#tool-list strong {display:block;color:#9be4d3}
+</style>
+<main><h1>Open verified collider and Blender handoffs from Workspace</h1>
+<p>Find verified handoffs, open a package, and resume its existing approval workflow.</p>
+<nav><a href="../../../README-306.md">App guide</a><a href="../305/index.html">Edition 305</a>
+<a href="../../publication306/plan.md">Reproduction</a>
+<a href="workspace-collider-handoff.json" download>Download the verified collider mission results</a>
+<a href="workspace-blender-handoff.json" download>Download the Blender camera replay results</a><a href="#system">System files</a></nav>
+<figure><img src="handoff-workspace-tools.png" alt="Search Workspace Tools for portable collider evidence"><figcaption>Search Workspace Tools for portable collider evidence</figcaption></figure>
+<figure><img src="handoff-collider-replayed.png" alt="The shared picker opens the collision viewer and replays the archive in local physics"><figcaption>The shared picker opens the collision viewer and replays the archive in local physics</figcaption></figure>
+<figure><img src="handoff-portable-shot.png" alt="The shared picker verifies a portable shot and opens its Blender controls"><figcaption>The shared picker verifies a portable shot and opens its Blender controls</figcaption></figure>
+<figure><img src="handoff-blender-resumed.png" alt="Chat reopens the approved Blender camera review after restart"><figcaption>Chat reopens the approved Blender camera review after restart</figcaption></figure>
+<h2 id="system">System files</h2>
+<label>Module <select id="modules"><option value="">Choose a module</option></select></label>
+<p><a id="module-link" hidden>Open source</a></p>
+<label>Filter file inventory <input id="filter" type="search"></label><ul id="files"></ul>
+</main>
+<script id="system-data" type="application/json">{
+  "summary": "Open collider and Blender handoffs from the same Workspace entry.",
+  "modules": [
+    {
+      "title": "Workspace handoff entry and format routing",
+      "source": "workspace-desktop/renderer/verified-handoffs.mjs",
+      "note": "docs/obsidian/314-workspace-verified-handoffs.md"
+    },
+    {
+      "title": "Native collision package verifier",
+      "source": "workspace-engine/src/main/java/fraymus/workspace/PlacementExchange.java",
+      "note": "docs/obsidian/314-workspace-verified-handoffs.md"
+    },
+    {
+      "title": "Portable shot verifier and records",
+      "source": "workspace-engine/src/main/java/fraymus/workspace/RouteShotStore.java",
+      "note": "docs/obsidian/314-workspace-verified-handoffs.md"
+    },
+    {
+      "title": "Collider Workspace acceptance test",
+      "source": "workspace-desktop/test/recipient-mission-integration.cjs",
+      "note": "docs/obsidian/314-workspace-verified-handoffs.md"
+    },
+    {
+      "title": "Blender Workspace acceptance test",
+      "source": "workspace-desktop/test/route-shot-sequence-integration.cjs",
+      "note": "docs/obsidian/314-workspace-verified-handoffs.md"
+    }
+  ],
+  "screenshots": [
+    {
+      "title": "Search Workspace Tools for portable collider evidence",
+      "path": "docs/readmes/306/handoff-workspace-tools.png"
+    },
+    {
+      "title": "The shared picker opens the collision viewer and replays the archive in local physics",
+      "path": "docs/readmes/306/handoff-collider-replayed.png"
+    },
+    {
+      "title": "The shared picker verifies a portable shot and opens its Blender controls",
+      "path": "docs/readmes/306/handoff-portable-shot.png"
+    },
+    {
+      "title": "Chat reopens the approved Blender camera review after restart",
+      "path": "docs/readmes/306/handoff-blender-resumed.png"
+    }
+  ],
+  "evidence": [
+    {
+      "title": "Download the verified collider mission results",
+      "path": "docs/readmes/306/workspace-collider-handoff.json"
+    },
+    {
+      "title": "Download the Blender camera replay results",
+      "path": "docs/readmes/306/workspace-blender-handoff.json"
+    },
+    {
+      "title": "Design and reproduction",
+      "path": "docs/publication306/plan.md"
+    }
+  ]
+}</script>
+<script id="inventory-data" type="application/json">[
+  {
+    "path": "docs/obsidian/314-workspace-verified-handoffs.canvas",
+    "bytes": 839,
+    "sha256": "421f3b8327f9b775598719b2e030b962b9a6b82bd7dee6c2cc4a0cfc449043ff",
+    "hashKind": "utf8-lf"
+  },
+  {
+    "path": "docs/obsidian/314-workspace-verified-handoffs.md",
+    "bytes": 299,
+    "sha256": "8360d387a49948016763b11289770c7fa5f4a5823a20b83e8783b109d19a177d",
+    "hashKind": "utf8-lf"
+  },
+  {
+    "path": "docs/publication306/plan.md",
+    "bytes": 2275,
+    "sha256": "2a58590e2dc0bc0d901be3e7c4fc8174401a3de27e866878a5c69a3966ed9f79",
+    "hashKind": "utf8-lf"
+  },
+  {
+    "path": "workspace-desktop/renderer/verified-handoffs.mjs",
+    "bytes": 5910,
+    "sha256": "cda09e6e683327baa9218a84b445f64ac63a1834888a5ecfbfd8d413ec304174",
+    "hashKind": "utf8-lf"
+  },
+  {
+    "path": "workspace-desktop/test/recipient-mission-integration.cjs",
+    "bytes": 9929,
+    "sha256": "c381e0dfc644446b8052d0eac28f2a8841e152622e5b03ee5f9a3f6f9c3831ca",
+    "hashKind": "utf8-lf"
+  },
+  {
+    "path": "workspace-desktop/test/route-shot-sequence-integration.cjs",
+    "bytes": 18460,
+    "sha256": "b4bb105ca90d04ccbbb0f2cf6874bd03e25c60d0d92632febe1a62678ca44226",
+    "hashKind": "utf8-lf"
+  },
+  {
+    "path": "workspace-engine/src/main/java/fraymus/workspace/PlacementExchange.java",
+    "bytes": 31178,
+    "sha256": "91b0428b17ed3012891eb6973e41b1d77d16104bf2d3d262b2d831cc5bdec35f",
+    "hashKind": "utf8-lf"
+  },
+  {
+    "path": "workspace-engine/src/main/java/fraymus/workspace/RouteShotStore.java",
+    "bytes": 23572,
+    "sha256": "f5c329a98054f8f5b9df8e48a0b5870769b0ba710e7a6b11f0236e351232cf81",
+    "hashKind": "utf8-lf"
+  }
+]</script>
+<script>
+const system = JSON.parse(document.querySelector('#system-data').textContent);
+const inventory = JSON.parse(document.querySelector('#inventory-data').textContent);
+const select = document.querySelector('#modules');
+const link = document.querySelector('#module-link');
+const filter = document.querySelector('#filter');
+for (const item of system.modules) select.add(new Option(item.title,item.source));
+select.addEventListener('change',() => {
+  link.hidden=!select.value;
+  if(select.value) link.href='../../../'+select.value;
+});
+function render() {
+  const match=filter.value.toLowerCase();
+  const rows=inventory.filter(row=>row.path.toLowerCase().includes(match)).map(row=>{
+    const item=document.createElement('li');
+    const file=document.createElement('a');
+    file.href='../../../'+row.path;
+    file.textContent=row.path;
+    item.append(file);
+    return item;
+  });
+  document.querySelector('#files').replaceChildren(...rows);
+}
+filter.addEventListener('input',render);
+render();
+</script></html>

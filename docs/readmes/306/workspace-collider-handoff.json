@@ -1,0 +1,51 @@
+{
+  "platform": "win32",
+  "scene": "Raised Switchyard",
+  "inputSha256": "5908f64005c06ba7fba01a340c08cdbf3fc688644f8a70c8e24e723a5c08819b",
+  "reviewId": "7b0109559946d6d3ddeca9038d31eb0bfd9eb1c35329497985a1f1618b0c25c3",
+  "request": "Please compare the pending collider using the five probe approaches.",
+  "comparisonSha256": "b5c6acd84c3f1ca95af1b2652ec76df81489179e48a1d889d6e81a8a3e976bbd",
+  "summary": {
+    "withinTolerance": 0,
+    "later": 1,
+    "earlier": 4,
+    "needsCheck": 0,
+    "toleranceTicks": 1
+  },
+  "rows": [
+    {
+      "before": 50,
+      "after": 48
+    },
+    {
+      "before": 92,
+      "after": 41
+    },
+    {
+      "before": 41,
+      "after": 39
+    },
+    {
+      "before": 58,
+      "after": 55
+    },
+    {
+      "before": 44,
+      "after": 53
+    }
+  ],
+  "move": [
+    0.54,
+    0.1,
+    0.435
+  ],
+  "launchYawDeg": 65,
+  "routeM": 4.9,
+  "exportSha256": "b0ec2893d32b5cb39b2039a2b561b5c0dab5416df87fb8e9109fa47d501761cd",
+  "restartedBeforeAndAfterApproval": true,
+  "exactExportRecoveredAfterChange": true,
+  "copiedEvidenceIndependentOfPreviewCache": true,
+  "noApprovalBeforeUserAction": true,
+  "openedFromToolsByFormat": true,
+  "resumedFromChat": true
+}

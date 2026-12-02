@@ -1,0 +1,62 @@
+{
+  "summary": "Open collider and Blender handoffs from the same Workspace entry.",
+  "modules": [
+    {
+      "title": "Workspace handoff entry and format routing",
+      "source": "workspace-desktop/renderer/verified-handoffs.mjs",
+      "note": "docs/obsidian/314-workspace-verified-handoffs.md"
+    },
+    {
+      "title": "Native collision package verifier",
+      "source": "workspace-engine/src/main/java/fraymus/workspace/PlacementExchange.java",
+      "note": "docs/obsidian/314-workspace-verified-handoffs.md"
+    },
+    {
+      "title": "Portable shot verifier and records",
+      "source": "workspace-engine/src/main/java/fraymus/workspace/RouteShotStore.java",
+      "note": "docs/obsidian/314-workspace-verified-handoffs.md"
+    },
+    {
+      "title": "Collider Workspace acceptance test",
+      "source": "workspace-desktop/test/recipient-mission-integration.cjs",
+      "note": "docs/obsidian/314-workspace-verified-handoffs.md"
+    },
+    {
+      "title": "Blender Workspace acceptance test",
+      "source": "workspace-desktop/test/route-shot-sequence-integration.cjs",
+      "note": "docs/obsidian/314-workspace-verified-handoffs.md"
+    }
+  ],
+  "screenshots": [
+    {
+      "title": "Search Workspace Tools for portable collider evidence",
+      "path": "docs/readmes/306/handoff-workspace-tools.png"
+    },
+    {
+      "title": "The shared picker opens the collision viewer and replays the archive in local physics",
+      "path": "docs/readmes/306/handoff-collider-replayed.png"
+    },
+    {
+      "title": "The shared picker verifies a portable shot and opens its Blender controls",
+      "path": "docs/readmes/306/handoff-portable-shot.png"
+    },
+    {
+      "title": "Chat reopens the approved Blender camera review after restart",
+      "path": "docs/readmes/306/handoff-blender-resumed.png"
+    }
+  ],
+  "evidence": [
+    {
+      "title": "Download the verified collider mission results",
+      "path": "docs/readmes/306/workspace-collider-handoff.json"
+    },
+    {
+      "title": "Download the Blender camera replay results",
+      "path": "docs/readmes/306/workspace-blender-handoff.json"
+    },
+    {
+      "title": "Design and reproduction",
+      "path": "docs/publication306/plan.md"
+    }
+  ]
+}

@@ -2,6 +2,6 @@
 
 [Download and run on Mac, Linux or Windows](docs/INSTALL.md) · [Capability guide](README-287.md)
 
-[Edition 305 — Continue verified worktop handoffs across projects](README-305.md) · [Previous edition](README-304.md) · [Offline guide](docs/readmes/305/index.html) · [Full history](docs/readmes/INDEX.md)
+[Edition 306 — Open verified collider and Blender handoffs from Workspace](README-306.md) · [Previous edition](README-305.md) · [Offline guide](docs/readmes/306/index.html) · [Full history](docs/readmes/INDEX.md)
 
-Find verified worktop handoffs from the main Workspace, open the final scene as an editable copy, and forward fresh approvals with their evidence.
+Open a verified collision archive or portable shot from the same Workspace entry. Resume Blender and collider reviews in Chat.
