@@ -152,12 +152,16 @@ export function createAgencySuiteV2({ request, notice }) {
   const nomadProbeBtn = document.createElement('button');
   nomadProbeBtn.type = 'button';
   nomadProbeBtn.className = 'primary';
-  nomadProbeBtn.textContent = 'Save & probe NOMAD';
+  nomadProbeBtn.textContent = 'Probe NOMAD & Studios';
+  const demoPrevisBtn = document.createElement('button');
+  demoPrevisBtn.type = 'button';
+  demoPrevisBtn.className = 'quiet';
+  demoPrevisBtn.textContent = 'Launch 3D Previs';
   const voiceTestBtn = document.createElement('button');
   voiceTestBtn.type = 'button';
   voiceTestBtn.className = 'quiet';
-  voiceTestBtn.textContent = 'Test offline voice';
-  nomadBar.append(nomadProbeBtn, voiceTestBtn);
+  voiceTestBtn.textContent = 'Test voice';
+  nomadBar.append(nomadProbeBtn, demoPrevisBtn, voiceTestBtn);
 
   const packBar = document.createElement('div');
   packBar.className = 'suite-v2-row';
@@ -404,11 +408,22 @@ export function createAgencySuiteV2({ request, notice }) {
       const patch = {};
       for (const [k, inp] of Object.entries(nomadInputs)) if (inp.value.trim()) patch[k] = inp.value.trim();
       await request('v2:nomadConfig', { patch });
-      const st = await request('v2:nomadStatus');
+      const [st, studios] = await Promise.all([request('v2:nomadStatus'), request('v2:studiosStatus')]);
       const sv = st.services || {};
+      const ss = studios.studios || {};
       const cols = (st.qdrantCollections || []).length;
-      ecoStatus.textContent = `NOMAD loopback · Kiwix:${sv.kiwix ? 'ON' : 'off'} · Qdrant:${sv.qdrant ? `ON(${cols})` : 'off'} · FlatNotes:${sv.flatNotes ? 'ON' : 'off'} · Center:${sv.commandCenter ? 'ON' : 'off'}`;
+      ecoStatus.textContent = `NOMAD [Kiwix:${sv.kiwix ? 'ON' : 'off'} Qdrant:${sv.qdrant ? `ON(${cols})` : 'off'} Notes:${sv.flatNotes ? 'ON' : 'off'}] · Studios [Video:${ss.videoStudio ? 'ON' : 'off'} Nodular:${ss.nodular ? 'ON' : 'off'} Chandra:${ss.chandra ? 'ON' : 'off'}]`;
     } catch (e) { ecoStatus.textContent = e.message; }
+  };
+
+  demoPrevisBtn.onclick = async () => {
+    demoPrevisBtn.disabled = true;
+    try {
+      const res = await request('v2:previsCreate', { args: { title: 'Market Chase · Pillar Previs', genre: 'film', aspect: '16:9', renderTier: '480p_proxy' } });
+      ecoStatus.textContent = `Opened live 3D Pillar Previs (${res.project?.shots?.length || 0} shots, 2x2 Quad + POV ready on Canvas)`;
+      notice?.('3D Pillar Previs Studio opened on Creation Canvas');
+    } catch (e) { ecoStatus.textContent = e.message; }
+    finally { demoPrevisBtn.disabled = false; }
   };
 
   voiceTestBtn.onclick = async () => {

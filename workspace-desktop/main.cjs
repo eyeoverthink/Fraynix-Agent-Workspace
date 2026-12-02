@@ -1681,6 +1681,13 @@ ipcMain.handle('workspace:request',async(event,input)=>{
     case 'v2:voiceSpeak':return api('/api/v2/voice/speak',{text:input.text,rate:input.rate||0});
     case 'v2:packsExport':return api('/api/v2/packs/export',input.args||{});
     case 'v2:packsImport':return api('/api/v2/packs/import',input.pack||{});
+    case 'v2:previsList':return api('/api/v2/previs/list',{});
+    case 'v2:previsCreate':{const r=await api('/api/v2/previs/create',input.args||{});if(r?.artifact?.id){try{await openArtifact(await api('/api/artifact/read',{id:r.artifact.id}));emit('view','preview');}catch{}}return r;}
+    case 'v2:previsReangle':{const r=await api('/api/v2/previs/reangle',input.args||{});if(r?.project?.artifactId){try{await openArtifact(await api('/api/artifact/read',{id:r.project.artifactId}));emit('view','preview');}catch{}}return r;}
+    case 'v2:previsExport':return api('/api/v2/previs/export',input.args||{});
+    case 'v2:studiosStatus':return api('/api/v2/studios/status',{});
+    case 'v2:studiosConfig':return api('/api/v2/studios/config',input.patch||{});
+    case 'v2:briefRefine':return api('/api/v2/brief/refine',input.args||{});
     default:throw Error('Unknown workspace operation');
   }
   } finally {if(manual)manualBusy=false;}

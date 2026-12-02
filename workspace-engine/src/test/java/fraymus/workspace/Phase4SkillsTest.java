@@ -25,9 +25,9 @@ public class Phase4SkillsTest {
         rag.registerTools(registry);
         var skills = new SkillRegistryV2(project, registry, bus);
 
-        // Starter skills seeded automatically
+        // Starter skills seeded automatically (codebase-audit, workspace-snapshot, previs-film-director, game-vertical-slice, nomad-media-producer)
         JSONObject listed = skills.list("");
-        assertEquals(2, listed.getInt("count"));
+        assertEquals(5, listed.getInt("count"));
 
         // Save a custom 2-step workflow: read input.file -> write summary referencing {{steps.r1.result.sha256}}
         Files.writeString(policy.primaryRoot().resolve("data.txt"), "hello skills v2\n");

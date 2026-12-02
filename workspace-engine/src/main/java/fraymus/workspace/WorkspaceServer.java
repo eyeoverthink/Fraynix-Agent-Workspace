@@ -115,6 +115,8 @@ public final class WorkspaceServer implements AutoCloseable {
     private final NomadBridgeV2 nomadBridgeV2;
     private final LocalVoiceServiceV2 voiceServiceV2;
     private final AgencyPackServiceV2 packServiceV2;
+    private final PrevisStudioV2 previsStudioV2;
+    private final CreativeStudioBridgeV2 creativeStudiosV2;
     private final AgentRuntimeV2 agentV2;
     private final FactoryModelService models=new FactoryModelService();
     private volatile FactoryModelService.Snapshot catalog;
@@ -170,6 +172,11 @@ public final class WorkspaceServer implements AutoCloseable {
         this.spatialToolsV2.registerTools(this.toolRegistryV2);
         if(token==null||token.length()<32)throw new IllegalArgumentException("A private session capability is required");
         this.token=token;this.persistentHost=persistentHost;store=new WorkspaceStore(project);requestWorkbench=new RequestWorkbench(project,store);learning=new LearningStore(project);
+        this.previsStudioV2 = new PrevisStudioV2(project, this.eventBus, (title, html) ->
+            this.store.write(new JSONObject().put("title", title).put("files", new JSONObject().put("index.html", html))));
+        this.previsStudioV2.registerTools(this.toolRegistryV2);
+        this.creativeStudiosV2 = new CreativeStudioBridgeV2(project);
+        this.creativeStudiosV2.registerTools(this.toolRegistryV2);
         classificationRouting = new ClassifiedProcedurePlan(project, requestWorkbench);
         routedDashboard = new RoutedDashboard(project, classificationRouting, store);
         try{scenes=new SceneStore(project);spatial=new SpatialStore(project,tiles);maps=new MapStore(project);perception=new PerceptionStore(project);measurements=new MeasurementStore(project);calibrations=new CalibrationStore(project,scenes,measurements);observers=new ObserverStore(project,scenes);brain=new BrainService(project);goals=new GoalRunner(project,scenes,brain,store,measurements,spatial,perception,maps);memory074=new MemoryStudy074(project,goals::memoryBundle074);memory075=new MemoryStudy075(project,goals::memoryBundle074);procedures076=new ProcedureStudy076(project);procedures077=new ProcedureStudy077(project);procedures078=new ProcedureStudy078(project);observations=new WorldObservationStore(project,goals.worlds());metrics=new MetricObservationStore(project,observations,goals.worlds());physicalAudit130=new PhysicalAudit130(project,metrics);labels132=new ObservationLabels132(project,observations,metrics);contact133=new ContactAudit133(project,observations,labels132);association134=new AssociationAudit134(project,observations);appearances135=new VerifiedAppearances135(project,association134);tabletop=new TabletopStore(project,goals.worlds(),metrics);knowledge=new KnowledgeStore(project,tabletop);selfModel=new SelfModel(knowledge);workflows=new WorkflowRunner(project,goals,measurements,scenes,store);workflows.install128(new ObservationArtifact128(project,observations,metrics,goals.worlds()));game=new EmbeddedGameClient(Path.of(System.getProperty("user.dir")),project);gameReferences115=new GameReference115(Path.of(System.getProperty("user.dir")),project);gameTasks115=new GameCosts125(Path.of(System.getProperty("user.dir")),project,game);
@@ -309,6 +316,15 @@ public final class WorkspaceServer implements AutoCloseable {
                         case "/api/v2/voice/speak"->voiceServiceV2.speak(input.getString("text"),input.optInt("rate",0));
                         case "/api/v2/packs/export"->packServiceV2.exportPack(input);
                         case "/api/v2/packs/import"->packServiceV2.importPack(input);
+                        case "/api/v2/previs/list"->previsStudioV2.list();
+                        case "/api/v2/previs/read"->previsStudioV2.read(input.getString("projectId"));
+                        case "/api/v2/previs/create"->previsStudioV2.create(input);
+                        case "/api/v2/previs/add-shot"->previsStudioV2.addShot(input);
+                        case "/api/v2/previs/reangle"->previsStudioV2.reangleShot(input);
+                        case "/api/v2/previs/export"->previsStudioV2.exportBrief(input);
+                        case "/api/v2/studios/status"->creativeStudiosV2.status();
+                        case "/api/v2/studios/config"->creativeStudiosV2.updateConfig(input);
+                        case "/api/v2/brief/refine"->refineBriefV2(input);
                         default->throw new IllegalArgumentException("Unknown v2 API operation: "+route);
                     };send(exchange,200,result);return;
                 }
@@ -1890,6 +1906,37 @@ public final class WorkspaceServer implements AutoCloseable {
             return new JSONObject().put("call", new JSONObject(reply.text())).put("provider", provider);
         } finally { requests.remove(requestId); }
     }
+    private JSONObject refineBriefV2(JSONObject input) throws Exception {
+        String raw = input.optString("text", "").trim();
+        if (raw.isEmpty()) throw new IllegalArgumentException("Enter rough notes or an idea to refine.");
+        String mode = input.optString("mode", "previs").trim();
+        String requestedModel = input.optString("model", "").trim();
+        String resolved = modelRouterV2.resolve("planner", requestedModel, catalog);
+        if (resolved == null || resolved.isBlank()) {
+            // Deterministic structured fallback when no model is loaded yet
+            String fallback = "PROJECT BRIEF (" + mode + ")\n"
+                + "Core Idea: " + raw + "\n"
+                + "Constraints:\n"
+                + "- Break into 3-5 short beats (4-8s each; never 30s unbroken shots)\n"
+                + "- Use clean pillar-shaped cast silhouettes + simple architectural blockout first\n"
+                + "- Verify framing at 480p proxy with multi-angle POV / 2x2 quad view before 1080p/4K render\n"
+                + "- Use previs.create (or env.createRoom / canvas.v2.write) to build the live workspace stage.";
+            return new JSONObject().put("ok", true).put("refined", fallback).put("model", "deterministic-template");
+        }
+        String sys = "You are a concise Creative & Engineering Brief Refiner. Turn messy dictated or rough user notes into a crisp, actionable production prompt for an autonomous offline agent. "
+            + "For film/media/previs mode: structure Title, Cast (clean pillar silhouettes), Setting, and 3-5 short 4-8s Shot Beats with explicit camera angles (Director, Actor POV, Overhead, 2x2 Quad), specifying 480p proxy first. "
+            + "For game/3d mode: specify room/level dimensions in metres, gameplay loop, controls, and visual checks. "
+            + "For code/nomad mode: specify clear scope, files/sources to verify, and acceptance criteria. Return ONLY the refined prompt text.";
+        var msgs = List.of(
+            AgentChatProtocol.ChatMessage.system(sys),
+            AgentChatProtocol.ChatMessage.user("Mode: " + mode + "\nRough notes:\n" + raw)
+        );
+        var ctrl = new OllamaIntegration.RequestControl();
+        var reply = invokeModelForAgentV2(resolved, msgs, null, new JSONObject().put("maxOutputTokens", 1024).put("temperature", 0.3), ctrl, d -> {});
+        String refined = reply.content() == null || reply.content().isBlank() ? raw : reply.content().trim();
+        return new JSONObject().put("ok", true).put("refined", refined).put("model", resolved);
+    }
+
     private JSONObject modelsVramV2() {
         JSONObject ps = new OllamaIntegration(false).listRunningModels();
         ps.put("contextLength", computeConfig.contextLength());

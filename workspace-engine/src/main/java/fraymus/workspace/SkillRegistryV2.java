@@ -76,6 +76,56 @@ final class SkillRegistryV2 {
                     .put(new JSONObject().put("id", "summary").put("tool", "workspace.summary").put("args", new JSONObject()))
                     .put(new JSONObject().put("id", "files").put("tool", "fs.list").put("args", new JSONObject().put("path", "{{input.path}}").put("maxDepth", 2)))
                     .put(new JSONObject().put("id", "rag").put("tool", "rag.status").put("args", new JSONObject()))));
+
+            save(new JSONObject()
+                .put("slug", "previs-film-director")
+                .put("name", "AI Film & Short Previs Director")
+                .put("kind", "playbook")
+                .put("description", "Turn a rough story/video idea into a 3D pillar-blockout previs (4-10s beats, multi-angle POV + 2x2 quad view, 480p proxy -> 1080p/4K master) wired to fraymus-video-studio and fraymus-fly-io.")
+                .put("tools", new JSONArray(List.of("previs.create", "previs.addShot", "previs.reangle", "previs.exportBrief", "env.createRoom", "videoStudio.render", "nodular.runWorkflow", "memory.remember")))
+                .put("tags", new JSONArray(List.of("film", "previs", "video", "creative")))
+                .put("promoted", true)
+                .put("instructions", """
+                    # AI Film & Short Previs Director (Local-First Tactics)
+
+                    1. Never generate 30s unbroken shots — break the concept into 4-10 second beats with distinct framing.
+                    2. Keep 3D blockout cast silhouettes intentionally simple (clean color-coded pillars/capsules) so video generators inherit pure camera motion & staging.
+                    3. Call `previs.create` to build the multi-shot interactive 3D Previs Dashboard with Director, Actor A POV, Actor B POV, Overhead Route, and 2x2 Quad Split cameras.
+                    4. Use `previs.reangle` whenever the user wants an alternate POV of a locked beat.
+                    5. Verify framing at 480p proxy first (`previs.exportBrief`), then dispatch locked shots to `videoStudio.render` (fraymus-video-studio Cast Sheet / cartoon-director) or `nodular.runWorkflow` (fraymus-fly-io FLUX/upscaler).
+                    """));
+
+            save(new JSONObject()
+                .put("slug", "game-vertical-slice")
+                .put("name", "Game Level & Vertical Slice Builder")
+                .put("kind", "playbook")
+                .put("description", "Design parametric 3D rooms (.glb), 2D floor plans, blocking previs, and runnable HTML5/Three.js game prototypes on the Creation Canvas.")
+                .put("tools", new JSONArray(List.of("env.createRoom", "env.floorplanCut", "previs.create", "canvas.v2.write", "canvas.v2.test", "vision.v2.diff")))
+                .put("tags", new JSONArray(List.of("game", "3d", "canvas", "spatial")))
+                .put("promoted", true)
+                .put("instructions", """
+                    # Game Level & Vertical Slice Builder
+
+                    1. Build the spatial level layout first with `env.createRoom` (parametric walls, doorways, partitions) and verify clearances with `env.floorplanCut`.
+                    2. Prototype gameplay loop and camera angles via `previs.create` or a runnable interactive artifact via `canvas.v2.write`.
+                    3. Test interactive controls using `canvas.v2.test` and verify visual polish with `vision.v2.diff`.
+                    """));
+
+            save(new JSONObject()
+                .put("slug", "nomad-media-producer")
+                .put("name", "Project NOMAD Research-to-Media Producer")
+                .put("kind", "playbook")
+                .put("description", "Research grounded facts offline via Project NOMAD (Kiwix/Qdrant/FlatNotes), verify with Critic teams, and turn findings into an explainer or short via Previs + fraymus-video-studio.")
+                .put("tools", new JSONArray(List.of("nomad.status", "nomad.kiwixSearch", "nomad.kiwixRead", "nomad.qdrantSearch", "agent.team", "previs.create", "previs.exportBrief", "videoStudio.render")))
+                .put("tags", new JSONArray(List.of("nomad", "research", "media", "offline")))
+                .put("promoted", true)
+                .put("instructions", """
+                    # Project NOMAD Research-to-Media Producer
+
+                    1. Probe local NOMAD services with `nomad.status` and gather cited offline facts via `nomad.kiwixSearch`, `nomad.kiwixRead`, `nomad.qdrantSearch`, or `rag.query`.
+                    2. Optionally synthesize multi-angle research with `agent.team` (Parallel Workers + Critic verification).
+                    3. Convert verified findings into a 4-10s beat-sheet via `previs.create` + `previs.exportBrief` and render locally via `videoStudio.render`.
+                    """));
         } catch (Exception ignored) {}
     }
 

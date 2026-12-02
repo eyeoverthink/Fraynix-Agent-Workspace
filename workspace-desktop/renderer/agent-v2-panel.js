@@ -10,12 +10,45 @@ export function createAgentV2Panel({ request, message, notice }) {
     <div class="agent-v2-controls">
       <span id="agent-v2-status" class="agent-v2-status">Off</span>
       <input id="agent-v2-image-input" type="file" accept="image/png,image/jpeg,image/webp" hidden>
+      <button id="agent-v2-refine-btn" type="button" class="quiet" title="Refine rough notes into a structured shot/task brief using your local planner model">Refine</button>
       <button id="agent-v2-image-btn" type="button" class="quiet" title="Attach image/screenshot for local vision">+ Img</button>
       <button id="agent-v2-history-btn" type="button" class="quiet" title="Load a saved autonomous thread">History</button>
       <button id="agent-v2-new" type="button" class="quiet" title="Start a fresh autonomous thread" hidden>New thread</button>
       <button id="agent-v2-cancel" type="button" class="quiet" hidden>Stop</button>
     </div>
   `;
+
+  const modeBar = document.createElement('div');
+  modeBar.id = 'agent-v2-modes';
+  modeBar.className = 'agent-v2-modes';
+  let activeCreativeMode = 'previs';
+  const MODES = [
+    ['previs', 'Movie / Previs', 'previs-film-director', 'Create a 3-shot 3D pillar-blockout previs (4–6s beats, 480p proxy first, Director + POV + 2x2 Quad view) for: '],
+    ['game', 'Game / 3D', 'game-vertical-slice', 'Build a parametric 3D room GLB and playable HTML5 vertical slice prototype on the canvas for: '],
+    ['code', 'Code & Build', 'codebase-audit', 'Inspect the granted workspace root, propose clean edits with diffs, and verify tests for: '],
+    ['nomad', 'NOMAD Media', 'nomad-media-producer', 'Probe local Project NOMAD (Kiwix/Qdrant/FlatNotes), synthesize verified facts, and draft a video-studio brief on: '],
+  ];
+  for (const [mId, label, skillSlug, starter] of MODES) {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'quiet agent-v2-mode-pill';
+    b.dataset.mode = mId;
+    b.textContent = label;
+    b.onclick = () => {
+      activeCreativeMode = mId;
+      for (const el of modeBar.querySelectorAll('button')) el.classList.toggle('active', el.dataset.mode === mId);
+      $('agent-v2-enabled').checked = true;
+      localStorage.setItem('fraynix.agentV2.enabled', '1');
+      syncBar();
+      const g = document.getElementById('goal');
+      if (g && !g.value.trim()) {
+        g.value = starter;
+        g.focus();
+      }
+      notice?.(`Creative mode: ${label} (Autonomous Agent ON · skill: ${skillSlug})`);
+    };
+    modeBar.append(b);
+  }
 
   const historyDrawer = document.createElement('div');
   historyDrawer.id = 'agent-v2-history';
@@ -42,9 +75,9 @@ export function createAgentV2Panel({ request, message, notice }) {
   if (goalBox && goalBox.parentElement) {
     goalBox.before(bar);
     bar.before(trace);
-    bar.after(historyDrawer, routePill);
+    bar.after(modeBar, historyDrawer, routePill);
   } else if (actions && actions.parentElement) {
-    actions.before(trace, bar, historyDrawer, routePill);
+    actions.before(trace, bar, modeBar, historyDrawer, routePill);
   }
 
   const $ = id => document.getElementById(id);
@@ -53,6 +86,28 @@ export function createAgentV2Panel({ request, message, notice }) {
   let deliveredAnswerFor = '';
   let stepsByTurn = new Map();
   let pendingImages = [];
+
+  $('agent-v2-refine-btn').onclick = async () => {
+    const g = document.getElementById('goal');
+    const raw = g?.value?.trim();
+    if (!raw) { notice?.('Type or dictate rough notes in the box first, then click Refine.'); return; }
+    $('agent-v2-refine-btn').disabled = true;
+    $('agent-v2-refine-btn').textContent = 'Refining…';
+    try {
+      const model = document.getElementById('model')?.value || '';
+      const res = await request('v2:briefRefine', { args: { text: raw, mode: activeCreativeMode, model } });
+      if (res?.refined && g) {
+        g.value = res.refined;
+        g.focus();
+        notice?.(`Brief refined locally (${res.model || 'local planner'})`);
+      }
+    } catch (e) {
+      notice?.(e.message);
+    } finally {
+      $('agent-v2-refine-btn').disabled = false;
+      $('agent-v2-refine-btn').textContent = 'Refine';
+    }
+  };
 
   $('agent-v2-image-btn').onclick = () => $('agent-v2-image-input').click();
   $('agent-v2-image-input').onchange = async () => {

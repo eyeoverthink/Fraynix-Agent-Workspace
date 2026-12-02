@@ -156,3 +156,7 @@
 }
 
 .v2-undo-btn{margin:4px 0 2px;font-size:11px;padding:2px 8px}
+
+.agent-v2-modes{display:flex;flex-wrap:wrap;gap:4px;margin:4px 0 6px}
+.agent-v2-mode-pill{font-size:11px;padding:3px 8px;border-radius:99px}
+.agent-v2-mode-pill.active{background:#184a45;border-color:#2dd4bf;color:#d6faf2}

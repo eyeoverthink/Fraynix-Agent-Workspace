@@ -868,8 +868,12 @@ final class AgentRuntimeV2 implements AutoCloseable {
             "rag.status", "rag.index", "rag.query",
             "memory.remember", "memory.recall", "memory.list",
             "env.inspect", "env.createRoom", "env.floorplanCut", "env.samplesList", "env.samplesLoad",
+            "previs.create", "previs.addShot", "previs.reangle", "previs.exportBrief",
+            "studio.status", "videoStudio.render", "nodular.runWorkflow", "chandra.dispatch",
+            "nomad.status", "nomad.kiwixSearch", "nomad.kiwixRead", "nomad.qdrantSearch",
             "browser.v2.navigate", "browser.v2.observe", "browser.v2.click", "browser.v2.type",
-            "canvas.v2.write", "canvas.v2.observe", "canvas.v2.test", "vision.v2.capture",
+            "canvas.v2.write", "canvas.v2.observe", "canvas.v2.test", "vision.v2.capture", "vision.v2.diff",
+            "voice.status", "voice.speak",
             "skills.v2.list", "skills.v2.read", "skills.v2.draft", "skills.v2.run"
         ));
         return registry.toModelTools(core);
