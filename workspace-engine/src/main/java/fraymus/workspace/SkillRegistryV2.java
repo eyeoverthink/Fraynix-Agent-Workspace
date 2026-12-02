@@ -82,7 +82,7 @@ final class SkillRegistryV2 {
                 .put("name", "AI Film & Short Previs Director")
                 .put("kind", "playbook")
                 .put("description", "Turn a rough story/video idea into a 3D pillar-blockout previs (4-10s beats, multi-angle POV + 2x2 quad view, 480p proxy -> 1080p/4K master) wired to fraymus-video-studio and fraymus-fly-io.")
-                .put("tools", new JSONArray(List.of("previs.create", "previs.addShot", "previs.reangle", "previs.exportBrief", "env.createRoom", "videoStudio.render", "nodular.runWorkflow", "memory.remember")))
+                .put("tools", new JSONArray(List.of("previs.create", "previs.addShot", "previs.reangle", "previs.update", "previs.exportBrief", "storyboard.generate", "cutlist.compile", "audio.renderWav", "studio.exportBundle", "studio.dispatchBundle", "pipeline.run", "videoStudio.render", "nodular.runWorkflow")))
                 .put("tags", new JSONArray(List.of("film", "previs", "video", "creative")))
                 .put("promoted", true)
                 .put("instructions", """
@@ -100,7 +100,7 @@ final class SkillRegistryV2 {
                 .put("name", "Game Level & Vertical Slice Builder")
                 .put("kind", "playbook")
                 .put("description", "Design parametric 3D rooms (.glb), 2D floor plans, blocking previs, and runnable HTML5/Three.js game prototypes on the Creation Canvas.")
-                .put("tools", new JSONArray(List.of("env.createRoom", "env.floorplanCut", "previs.create", "canvas.v2.write", "canvas.v2.test", "vision.v2.diff")))
+                .put("tools", new JSONArray(List.of("env.createRoom", "env.floorplanCut", "previs.create", "previs.update", "pipeline.run", "canvas.v2.write", "canvas.v2.test", "vision.v2.diff")))
                 .put("tags", new JSONArray(List.of("game", "3d", "canvas", "spatial")))
                 .put("promoted", true)
                 .put("instructions", """
@@ -116,7 +116,7 @@ final class SkillRegistryV2 {
                 .put("name", "Project NOMAD Research-to-Media Producer")
                 .put("kind", "playbook")
                 .put("description", "Research grounded facts offline via Project NOMAD (Kiwix/Qdrant/FlatNotes), verify with Critic teams, and turn findings into an explainer or short via Previs + fraymus-video-studio.")
-                .put("tools", new JSONArray(List.of("nomad.status", "nomad.kiwixSearch", "nomad.kiwixRead", "nomad.qdrantSearch", "agent.team", "previs.create", "previs.exportBrief", "videoStudio.render")))
+                .put("tools", new JSONArray(List.of("nomad.status", "nomad.kiwixSearch", "nomad.kiwixRead", "nomad.qdrantSearch", "agent.team", "previs.create", "storyboard.generate", "cutlist.compile", "audio.renderWav", "studio.exportBundle", "studio.dispatchBundle", "videoStudio.render")))
                 .put("tags", new JSONArray(List.of("nomad", "research", "media", "offline")))
                 .put("promoted", true)
                 .put("instructions", """

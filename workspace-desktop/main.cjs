@@ -1682,6 +1682,22 @@ ipcMain.handle('workspace:request',async(event,input)=>{
     case 'v2:packsExport':return api('/api/v2/packs/export',input.args||{});
     case 'v2:packsImport':return api('/api/v2/packs/import',input.pack||{});
     case 'v2:previsList':return api('/api/v2/previs/list',{});
+    case 'v2:previsRead':{const r=await api('/api/v2/previs/read',{projectId:input.projectId});if(r?.project?.artifactId){try{await openArtifact(await api('/api/artifact/read',{id:r.project.artifactId}));emit('view','preview');}catch{}}return r;}
+    case 'v2:previsDelete':return api('/api/v2/previs/delete',{projectId:input.projectId});
+    case 'v2:previsTemplates':return api('/api/v2/previs/templates',{});
+    case 'v2:canvasSyncPrevis':{
+      const raw=await canvas.isolated("(()=>{const el=document.getElementById('fraynix-live-state');return el?el.textContent:'';})()");
+      if(!raw||typeof raw!=='string')throw Error('Open a 3D Previs or NLE Cutlist artifact on the Creation Canvas first');
+      let parsed;
+      try{parsed=JSON.parse(raw);}catch{throw Error('Canvas live state is invalid JSON');}
+      if(!parsed?.projectId)throw Error('Canvas artifact does not contain a Previs projectId');
+      const r=await api('/api/v2/previs/update',{projectId:parsed.projectId,title:parsed.title,environment:parsed.environment,cast:parsed.cast,shots:parsed.shots});
+      if(parsed.kind==='cutlist'){
+        const cut=await api('/api/v2/cutlist/compile',{projectId:parsed.projectId,recipe:input.recipe||'cartoon-director'});
+        if(cut?.artifact?.id){try{await openArtifact(await api('/api/artifact/read',{id:cut.artifact.id}));emit('view','preview');}catch{}}
+      } else if(r?.artifact?.id){try{await openArtifact(await api('/api/artifact/read',{id:r.artifact.id}));emit('view','preview');}catch{}}
+      return r;
+    }
     case 'v2:previsCreate':{const r=await api('/api/v2/previs/create',input.args||{});if(r?.artifact?.id){try{await openArtifact(await api('/api/artifact/read',{id:r.artifact.id}));emit('view','preview');}catch{}}return r;}
     case 'v2:previsReangle':{const r=await api('/api/v2/previs/reangle',input.args||{});if(r?.project?.artifactId){try{await openArtifact(await api('/api/artifact/read',{id:r.project.artifactId}));emit('view','preview');}catch{}}return r;}
     case 'v2:previsExport':return api('/api/v2/previs/export',input.args||{});

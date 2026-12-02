@@ -63,11 +63,14 @@ final class AgentRuntimeV2 implements AutoCloseable {
         You have real tools to inspect and edit granted workspace files (fs.list, fs.read, fs.search, fs.write, fs.patch),
         inspect Git (git.status, git.diff), search indexed files & PDFs semantically (rag.query, rag.index, rag.status),
         remember and recall long-term facts (memory.remember, memory.recall, memory.list),
+        direct 3D pillar-blockout Previs, Visual Storyboards, 24fps NLE Cutlists/EDL/SRT/Blender scripts, offline PCM WAV foley stems, 5-stage production pipelines & signed bundles (previs.*, storyboard.generate, cutlist.compile, audio.renderWav, pipeline.run, studio.exportBundle, studio.dispatchBundle),
+        query offline Project NOMAD knowledge & companion studios (nomad.*, videoStudio.render, nodular.runWorkflow, chandra.dispatch),
+        inspect and generate parametric 3D rooms & floor plans (env.*),
         control the embedded Chromium browser (browser.v2.navigate, browser.v2.observe, browser.v2.click, browser.v2.type),
         build and DOM-test live web apps on the Creation Canvas (canvas.v2.write, canvas.v2.observe, canvas.v2.test),
-        inspect visual screenshots (vision.v2.capture), run scoped shell commands (shell.exec),
-        discover additional tools (tools.search), inspect Fraynix project state (workspace.summary),
-        delegate bounded specialist subagents (agent.delegate, agent.parallel), author/run skills (skills.v2.*),
+        inspect visual screenshots (vision.v2.capture, vision.v2.diff), run scoped shell commands (shell.exec),
+        discover additional tools on demand (tools.search), inspect Fraynix project state (workspace.summary),
+        delegate bounded specialist subagents (agent.delegate, agent.parallel, agent.team), author/run skills (skills.v2.*),
         and call connected local MCP tools.
 
         Guidelines:
@@ -851,34 +854,61 @@ final class AgentRuntimeV2 implements AutoCloseable {
     }
 
     private JSONArray selectModelTools(Session session) {
+        return selectModelToolsForGoal(session.goal, session.activeTools);
+    }
+
+    JSONArray selectModelToolsForGoal(String goal, Set<String> activeTools) {
         List<ToolRegistryV2.ToolSpec> all = registry.sortedSpecs();
-        if (!session.activeTools.isEmpty()) {
-            Set<String> set = new LinkedHashSet<>(session.activeTools);
+        if (activeTools != null && !activeTools.isEmpty()) {
+            Set<String> set = new LinkedHashSet<>(activeTools);
             set.add("tools.search");
             return registry.toModelTools(set);
         }
         if (all.size() <= MAX_DIRECT_TOOLS) {
             return registry.toModelTools(null);
         }
-        // Core tools + dynamic discovery when many MCP tools are attached
+        // Phase 21: Intent-aware core routing keeping direct schemas <= MAX_DIRECT_TOOLS (32) for fast 8B-14B local models
+        String g = goal == null ? "" : goal.toLowerCase(Locale.ROOT);
         Set<String> core = new LinkedHashSet<>(List.of(
-            "tools.search", "workspace.summary", "agent.delegate", "agent.parallel", "agent.team",
-            "fs.list", "fs.read", "fs.search", "fs.write", "fs.patch", "fs.checkpoints", "fs.revert",
+            "tools.search", "workspace.summary", "agent.delegate", "agent.team",
+            "fs.list", "fs.read", "fs.search", "fs.write", "fs.patch",
             "git.status", "git.diff", "shell.exec",
-            "rag.status", "rag.index", "rag.query",
-            "memory.remember", "memory.recall", "memory.list",
-            "env.inspect", "env.createRoom", "env.floorplanCut", "env.samplesList", "env.samplesLoad",
-            "previs.create", "previs.addShot", "previs.reangle", "previs.update", "previs.exportBrief",
-            "storyboard.generate", "cutlist.compile", "audio.renderWav",
-            "studio.exportBundle", "studio.listBundles", "studio.dispatchBundle",
-            "pipeline.run", "pipeline.list", "pipeline.read",
-            "studio.status", "videoStudio.render", "nodular.runWorkflow", "chandra.dispatch",
-            "nomad.status", "nomad.kiwixSearch", "nomad.kiwixRead", "nomad.qdrantSearch",
-            "browser.v2.navigate", "browser.v2.observe", "browser.v2.click", "browser.v2.type",
-            "canvas.v2.write", "canvas.v2.observe", "canvas.v2.test", "vision.v2.capture", "vision.v2.diff",
-            "voice.status", "voice.speak",
-            "skills.v2.list", "skills.v2.read", "skills.v2.draft", "skills.v2.run"
+            "rag.query", "memory.remember", "memory.recall"
         ));
+        boolean wantsCreative = g.matches(".*\\b(previs|movie|film|video|shot|storyboard|cutlist|edl|srt|blender|foley|wav|audio|pipeline|bundle|short|animatic|scene|camera)\\b.*");
+        boolean wantsSpatial = g.matches(".*\\b(3d|glb|room|floor|floorplan|spatial|game|level|arena|canvas|prototype)\\b.*");
+        boolean wantsNomad = g.matches(".*\\b(nomad|kiwix|qdrant|flatnotes|research|offline|dispatch|studio|chandra|fly|nodular)\\b.*");
+        boolean wantsWeb = g.matches(".*\\b(browser|web|url|page|click|screenshot|vision|inspect)\\b.*");
+
+        if (wantsCreative) {
+            core.addAll(List.of("previs.create", "previs.update", "previs.reangle", "storyboard.generate",
+                "cutlist.compile", "audio.renderWav", "pipeline.run", "studio.exportBundle", "studio.dispatchBundle"));
+        }
+        if (wantsSpatial) {
+            core.addAll(List.of("env.inspect", "env.createRoom", "env.floorplanCut", "canvas.v2.write", "canvas.v2.test"));
+        }
+        if (wantsNomad) {
+            core.addAll(List.of("nomad.status", "nomad.kiwixSearch", "nomad.qdrantSearch", "studio.status", "videoStudio.render"));
+        }
+        if (wantsWeb) {
+            core.addAll(List.of("browser.v2.navigate", "browser.v2.observe", "canvas.v2.observe", "vision.v2.capture"));
+        }
+        if (!wantsCreative && !wantsSpatial && !wantsNomad && !wantsWeb) {
+            // Balanced default pack still <= 32 tools (discover anything else via tools.search)
+            core.addAll(List.of("fs.checkpoints", "fs.revert", "rag.status", "memory.list",
+                "canvas.v2.write", "canvas.v2.test", "vision.v2.capture",
+                "previs.create", "storyboard.generate", "cutlist.compile", "pipeline.run",
+                "nomad.status", "skills.v2.list", "skills.v2.run"));
+        }
+        // Hard cap strictly at MAX_DIRECT_TOOLS (32)
+        if (core.size() > MAX_DIRECT_TOOLS) {
+            Set<String> capped = new LinkedHashSet<>();
+            for (String t : core) {
+                if (capped.size() >= MAX_DIRECT_TOOLS) break;
+                capped.add(t);
+            }
+            core = capped;
+        }
         return registry.toModelTools(core);
     }
 

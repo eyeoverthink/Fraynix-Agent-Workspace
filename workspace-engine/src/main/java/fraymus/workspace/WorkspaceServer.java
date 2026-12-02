@@ -339,6 +339,8 @@ public final class WorkspaceServer implements AutoCloseable {
                         case "/api/v2/previs/list"->previsStudioV2.list();
                         case "/api/v2/previs/read"->previsStudioV2.read(input.getString("projectId"));
                         case "/api/v2/previs/create"->previsStudioV2.create(input);
+                        case "/api/v2/previs/delete"->previsStudioV2.delete(input.getString("projectId"));
+                        case "/api/v2/previs/templates"->previsStudioV2.listTemplates();
                         case "/api/v2/previs/add-shot"->previsStudioV2.addShot(input);
                         case "/api/v2/previs/reangle"->previsStudioV2.reangleShot(input);
                         case "/api/v2/previs/export"->previsStudioV2.exportBrief(input);
@@ -1551,7 +1553,7 @@ public final class WorkspaceServer implements AutoCloseable {
                 String contentType=file.toString().endsWith(".js")?"text/javascript":file.toString().endsWith(".css")?"text/css":file.toString().endsWith(".svg")?"image/svg+xml":file.toString().endsWith(".json")?"application/json":file.toString().endsWith(".html")?"text/html":"text/plain";
                 exchange.getResponseHeaders().set("Content-Type",contentType+"; charset=utf-8");exchange.getResponseHeaders().set("X-Content-Type-Options","nosniff");
                 exchange.getResponseHeaders().set("Cache-Control","no-store");
-                exchange.getResponseHeaders().set("Content-Security-Policy","default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src http://127.0.0.1:"+server.getAddress().getPort()+"/artifact/"+parts[2]+"/"+parts[3]+"/; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'");
+                exchange.getResponseHeaders().set("Content-Security-Policy","default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' data: blob:; font-src 'self'; connect-src http://127.0.0.1:"+server.getAddress().getPort()+"/artifact/"+parts[2]+"/"+parts[3]+"/; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'");
                 byte[] bytes=Files.readAllBytes(file);exchange.sendResponseHeaders(200,bytes.length);try(var out=exchange.getResponseBody()){out.write(bytes);}
             }catch(Exception error){send(exchange,404,new JSONObject().put("error","Artifact file not found"));}
         });

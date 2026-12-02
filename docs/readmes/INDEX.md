@@ -1,5 +1,7 @@
 [Edition166 — guarded domain and archive rehearsal](../../README-166.md) | [Offline guide](166/index.html)
 
+[Edition 314 — Closed-Loop Canvas Sync, 5 Templates, Muxed WebM/SRT/Blender Exports & 32-Tool Intent Routing](../../README-314.md) · [Walkthrough](314/index.html)
+
 [Edition 313 — Pure-Java Offline PCM WAV Foley Stem, 8-File SHA-256 Bundles & Loopback NOMAD/Video Dispatch](../../README-313.md) · [Walkthrough](313/index.html)
 
 [Edition 312 — Offline NLE Cutlist Studio, Persistent Previs Sync & SHA-256 Studio/NOMAD Packager](../../README-312.md) · [Walkthrough](312/index.html)

@@ -52,7 +52,7 @@ final class OfflineAudioRendererV2 {
             "Synthesize a real 100% offline 16-bit PCM .wav foley & mood audio stem synchronized to any saved 3D Previs / Cutlist timeline, save it under runtime-v2/audio/, and open an interactive Waveform Audition Deck on the Creation Canvas.",
             AgencyPermissionPolicy.RiskTier.WORKSPACE_WRITE,
             new JSONObject("""
-                {"type":"object","properties":{"projectId":{"type":"string","description":"Optional previs projectId; omits to use latest saved previs project."},"recipe":{"type":"string","description":"Optional studio recipe label"}},"additionalProperties":false}
+                {"type":"object","properties":{"projectId":{"type":"string","description":"Optional previs projectId; omits to use latest saved previs project."},"recipe":{"type":"string","description":"Optional studio recipe label"},"stereo":{"type":"boolean","description":"Render 2-channel stereo WAV with actor X spatial panning (default false for compact mono)."}},"additionalProperties":false}
                 """),
             this::renderWav
         ));
@@ -75,10 +75,11 @@ final class OfflineAudioRendererV2 {
         }
         String recipe = input == null ? "cartoon-director" : input.optString("recipe", "cartoon-director").trim();
         if (recipe.isEmpty()) recipe = "cartoon-director";
+        boolean stereo = input != null && input.optBoolean("stereo", false);
 
         JSONObject proj = previs.read(projectId).getJSONObject("project");
         JSONObject timeline = CutlistStudioV2.buildTimelineJson(proj, recipe, CutlistStudioV2.FPS);
-        RenderedStem stem = synthesizeTimelineWav(timeline);
+        RenderedStem stem = synthesizeTimelineWav(timeline, stereo);
 
         String stemId = "wav-" + Instant.now().toEpochMilli() + "-" + UUID.randomUUID().toString().substring(0, 6);
         Path wavPath = audioDir.resolve(stemId + "-foley-mix.wav");
@@ -107,7 +108,7 @@ final class OfflineAudioRendererV2 {
             .put("title", proj.getString("title"))
             .put("sampleRate", SAMPLE_RATE)
             .put("bitsPerSample", BITS_PER_SAMPLE)
-            .put("channels", CHANNELS)
+            .put("channels", stem.channels)
             .put("durationSec", stem.durationSec)
             .put("wavBytes", stem.wavBytes.length)
             .put("wavSha256", wavSha)
@@ -120,17 +121,23 @@ final class OfflineAudioRendererV2 {
         final byte[] wavBytes;
         final double durationSec;
         final JSONArray peaks;
+        final int channels;
 
-        RenderedStem(byte[] wavBytes, double durationSec, JSONArray peaks) {
+        RenderedStem(byte[] wavBytes, double durationSec, JSONArray peaks, int channels) {
             this.wavBytes = wavBytes;
             this.durationSec = durationSec;
             this.peaks = peaks;
+            this.channels = channels;
         }
     }
 
     static RenderedStem synthesizeTimelineWav(JSONObject timeline) {
+        return synthesizeTimelineWav(timeline, false);
+    }
+
+    static RenderedStem synthesizeTimelineWav(JSONObject timeline, boolean stereo) {
         JSONArray clips = timeline.optJSONArray("clips") != null ? timeline.getJSONArray("clips") : new JSONArray();
-        double totalSec = Math.max(1.0, Math.min(45.0, timeline.optDouble("totalSec", 6.0)));
+        double totalSec = Math.max(1.0, Math.min(120.0, timeline.optDouble("totalSec", 6.0)));
         int totalSamples = (int) Math.round(totalSec * SAMPLE_RATE);
         double[] mix = new double[totalSamples];
 
@@ -156,8 +163,8 @@ final class OfflineAudioRendererV2 {
             synthesizeBeatFoley(mix, s0, s1, foley, rng);
         }
 
-        // Convert normalized float mix to 16-bit signed PCM & compute 160 waveform display peaks
-        byte[] pcm = new byte[totalSamples * 2];
+        int ch = stereo ? 2 : 1;
+        byte[] pcm = new byte[totalSamples * 2 * ch];
         ByteBuffer pcmBuf = ByteBuffer.wrap(pcm).order(ByteOrder.LITTLE_ENDIAN);
         int bins = 160;
         int binSize = Math.max(1, totalSamples / bins);
@@ -166,7 +173,6 @@ final class OfflineAudioRendererV2 {
         int binCount = 0;
 
         for (int i = 0; i < totalSamples; i++) {
-            // Soft tanh limiter prevents clipping
             double v = Math.tanh(mix[i] * 1.15);
             double abs = Math.abs(v);
             if (abs > binMax) binMax = abs;
@@ -176,13 +182,22 @@ final class OfflineAudioRendererV2 {
                 binMax = 0.0;
                 binCount = 0;
             }
-            short sample = (short) Math.max(Short.MIN_VALUE, Math.min(Short.MAX_VALUE, Math.round(v * 32000.0)));
-            pcmBuf.putShort(sample);
+            if (stereo) {
+                // Gentle spatial pan sweep across the stage width
+                double pan = 0.5 + 0.35 * Math.sin(2.0 * Math.PI * (i / (double) Math.max(1, totalSamples)));
+                short left = (short) Math.max(Short.MIN_VALUE, Math.min(Short.MAX_VALUE, Math.round(v * (1.0 - pan * 0.5) * 32000.0)));
+                short right = (short) Math.max(Short.MIN_VALUE, Math.min(Short.MAX_VALUE, Math.round(v * (0.5 + pan * 0.5) * 32000.0)));
+                pcmBuf.putShort(left);
+                pcmBuf.putShort(right);
+            } else {
+                short sample = (short) Math.max(Short.MIN_VALUE, Math.min(Short.MAX_VALUE, Math.round(v * 32000.0)));
+                pcmBuf.putShort(sample);
+            }
         }
         while (peaks.length() < bins) peaks.put(Math.round(binMax * 1000.0) / 1000.0);
 
-        byte[] wav = encodeRiffWave(pcm, SAMPLE_RATE, CHANNELS, BITS_PER_SAMPLE);
-        return new RenderedStem(wav, Math.round(totalSec * 100.0) / 100.0, peaks);
+        byte[] wav = encodeRiffWave(pcm, SAMPLE_RATE, ch, BITS_PER_SAMPLE);
+        return new RenderedStem(wav, Math.round(totalSec * 100.0) / 100.0, peaks, ch);
     }
 
     private static void synthesizeBeatFoley(double[] mix, int s0, int s1, String foley, Random rng) {
@@ -226,6 +241,47 @@ final class OfflineAudioRendererV2 {
                         + 0.16 * Math.sin(2.0 * Math.PI * 293.66 * t);
                     double water = 0.08 * (rng.nextDouble() * 2.0 - 1.0) * (0.5 + 0.5 * Math.sin(t * 2.5));
                     mix[s0 + i] += env * chord + water;
+                }
+            }
+            case "alarm_klaxon" -> {
+                int cycle = (int) (0.75 * SAMPLE_RATE);
+                for (int i = 0; i < len; i++) {
+                    int pos = i % cycle;
+                    if (pos < cycle * 0.65) {
+                        double t = pos / (double) SAMPLE_RATE;
+                        double freq = 640.0 - 200.0 * (pos / (cycle * 0.65));
+                        double env = Math.min(1.0, t * 25.0) * Math.exp(-t * 2.0);
+                        mix[s0 + i] += env * (0.34 * Math.sin(2.0 * Math.PI * freq * t) + 0.14 * Math.sin(4.0 * Math.PI * freq * t));
+                    }
+                }
+            }
+            case "rain_ambience" -> {
+                double prev = 0.0;
+                for (int i = 0; i < len; i++) {
+                    double white = rng.nextDouble() * 2.0 - 1.0;
+                    prev = 0.72 * prev + 0.28 * white;
+                    double droplet = (rng.nextDouble() < 0.0025) ? 0.35 * Math.sin(i * 0.4) : 0.0;
+                    mix[s0 + i] += 0.22 * prev + droplet;
+                }
+            }
+            case "door_slam" -> {
+                int impact = Math.min(len, (int) (0.45 * SAMPLE_RATE));
+                for (int i = 0; i < impact; i++) {
+                    double t = i / (double) SAMPLE_RATE;
+                    double env = Math.exp(-t * 14.0);
+                    double boom = Math.sin(2.0 * Math.PI * (88.0 - 45.0 * t * 2.0) * t);
+                    double rattle = (rng.nextDouble() * 2.0 - 1.0) * 0.42 * Math.exp(-t * 24.0);
+                    mix[s0 + i] += env * (0.62 * boom + rattle);
+                }
+            }
+            case "crowd_murmur" -> {
+                double lp = 0.0;
+                for (int i = 0; i < len; i++) {
+                    double t = i / (double) SAMPLE_RATE;
+                    double white = rng.nextDouble() * 2.0 - 1.0;
+                    lp = 0.90 * lp + 0.10 * white;
+                    double swell = 0.55 + 0.45 * Math.sin(t * 1.9);
+                    mix[s0 + i] += 0.26 * lp * swell + 0.06 * Math.sin(2.0 * Math.PI * 190.0 * t) * swell;
                 }
             }
             default -> { // synth_pulse

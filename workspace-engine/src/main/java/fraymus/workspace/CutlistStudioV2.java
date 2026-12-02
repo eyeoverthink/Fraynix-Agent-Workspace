@@ -156,12 +156,18 @@ final class CutlistStudioV2 {
         JSONObject brief = previs.exportBrief(new JSONObject().put("projectId", projectId).put("recipe", recipe));
         String videoRecipeJson = brief.toString(2);
         String nomadBibleMd = renderNomadProductionBible(proj, timeline, edlText, recipe, bundleId);
+        String srtText = generateSrtSubtitles(timeline);
+        String csvText = generateShotlistCsv(proj, timeline);
+        String blenderPy = generateBlenderAssemblyScript(proj, timeline, FPS);
 
         JSONObject filesMap = new JSONObject();
         writeBundleFile(dir, "previs.json", previsJson, filesMap);
         writeBundleFile(dir, "storyboard.html", storyboardHtml, filesMap);
         writeBundleFile(dir, "cutlist.html", cutlistHtml, filesMap);
         writeBundleFile(dir, "timeline.edl", edlText, filesMap);
+        writeBundleFile(dir, "subtitles.srt", srtText, filesMap);
+        writeBundleFile(dir, "shotlist.csv", csvText, filesMap);
+        writeBundleFile(dir, "assemble-blender.py", blenderPy, filesMap);
         OfflineAudioRendererV2.RenderedStem wavStem = OfflineAudioRendererV2.synthesizeTimelineWav(timeline);
         writeBundleBytes(dir, "foley-mix.wav", wavStem.wavBytes, filesMap);
         writeBundleFile(dir, "video-studio-recipe.json", videoRecipeJson, filesMap);
@@ -432,6 +438,137 @@ final class CutlistStudioV2 {
         return String.format(Locale.US, "%02d:%02d:%02d:%02d", hh, mm, ss, ff);
     }
 
+    static String formatSrtTime(double seconds) {
+        long msTotal = Math.max(0L, Math.round(seconds * 1000.0));
+        long ms = msTotal % 1000;
+        long sTotal = msTotal / 1000;
+        long ss = sTotal % 60;
+        long mm = (sTotal / 60) % 60;
+        long hh = sTotal / 3600;
+        return String.format(Locale.US, "%02d:%02d:%02d,%03d", hh, mm, ss, ms);
+    }
+
+    static String generateSrtSubtitles(JSONObject timeline) {
+        JSONArray clips = timeline.optJSONArray("clips") != null ? timeline.getJSONArray("clips") : new JSONArray();
+        StringBuilder sb = new StringBuilder();
+        for (int i = 0; i < clips.length(); i++) {
+            JSONObject c = clips.getJSONObject(i);
+            String line = c.optString("dialogue", c.optString("notes", c.optString("title", "Beat " + (i + 1)))).trim();
+            sb.append(i + 1).append("\n")
+                .append(formatSrtTime(c.optDouble("startSec", 0.0)))
+                .append(" --> ")
+                .append(formatSrtTime(c.optDouble("endSec", 5.0))).append("\n")
+                .append(line).append("\n\n");
+        }
+        return sb.toString();
+    }
+
+    static String generateShotlistCsv(JSONObject proj, JSONObject timeline) {
+        JSONArray clips = timeline.optJSONArray("clips") != null ? timeline.getJSONArray("clips") : new JSONArray();
+        StringBuilder sb = new StringBuilder();
+        sb.append("Beat,Title,Camera,StartSec,EndSec,DurationSec,RecIn,RecOut,Foley,Dialogue,Notes\n");
+        for (int i = 0; i < clips.length(); i++) {
+            JSONObject c = clips.getJSONObject(i);
+            sb.append(c.optInt("index", i + 1)).append(",")
+                .append(csvEsc(c.optString("title", ""))).append(",")
+                .append(csvEsc(c.optString("camera", "director"))).append(",")
+                .append(String.format(Locale.US, "%.2f", c.optDouble("startSec", 0.0))).append(",")
+                .append(String.format(Locale.US, "%.2f", c.optDouble("endSec", 0.0))).append(",")
+                .append(String.format(Locale.US, "%.2f", c.optDouble("durationSec", 0.0))).append(",")
+                .append(csvEsc(c.optString("recIn", ""))).append(",")
+                .append(csvEsc(c.optString("recOut", ""))).append(",")
+                .append(csvEsc(c.optString("foley", ""))).append(",")
+                .append(csvEsc(c.optString("dialogue", ""))).append(",")
+                .append(csvEsc(c.optString("notes", ""))).append("\n");
+        }
+        return sb.toString();
+    }
+
+    private static String csvEsc(String s) {
+        String v = s == null ? "" : s.replace("\r", " ").replace("\n", " ");
+        if (v.contains(",") || v.contains("\"")) {
+            return "\"" + v.replace("\"", "\"\"") + "\"";
+        }
+        return v;
+    }
+
+    static String generateBlenderAssemblyScript(JSONObject proj, JSONObject timeline, int fps) {
+        JSONObject env = proj.optJSONObject("environment") != null ? proj.getJSONObject("environment") : new JSONObject();
+        double w = env.optDouble("widthM", 12.0);
+        double d = env.optDouble("depthM", 8.0);
+        JSONArray props = env.optJSONArray("props") != null ? env.getJSONArray("props") : new JSONArray();
+        JSONArray cast = proj.optJSONArray("cast") != null ? proj.getJSONArray("cast") : new JSONArray();
+        JSONArray shots = proj.optJSONArray("shots") != null ? proj.getJSONArray("shots") : new JSONArray();
+        StringBuilder py = new StringBuilder();
+        py.append("# Fraynix Agent Workspace — Offline Blender 3.x/4.x Scene & VSE Assembly Script\n");
+        py.append("# Run via: blender --python assemble-blender.py\n");
+        py.append("import bpy, os\n\n");
+        py.append("bpy.ops.wm.read_factory_settings(use_empty=True)\n");
+        py.append("scene = bpy.context.scene\n");
+        py.append("scene.render.fps = ").append(fps).append("\n");
+        py.append("scene.frame_start = 1\n");
+        int endFrame = Math.max(24, (int) Math.round(timeline.optDouble("totalSec", 10.0) * fps));
+        py.append("scene.frame_end = ").append(endFrame).append("\n\n");
+        py.append("# Floor Stage\n");
+        py.append(String.format(Locale.US, "bpy.ops.mesh.primitive_plane_add(size=1.0, location=(%.2f, %.2f, 0.0))\n", w / 2.0, d / 2.0));
+        py.append(String.format(Locale.US, "floor = bpy.context.active_object; floor.name = 'Stage_Floor'; floor.scale = (%.2f, %.2f, 1.0)\n\n", w, d));
+        py.append("# Props\n");
+        for (int i = 0; i < props.length(); i++) {
+            JSONObject p = props.getJSONObject(i);
+            String pname = p.optString("name", "Prop_" + i).replace("'", "");
+            py.append(String.format(Locale.US,
+                "bpy.ops.mesh.primitive_cube_add(size=1.0, location=(%.2f, %.2f, %.2f))\n" +
+                "obj = bpy.context.active_object; obj.name = '%s'; obj.scale = (%.2f, %.2f, %.2f)\n",
+                p.optDouble("x", 2.0), p.optDouble("z", 2.0), p.optDouble("h", 1.0) / 2.0,
+                pname, p.optDouble("w", 1.0), p.optDouble("d", 1.0), p.optDouble("h", 1.0)));
+        }
+        py.append("\n# Pillar Cast Actors\nactors = {}\n");
+        for (int i = 0; i < cast.length(); i++) {
+            JSONObject a = cast.getJSONObject(i);
+            String aid = a.optString("id", "actor_" + i).replace("'", "");
+            String aname = a.optString("name", aid).replace("'", "");
+            double h = a.optDouble("heightM", 1.75);
+            py.append(String.format(Locale.US,
+                "bpy.ops.mesh.primitive_cylinder_add(radius=0.28, depth=%.2f, location=(1.0, 1.0, %.2f))\n" +
+                "act = bpy.context.active_object; act.name = '%s'; actors['%s'] = act\n",
+                h, h / 2.0, aname, aid));
+        }
+        py.append("\n# 24fps Keyframed Blocking & Timeline Camera Markers\n");
+        int fCursor = 1;
+        for (int i = 0; i < shots.length(); i++) {
+            JSONObject s = shots.getJSONObject(i);
+            int fDur = Math.max(fps, (int) Math.round(s.optDouble("durationSec", 5.0) * fps));
+            int fEnd = fCursor + fDur;
+            String mName = ("B" + (i + 1) + "_" + s.optString("camera", "director")).replace("'", "");
+            py.append(String.format(Locale.US, "scene.timeline_markers.new('%s', frame=%d)\n", mName, fCursor));
+            JSONArray moves = s.optJSONArray("actorMoves");
+            if (moves != null) {
+                for (int m = 0; m < moves.length(); m++) {
+                    JSONObject mv = moves.getJSONObject(m);
+                    String aid = mv.optString("actorId", "").replace("'", "");
+                    JSONArray from = mv.optJSONArray("from");
+                    JSONArray to = mv.optJSONArray("to");
+                    if (from != null && to != null && from.length() >= 2 && to.length() >= 2) {
+                        py.append(String.format(Locale.US,
+                            "if '%s' in actors:\n" +
+                            "    a = actors['%s']\n" +
+                            "    a.location.x, a.location.y = %.2f, %.2f; a.keyframe_insert('location', frame=%d)\n" +
+                            "    a.location.x, a.location.y = %.2f, %.2f; a.keyframe_insert('location', frame=%d)\n",
+                            aid, aid, from.getDouble(0), from.getDouble(1), fCursor, to.getDouble(0), to.getDouble(1), fEnd));
+                    }
+                }
+            }
+            fCursor = fEnd;
+        }
+        py.append("\n# Attach offline foley-mix.wav in Blender VSE if present\n");
+        py.append("wav_path = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'foley-mix.wav')\n");
+        py.append("if os.path.isfile(wav_path):\n");
+        py.append("    scene.sequence_editor_create()\n");
+        py.append("    scene.sequence_editor.sequences.new_sound('Fraynix_Foley', wav_path, channel=1, frame_start=1)\n");
+        py.append("print('Fraynix Blender assembly complete:', scene.frame_end, 'frames')\n");
+        return py.toString();
+    }
+
     private static double round2(double v) {
         return Math.round(v * 100.0) / 100.0;
     }
@@ -539,10 +676,14 @@ final class CutlistStudioV2 {
                 </span>
                 <span class="pill">Recipe:\s""" + esc(recipe) + """
                 </span>
-                <button id="btn-edl" class="primary">Export CMX 3600 .edl</button>
-                <button id="btn-json">Export Cutlist JSON</button>
+                <span id="dirty-pill" class="pill" style="display:none;background:#4d2f12;border-color:#f59e0b;color:#fde68a">Unsaved cue edits · click Save Canvas</span>
+                <button id="btn-rec-mux" class="primary">Record Muxed WebM</button>
+                <button id="btn-edl">Export CMX 3600 .edl</button>
+                <button id="btn-srt">Export .srt</button>
+                <button id="btn-json">Export JSON</button>
               </div>
             </header>
+            <script id="fraynix-live-state" type="application/json">{}</script>
             <section class="top-split">
               <div class="monitor-card">
                 <div class="mon-head">
@@ -564,6 +705,10 @@ final class CutlistStudioV2 {
                     <option value="whoosh_pass">Camera Whoosh / Pass</option>
                     <option value="dock_ambient_sting">Dock Harbor Sting</option>
                     <option value="synth_pulse">Tension Synth Pulse</option>
+                    <option value="alarm_klaxon">Sci-Fi Alarm Klaxon</option>
+                    <option value="rain_ambience">Rain &amp; Window Ambience</option>
+                    <option value="door_slam">Heavy Airlock / Door Slam</option>
+                    <option value="crowd_murmur">Market / Cafe Crowd Murmur</option>
                   </select>
                 </div>
                 <div style="display:flex;gap:6px">
@@ -610,6 +755,7 @@ final class CutlistStudioV2 {
             let lastTs = 0;
             let lastBeatTriggered = -1;
             let audioCtx = null;
+            let mediaDest = null;
 
             function smpte(sec) {
               const tf = Math.max(0, Math.round((sec + 3600) * FPS));
@@ -625,13 +771,19 @@ final class CutlistStudioV2 {
               return Math.max(0, TL.clips.length - 1);
             }
 
+            function ensureAudio() {
+              audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)();
+              mediaDest = mediaDest || audioCtx.createMediaStreamDestination();
+              return audioCtx;
+            }
+
             function triggerFoley(kind) {
               if (muted) return;
               try {
-                audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)();
-                const now = audioCtx.currentTime;
-                const osc = audioCtx.createOscillator();
-                const gain = audioCtx.createGain();
+                const ctxA = ensureAudio();
+                const now = ctxA.currentTime;
+                const osc = ctxA.createOscillator();
+                const gain = ctxA.createGain();
                 if (kind === 'footsteps_gravel') {
                   osc.type = 'triangle'; osc.frequency.setValueAtTime(110, now); osc.frequency.exponentialRampToValueAtTime(48, now + 0.14);
                   gain.gain.setValueAtTime(0.22, now); gain.gain.exponentialRampToValueAtTime(0.001, now + 0.16);
@@ -641,11 +793,20 @@ final class CutlistStudioV2 {
                 } else if (kind === 'dock_ambient_sting') {
                   osc.type = 'sine'; osc.frequency.setValueAtTime(196, now); osc.frequency.linearRampToValueAtTime(146.8, now + 0.45);
                   gain.gain.setValueAtTime(0.18, now); gain.gain.exponentialRampToValueAtTime(0.001, now + 0.48);
+                } else if (kind === 'alarm_klaxon') {
+                  osc.type = 'sawtooth'; osc.frequency.setValueAtTime(660, now); osc.frequency.linearRampToValueAtTime(440, now + 0.35);
+                  gain.gain.setValueAtTime(0.18, now); gain.gain.exponentialRampToValueAtTime(0.001, now + 0.38);
+                } else if (kind === 'door_slam') {
+                  osc.type = 'triangle'; osc.frequency.setValueAtTime(92, now); osc.frequency.exponentialRampToValueAtTime(28, now + 0.24);
+                  gain.gain.setValueAtTime(0.32, now); gain.gain.exponentialRampToValueAtTime(0.001, now + 0.26);
+                } else if (kind === 'rain_ambience' || kind === 'crowd_murmur') {
+                  osc.type = 'sine'; osc.frequency.setValueAtTime(kind === 'rain_ambience' ? 420 : 185, now);
+                  gain.gain.setValueAtTime(0.09, now); gain.gain.exponentialRampToValueAtTime(0.001, now + 0.42);
                 } else {
                   osc.type = 'square'; osc.frequency.setValueAtTime(330, now); osc.frequency.exponentialRampToValueAtTime(165, now + 0.2);
                   gain.gain.setValueAtTime(0.12, now); gain.gain.exponentialRampToValueAtTime(0.001, now + 0.22);
                 }
-                osc.connect(gain); gain.connect(audioCtx.destination);
+                osc.connect(gain); gain.connect(ctxA.destination); if (mediaDest) gain.connect(mediaDest);
                 osc.start(now); osc.stop(now + 0.5);
               } catch {}
             }
@@ -757,11 +918,40 @@ final class CutlistStudioV2 {
               const i = Math.min(TL.clips.length - 1, activeClipIdx() + 1);
               playSec = TL.clips[i].startSec + 0.05; syncInspector(); draw();
             };
+            let liveEdlText = EDL_TEXT;
+            function rebuildLiveEdl() {
+              const title = String(P.title || 'FRAYNIX_CUT').toUpperCase().replace(/[^A-Z0-9_ -]/g, '') || 'FRAYNIX_CUT';
+              const lines = [`TITLE: ${title}`, 'FCM: NON-DROP FRAME', ''];
+              let rec = 0;
+              TL.clips.forEach((c, i) => {
+                const dur = Math.max(1, Math.min(12, Number(c.durationSec || 5)));
+                const num = String(i + 1).padStart(3, '0');
+                lines.push(`${num}  AX       V     C        ${smpte(0 - 3600)} ${smpte(dur - 3600)} ${smpte(rec)} ${smpte(rec + dur)}`);
+                lines.push(`* FROM CLIP NAME: ${c.title || ('Shot ' + (i + 1))} [${String(c.camera || 'director').toUpperCase()}]`);
+                if (c.dialogue) lines.push(`* COMMENT: ${c.dialogue} | FOLEY=${c.foley || 'footsteps_gravel'}`);
+                lines.push('');
+                rec += dur;
+              });
+              liveEdlText = lines.join('\\n');
+              edlPre.textContent = liveEdlText;
+            }
+            function syncLiveState(markDirty) {
+              TL.clips.forEach((c, i) => {
+                if (P.shots && P.shots[i]) {
+                  P.shots[i].dialogue = c.dialogue || '';
+                  P.shots[i].foley = c.foley || 'footsteps_gravel';
+                }
+              });
+              const el = document.getElementById('fraynix-live-state');
+              if (el) el.textContent = JSON.stringify({ kind: 'cutlist', projectId: P.projectId, title: P.title, environment: P.environment, cast: P.cast, shots: P.shots });
+              const dp = document.getElementById('dirty-pill');
+              if (dp && markDirty) dp.style.display = 'inline-block';
+            }
             inpDialogue.oninput = () => {
-              const c = TL.clips[activeClipIdx()]; if (c) { c.dialogue = inpDialogue.value; draw(); }
+              const c = TL.clips[activeClipIdx()]; if (c) { c.dialogue = inpDialogue.value; rebuildLiveEdl(); syncLiveState(true); draw(); }
             };
             selFoley.onchange = () => {
-              const c = TL.clips[activeClipIdx()]; if (c) { c.foley = selFoley.value; draw(); }
+              const c = TL.clips[activeClipIdx()]; if (c) { c.foley = selFoley.value; rebuildLiveEdl(); syncLiveState(true); draw(); }
             };
             document.getElementById('btn-audition').onclick = () => triggerFoley(selFoley.value);
             document.getElementById('btn-mute').onclick = () => {
@@ -774,10 +964,39 @@ final class CutlistStudioV2 {
               const a = document.createElement('a'); a.href = u; a.download = name; a.click();
               setTimeout(() => URL.revokeObjectURL(u), 1000);
             }
-            document.getElementById('btn-edl').onclick = () => download((P.projectId || 'fraynix') + '.edl', 'text/plain', EDL_TEXT);
+            document.getElementById('btn-edl').onclick = () => download((P.projectId || 'fraynix') + '.edl', 'text/plain', liveEdlText);
+            document.getElementById('btn-srt').onclick = () => {
+              const pad = (n, w = 2) => String(n).padStart(w, '0');
+              const srtT = sec => { const ms = Math.max(0, Math.round(sec * 1000)); const s = Math.floor(ms / 1000); return `${pad(Math.floor(s/3600))}:${pad(Math.floor((s%3600)/60))}:${pad(s%60)},${pad(ms%1000, 3)}`; };
+              const text = TL.clips.map((c, i) => `${i+1}\\n${srtT(c.startSec)} --> ${srtT(c.endSec)}\\n${c.dialogue || c.notes || c.title}\\n`).join('\\n');
+              download((P.projectId || 'fraynix') + '.srt', 'text/plain', text);
+            };
             document.getElementById('btn-json').onclick = () => download((P.projectId || 'fraynix') + '-cutlist.json', 'application/json', JSON.stringify(TL, null, 2));
+            document.getElementById('btn-rec-mux').onclick = () => {
+              if (!window.MediaRecorder || !canvas.captureStream) return;
+              const btn = document.getElementById('btn-rec-mux');
+              ensureAudio();
+              const vStream = canvas.captureStream(FPS);
+              const tracks = [...vStream.getVideoTracks(), ...(mediaDest ? mediaDest.stream.getAudioTracks() : [])];
+              const mixed = new MediaStream(tracks);
+              const chunks = [];
+              const rec = new MediaRecorder(mixed, { mimeType: MediaRecorder.isTypeSupported('video/webm;codecs=vp8,opus') ? 'video/webm;codecs=vp8,opus' : 'video/webm' });
+              rec.ondataavailable = e => { if (e.data && e.data.size) chunks.push(e.data); };
+              rec.onstop = () => {
+                btn.textContent = 'Record Muxed WebM';
+                const u = URL.createObjectURL(new Blob(chunks, { type: 'video/webm' }));
+                const a = document.createElement('a'); a.href = u; a.download = (P.projectId || 'animatic') + '-muxed.webm'; a.click();
+                setTimeout(() => URL.revokeObjectURL(u), 1500);
+              };
+              btn.textContent = 'Recording Muxed...';
+              playSec = 0; playing = true; lastTs = performance.now(); lastBeatTriggered = -1;
+              rec.start();
+              requestAnimationFrame(tick);
+              setTimeout(() => { playing = false; document.getElementById('btn-play').textContent = 'Play Animatic'; if (rec.state !== 'inactive') rec.stop(); }, Math.min(20000, Math.round(TL.totalSec * 1000)));
+            };
 
-            edlPre.textContent = EDL_TEXT;
+            edlPre.textContent = liveEdlText;
+            syncLiveState(false);
             syncInspector();
             draw();
             window.addEventListener('resize', renderLanes);

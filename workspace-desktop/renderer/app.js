@@ -921,7 +921,14 @@ host.onEvent(({type,value})=>{
   agentV2Panel.onEvent(type,value);
   skillsV2Panel.onEvent(type,value);
   agencySuiteV2.onEvent(type,value);
-  if(type==='v2Event'&&value?.type==='agency.v2.environment'&&value?.data?.environmentId)environment.load(value.data.environmentId,true).catch(()=>{});
+  if(type==='v2:agency.v2.environment'&&value?.environmentId)environment.load(value.environmentId,true).catch(()=>{});
+  if(type==='v2:agency.v2.previs')timeline({kind:'studio',text:`Previs ${value?.action||'updated'}: ${value?.title||value?.projectId||''}`});
+  else if(type==='v2:agency.v2.storyboard')timeline({kind:'studio',text:`Visual Storyboard ready: ${value?.title||value?.projectId||''}`});
+  else if(type==='v2:agency.v2.cutlist')timeline({kind:'studio',text:`NLE Cutlist compiled (${value?.fps||24}fps): ${value?.title||value?.projectId||''}`});
+  else if(type==='v2:agency.v2.audio')timeline({kind:'studio',text:`Offline WAV Foley rendered (${Math.round((value?.wavBytes||0)/1024)} KB)`});
+  else if(type==='v2:agency.v2.bundle')timeline({kind:'studio',text:`Signed Bundle exported: ${value?.bundleId||''} (${value?.fileCount||0} files)`});
+  else if(type==='v2:agency.v2.dispatch')timeline({kind:'studio',text:`Loopback Dispatch: NOMAD=${value?.nomadFlatNotes?.status||'off'}, Video=${value?.fraymusVideoStudio?.status||'off'}`});
+  else if(type==='v2:agency.v2.pipeline')timeline({kind:'studio',text:`5-Stage Pipeline finished: ${value?.title||value?.pipelineId||''}`});
   if(type==='state'){document.querySelector('.edition').textContent=value.network?.enabled?'OFFLINE / GUARDED':'LOCAL / 01';computePanel.syncFromState(value);agencyToolsPanel.syncFromState(value);skillsV2Panel.syncFromState(value);agencySuiteV2.syncFromState(value);}
   if(type==='run')for(const element of document.querySelectorAll('#scene-lab input,#scene-lab button,#scene-lab select'))element.disabled=value.active;
   if(type==='state'){renderState(value);shell.updateContext();}

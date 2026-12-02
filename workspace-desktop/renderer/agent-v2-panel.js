@@ -22,6 +22,7 @@ export function createAgentV2Panel({ request, message, notice }) {
   modeBar.id = 'agent-v2-modes';
   modeBar.className = 'agent-v2-modes';
   let activeCreativeMode = 'previs';
+  let activeSkillSlug = '';
   const MODES = [
     ['previs', 'Movie / Previs', 'previs-film-director', 'Create a 3-shot 3D pillar-blockout previs (4–6s beats, 480p proxy first, Director + POV + 2x2 Quad view) for: '],
     ['game', 'Game / 3D', 'game-vertical-slice', 'Build a parametric 3D room GLB and playable HTML5 vertical slice prototype on the canvas for: '],
@@ -36,16 +37,19 @@ export function createAgentV2Panel({ request, message, notice }) {
     b.textContent = label;
     b.onclick = () => {
       activeCreativeMode = mId;
-      for (const el of modeBar.querySelectorAll('button')) el.classList.toggle('active', el.dataset.mode === mId);
+      activeSkillSlug = activeSkillSlug === skillSlug ? '' : skillSlug;
+      for (const el of modeBar.querySelectorAll('button')) el.classList.toggle('active', Boolean(activeSkillSlug) && el.dataset.mode === mId);
       $('agent-v2-enabled').checked = true;
       localStorage.setItem('fraynix.agentV2.enabled', '1');
       syncBar();
       const g = document.getElementById('goal');
-      if (g && !g.value.trim()) {
+      if (g && !g.value.trim() && activeSkillSlug) {
         g.value = starter;
         g.focus();
       }
-      notice?.(`Creative mode: ${label} (Autonomous Agent ON · skill: ${skillSlug})`);
+      notice?.(activeSkillSlug
+        ? `Creative mode: ${label} (focused skill: ${activeSkillSlug})`
+        : 'Cleared focused skill — using intent-routed core tools');
     };
     modeBar.append(b);
   }
@@ -360,7 +364,7 @@ export function createAgentV2Panel({ request, message, notice }) {
             model,
             goal,
             ...(imgs.length ? { images: imgs } : {}),
-            ...(activeSessionId ? { sessionId: activeSessionId } : {}),
+            ...(activeSessionId ? { sessionId: activeSessionId } : (activeSkillSlug ? { skillSlug: activeSkillSlug } : {})),
           },
         });
         activeSessionId = res.sessionId;

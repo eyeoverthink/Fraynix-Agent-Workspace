@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Fraynix 314 · Closed-Loop Studio Sync, 5 Templates, Muxed WebM/SRT/Blender Exports &amp; 32-Tool Intent Routing</title>
+<style>
+body {background:#101923;color:#e7f0f5;font:16px/1.55 system-ui;margin:0}
+main {max-width:70rem;margin:auto;padding:clamp(16px,5vw,45px)}
+a {color:#9be4d3} h1 {line-height:1.12;font-size:clamp(2rem,5vw,3rem)}
+h2 {margin-top:2rem;border-bottom:1px solid #26394c;padding-bottom:.35rem}
+nav {display:flex;gap:1rem;flex-wrap:wrap;margin:1rem 0 1.5rem}
+figure {margin:1.5rem 0}
+figure img {width:100%;height:auto;border:1px solid #2d465a;border-radius:10px;display:block}
+figcaption {color:#9cb7c9;font-size:.9rem;margin-top:.45rem}
+.grid {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,18rem),1fr));gap:1rem;margin:1.25rem 0}
+.card {background:#162230;border:1px solid #2d4257;border-radius:10px;padding:1rem}
+.card h3 {margin:.1rem 0 .4rem;color:#9be4d3;font-size:1.02rem}
+.card p {margin:0;color:#cfe0ea;font-size:.92rem}
+code {background:#0b121a;padding:.12rem .35rem;border-radius:4px;font-size:.9em}
+</style>
+<main>
+<h1>Edition 314 — Closed-Loop Studio Sync, Pro Multi-Format Exports &amp; 32-Tool Intent Routing (Phases 20–21)</h1>
+<p>Edit 3D Previs blocking or NLE dialogue/foley cues on the Creation Canvas and sync them straight back to Java with <strong>Save Canvas</strong>, spin up scenes from <strong>5 built-in offline templates</strong>, record <strong>Muxed Audio+Video WebM</strong> animatics, export <strong>11-file SHA-256 bundles</strong> including <code>subtitles.srt</code>, <code>shotlist.csv</code>, and <code>assemble-blender.py</code> (24fps Blender keyframes + VSE audio), and run local 8B–14B models with crisp <code>&lt;= 32</code> intent-routed tools.</p>
+<nav>
+  <a href="../../../README.md">Main README</a>
+  <a href="../../../README-314.md">Edition 314 guide</a>
+  <a href="../313/index.html">Edition 313</a>
+  <a href="../INDEX.md">All editions</a>
+  <a href="../../INSTALL.md">Install guide</a>
+</nav>
+
+<figure>
+  <img src="scifi-corridor-template-live.png" alt="Edition 314 Sci-Fi Corridor template in PrevisStudioV2">
+  <figcaption>Phase 20 — Live Electron capture of the built-in <code>sci-fi-corridor</code> template (<code>Station Alpha Escape</code>, <code>2.39:1</code>) with zero-trust <code>#fraynix-live-state</code> persistence mirror.</figcaption>
+</figure>
+
+<figure>
+  <img src="muxed-nle-pro-exports-live.png" alt="Edition 314 Offline NLE Cutlist Studio with Record Muxed WebM and Export .srt">
+  <figcaption>Phase 21 — Live Electron capture of the upgraded NLE Cutlist Studio featuring <strong>Record Muxed WebM</strong> (video + procedural foley), <strong>Export .srt</strong>, 8 foley palettes (<code>alarm_klaxon</code>, <code>door_slam</code>), and live CMX 3600 EDL regeneration.</figcaption>
+</figure>
+
+<h2>Verified Regressions</h2>
+<div class="grid">
+  <div class="card"><h3>Desktop Suite</h3><p><strong>192 / 192 passed</strong> across 35 test suites (77-file <code>source-integrity.cjs</code> manifest untouched).</p></div>
+  <div class="card"><h3>Java Engine Suite</h3><p><strong>50 / 50 passed</strong> across 20 test classes (Phases 1–21, <code>Agency043</code>, <code>CreationPlanner044</code>, and <code>LocalModelAdmission</code>).</p></div>
+  <div class="card"><h3>Isolation &amp; Models</h3><p><code>verifySourceIsolation</code> and <code>:factory-models:verifyModels</code> both passed cleanly.</p></div>
+</div>
+</main></html>
