@@ -4,10 +4,15 @@ import org.json.JSONArray;
 import org.json.JSONObject;
 
 import java.io.IOException;
+import java.net.URI;
+import java.net.http.HttpClient;
+import java.net.http.HttpRequest;
+import java.net.http.HttpResponse;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
+import java.time.Duration;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -78,6 +83,17 @@ final class CutlistStudioV2 {
             new JSONObject("{\"type\":\"object\",\"properties\":{},\"additionalProperties\":false}"),
             args -> listBundles()
         ));
+
+        registry.register(new ToolRegistryV2.ToolSpec(
+            "studio.dispatchBundle",
+            "previs",
+            "Dispatch a saved (or freshly exported) SHA-256 production bundle over loopback (127.0.0.1 only) to running local Project NOMAD FlatNotes (:8085) and fraymus-video-studio (:8790), gracefully preserving offline bundle artifacts when services are stopped.",
+            AgencyPermissionPolicy.RiskTier.WORKSPACE_WRITE,
+            new JSONObject("""
+                {"type":"object","properties":{"bundleId":{"type":"string","description":"Optional existing bundleId; omits to export latest previs first."},"projectId":{"type":"string"},"recipe":{"type":"string"},"flatNotesUrl":{"type":"string","description":"Optional loopback URL (default http://127.0.0.1:8085)"},"videoStudioUrl":{"type":"string","description":"Optional loopback URL (default http://127.0.0.1:8790)"}},"additionalProperties":false}
+                """),
+            this::dispatchBundle
+        ));
     }
 
     synchronized JSONObject compileCutlist(JSONObject input) throws Exception {
@@ -146,6 +162,8 @@ final class CutlistStudioV2 {
         writeBundleFile(dir, "storyboard.html", storyboardHtml, filesMap);
         writeBundleFile(dir, "cutlist.html", cutlistHtml, filesMap);
         writeBundleFile(dir, "timeline.edl", edlText, filesMap);
+        OfflineAudioRendererV2.RenderedStem wavStem = OfflineAudioRendererV2.synthesizeTimelineWav(timeline);
+        writeBundleBytes(dir, "foley-mix.wav", wavStem.wavBytes, filesMap);
         writeBundleFile(dir, "video-studio-recipe.json", videoRecipeJson, filesMap);
         writeBundleFile(dir, "nomad-production-bible.md", nomadBibleMd, filesMap);
 
@@ -238,11 +256,103 @@ final class CutlistStudioV2 {
     }
 
     private static void writeBundleFile(Path dir, String name, String content, JSONObject filesMap) throws IOException {
-        byte[] bytes = content.getBytes(StandardCharsets.UTF_8);
+        writeBundleBytes(dir, name, content.getBytes(StandardCharsets.UTF_8), filesMap);
+    }
+
+    private static void writeBundleBytes(Path dir, String name, byte[] bytes, JSONObject filesMap) throws IOException {
         Files.write(dir.resolve(name), bytes);
         filesMap.put(name, new JSONObject()
             .put("bytes", bytes.length)
             .put("sha256", WorkspaceFsTools.sha256(bytes)));
+    }
+
+    synchronized JSONObject dispatchBundle(JSONObject input) throws Exception {
+        String bundleId = input == null ? "" : input.optString("bundleId", "").trim();
+        JSONObject manifest;
+        Path dir;
+        if (bundleId.isEmpty()) {
+            JSONObject exp = exportBundle(input == null ? new JSONObject() : input);
+            manifest = exp.getJSONObject("bundle");
+            bundleId = manifest.getString("bundleId");
+            dir = Path.of(manifest.getString("bundleDir"));
+        } else {
+            if (!bundleId.matches("bndl-[0-9]+-[a-f0-9]{6}")) {
+                throw new IllegalArgumentException("Invalid bundleId: " + bundleId);
+            }
+            dir = bundlesDir.resolve(bundleId);
+            Path mf = dir.resolve("manifest.json");
+            if (!Files.isRegularFile(mf)) throw new IllegalArgumentException("Bundle not found: " + bundleId);
+            manifest = new JSONObject(Files.readString(mf, StandardCharsets.UTF_8));
+        }
+
+        String flatNotesUrl = sanitizeLoopbackUrl(input == null ? "" : input.optString("flatNotesUrl", ""), "http://127.0.0.1:8085");
+        String videoStudioUrl = sanitizeLoopbackUrl(input == null ? "" : input.optString("videoStudioUrl", ""), "http://127.0.0.1:8790");
+
+        String bibleMd = Files.readString(dir.resolve("nomad-production-bible.md"), StandardCharsets.UTF_8);
+        String recipeJson = Files.readString(dir.resolve("video-studio-recipe.json"), StandardCharsets.UTF_8);
+        String title = manifest.optString("title", "Fraynix Production");
+
+        HttpClient client = HttpClient.newBuilder().connectTimeout(Duration.ofMillis(900)).build();
+
+        JSONObject nomadResult = dispatchJsonPost(client, flatNotesUrl + "/api/notes",
+            new JSONObject().put("title", "Fraynix Bible · " + title + " (" + bundleId + ")").put("content", bibleMd),
+            dir.resolve("nomad-production-bible.md"));
+
+        JSONObject videoResult = dispatchJsonPost(client, videoStudioUrl + "/api/render",
+            new JSONObject().put("bundleId", bundleId).put("title", title).put("recipePayload", new JSONObject(recipeJson)),
+            dir.resolve("video-studio-recipe.json"));
+
+        JSONObject dispatchReport = new JSONObject()
+            .put("ok", true)
+            .put("bundleId", bundleId)
+            .put("title", title)
+            .put("bundleSha256", manifest.optString("bundleSha256", ""))
+            .put("bundleDir", dir.toAbsolutePath().toString())
+            .put("nomadFlatNotes", nomadResult)
+            .put("fraymusVideoStudio", videoResult)
+            .put("dispatchedAt", Instant.now().toString());
+
+        if (eventBus != null) {
+            eventBus.publish("agency.v2.dispatch", dispatchReport);
+        }
+        return dispatchReport;
+    }
+
+    static String sanitizeLoopbackUrl(String raw, String fallback) {
+        String candidate = (raw == null || raw.isBlank()) ? fallback : raw.trim();
+        URI uri = URI.create(candidate);
+        String scheme = uri.getScheme() == null ? "" : uri.getScheme().toLowerCase(Locale.ROOT);
+        String host = uri.getHost() == null ? "" : uri.getHost().toLowerCase(Locale.ROOT);
+        if (!("http".equals(scheme) || "https".equals(scheme))) {
+            throw new IllegalArgumentException("Dispatch URL must use http/https: " + candidate);
+        }
+        if (!("127.0.0.1".equals(host) || "localhost".equals(host) || "::1".equals(host))) {
+            throw new IllegalArgumentException("Refused non-loopback dispatch target: " + candidate);
+        }
+        return candidate.endsWith("/") ? candidate.substring(0, candidate.length() - 1) : candidate;
+    }
+
+    private static JSONObject dispatchJsonPost(HttpClient client, String url, JSONObject body, Path localFallback) {
+        try {
+            HttpRequest req = HttpRequest.newBuilder(URI.create(url))
+                .timeout(Duration.ofMillis(1200))
+                .header("Content-Type", "application/json")
+                .POST(HttpRequest.BodyPublishers.ofString(body.toString(), StandardCharsets.UTF_8))
+                .build();
+            HttpResponse<String> resp = client.send(req, HttpResponse.BodyHandlers.ofString(StandardCharsets.UTF_8));
+            boolean ok = resp.statusCode() >= 200 && resp.statusCode() < 300;
+            return new JSONObject()
+                .put("status", ok ? "dispatched" : "http_" + resp.statusCode())
+                .put("httpStatus", resp.statusCode())
+                .put("endpoint", url)
+                .put("localArtifact", localFallback.toAbsolutePath().toString());
+        } catch (Exception e) {
+            return new JSONObject()
+                .put("status", "offline_saved")
+                .put("endpoint", url)
+                .put("reason", e.getClass().getSimpleName())
+                .put("localArtifact", localFallback.toAbsolutePath().toString());
+        }
     }
 
     static JSONObject buildTimelineJson(JSONObject proj, String recipe, int fps) {

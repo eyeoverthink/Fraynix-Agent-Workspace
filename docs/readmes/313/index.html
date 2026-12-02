@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Fraynix 313 · Pure-Java Offline PCM WAV Foley Stem Synthesizer &amp; Loopback NOMAD/Video Studio Dispatch</title>
+<style>
+body {background:#101923;color:#e7f0f5;font:16px/1.55 system-ui;margin:0}
+main {max-width:70rem;margin:auto;padding:clamp(16px,5vw,45px)}
+a {color:#9be4d3} h1 {line-height:1.12;font-size:clamp(2rem,5vw,3rem)}
+h2 {margin-top:2rem;border-bottom:1px solid #26394c;padding-bottom:.35rem}
+nav {display:flex;gap:1rem;flex-wrap:wrap;margin:1rem 0 1.5rem}
+figure {margin:1.5rem 0}
+figure img {width:100%;height:auto;border:1px solid #2d465a;border-radius:10px;display:block}
+figcaption {color:#9cb7c9;font-size:.9rem;margin-top:.45rem}
+.grid {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,18rem),1fr));gap:1rem;margin:1.25rem 0}
+.card {background:#162230;border:1px solid #2d4257;border-radius:10px;padding:1rem}
+.card h3 {margin:.1rem 0 .4rem;color:#9be4d3;font-size:1.02rem}
+.card p {margin:0;color:#cfe0ea;font-size:.92rem}
+code {background:#0b121a;padding:.12rem .35rem;border-radius:4px;font-size:.9em}
+</style>
+<main>
+<h1>Edition 313 — Pure-Java Offline PCM WAV Foley Stem &amp; Loopback Studio Dispatch (Phase 19)</h1>
+<p>Synthesize real 16-bit PCM <code>.wav</code> foley &amp; mood stems synchronized to any saved 3D Previs / Cutlist timeline with zero external binaries, inspect and play them in the interactive <strong>Waveform Audition Deck</strong>, package <strong>8-file SHA-256 bundles</strong> (including <code>foley-mix.wav</code>), and dispatch directly over loopback to local <strong>Project NOMAD FlatNotes (:8085)</strong> and <strong><code>fraymus-video-studio</code> (:8790)</strong> in one click from <strong>STUDIO HUB</strong>.</p>
+<nav>
+  <a href="../../../README.md">Main README</a>
+  <a href="../../../README-313.md">Edition 313 guide</a>
+  <a href="../312/index.html">Edition 312</a>
+  <a href="../INDEX.md">All editions</a>
+  <a href="../../INSTALL.md">Install guide</a>
+</nav>
+
+<figure>
+  <img src="wav-foley-waveform-deck-live.png" alt="Edition 313 Pure-Java Offline PCM WAV Foley Stem and Waveform Audition Deck">
+  <figcaption>Live Electron capture of <code>OfflineAudioRendererV2</code> displaying beat-synced procedural foley waveforms (<code>footsteps_gravel</code>, <code>whoosh_pass</code>, <code>dock_ambient_sting</code>), embedded 16-bit PCM <code>&lt;audio&gt;</code> player, clickable beat cues, and SHA-256 checksum.</figcaption>
+</figure>
+
+<h2>Verified Regressions</h2>
+<div class="grid">
+  <div class="card"><h3>Desktop Suite</h3><p><strong>192 / 192 passed</strong> across 35 test suites including renderer integrity manifest &amp; Edition 306 handoffs.</p></div>
+  <div class="card"><h3>Java Engine Suite</h3><p><strong>46 / 46 passed</strong> across 18 test classes (Phases 1–19, <code>Agency043</code>, <code>CreationPlanner044</code>, and <code>LocalModelAdmission</code>).</p></div>
+  <div class="card"><h3>Isolation &amp; Models</h3><p><code>verifySourceIsolation</code> and <code>:factory-models:verifyModels</code> both passed cleanly.</p></div>
+</div>
+</main></html>

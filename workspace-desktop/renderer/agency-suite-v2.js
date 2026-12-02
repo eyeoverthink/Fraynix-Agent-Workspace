@@ -169,6 +169,14 @@ export function createAgencySuiteV2({ request, notice }) {
   bundleBtn.type = 'button';
   bundleBtn.className = 'quiet';
   bundleBtn.textContent = 'Export Bundle';
+  const wavStemBtn = document.createElement('button');
+  wavStemBtn.type = 'button';
+  wavStemBtn.className = 'quiet';
+  wavStemBtn.textContent = 'WAV Foley Stem';
+  const dispatchBtn = document.createElement('button');
+  dispatchBtn.type = 'button';
+  dispatchBtn.className = 'quiet';
+  dispatchBtn.textContent = 'Dispatch NOMAD/Video';
   const fullPipeBtn = document.createElement('button');
   fullPipeBtn.type = 'button';
   fullPipeBtn.className = 'quiet';
@@ -177,7 +185,7 @@ export function createAgencySuiteV2({ request, notice }) {
   voiceTestBtn.type = 'button';
   voiceTestBtn.className = 'quiet';
   voiceTestBtn.textContent = 'Voice';
-  nomadBar.append(nomadProbeBtn, demoPrevisBtn, storyboardBtn, cutlistBtn, bundleBtn, fullPipeBtn, voiceTestBtn);
+  nomadBar.append(nomadProbeBtn, demoPrevisBtn, storyboardBtn, cutlistBtn, wavStemBtn, bundleBtn, dispatchBtn, fullPipeBtn, voiceTestBtn);
 
   const packBar = document.createElement('div');
   packBar.className = 'suite-v2-row';
@@ -218,8 +226,10 @@ export function createAgencySuiteV2({ request, notice }) {
     ['Previs', () => demoPrevisBtn.click()],
     ['Storyboard', () => storyboardBtn.click()],
     ['Cutlist', () => cutlistBtn.click()],
+    ['WAV Stem', () => wavStemBtn.click()],
     ['5-Stage', () => fullPipeBtn.click()],
     ['Bundle', () => bundleBtn.click()],
+    ['Dispatch', () => dispatchBtn.click()],
     ['Probe Studios', () => { details.open = true; selectTab('ecosystem'); nomadProbeBtn.click(); }],
   ];
   for (const [label, fn] of quickSpecs) {
@@ -494,10 +504,32 @@ export function createAgencySuiteV2({ request, notice }) {
     try {
       const res = await request('v2:studioExportBundle', { args: { recipe: 'cartoon-director' } });
       const b = res?.bundle;
-      ecoStatus.textContent = `Exported signed Studio + NOMAD Bundle ${b?.bundleId || ''} (6 files · sha256:${String(b?.bundleSha256 || '').slice(0, 10)})`;
-      notice?.(`Exported SHA-256 Studio & NOMAD bundle (${b?.bundleId || 'saved'})`);
+      ecoStatus.textContent = `Exported signed Studio + NOMAD Bundle ${b?.bundleId || ''} (7 files + manifest · sha256:${String(b?.bundleSha256 || '').slice(0, 10)})`;
+      notice?.(`Exported SHA-256 Studio & NOMAD bundle with WAV stem (${b?.bundleId || 'saved'})`);
     } catch (e) { ecoStatus.textContent = e.message; }
     finally { bundleBtn.disabled = false; }
+  };
+
+  wavStemBtn.onclick = async () => {
+    wavStemBtn.disabled = true;
+    try {
+      const res = await request('v2:audioRenderWav', { args: { recipe: 'cartoon-director' } });
+      ecoStatus.textContent = `Synthesized offline PCM .wav (${res.durationSec || 0}s · ${Math.round((res.wavBytes || 0) / 1024)} KB · sha256:${String(res.wavSha256 || '').slice(0, 10)})`;
+      notice?.('Offline PCM WAV Foley Stem & Waveform Deck opened on Creation Canvas');
+    } catch (e) { ecoStatus.textContent = e.message; }
+    finally { wavStemBtn.disabled = false; }
+  };
+
+  dispatchBtn.onclick = async () => {
+    dispatchBtn.disabled = true;
+    try {
+      const res = await request('v2:studioDispatchBundle', { args: { recipe: 'cartoon-director' } });
+      const n = res?.nomadFlatNotes?.status || 'offline_saved';
+      const v = res?.fraymusVideoStudio?.status || 'offline_saved';
+      ecoStatus.textContent = `Dispatched ${res.bundleId || ''} · NOMAD FlatNotes:${n} · VideoStudio:${v}`;
+      notice?.(`Loopback dispatch finished (NOMAD:${n}, VideoStudio:${v})`);
+    } catch (e) { ecoStatus.textContent = e.message; }
+    finally { dispatchBtn.disabled = false; }
   };
 
   fullPipeBtn.onclick = async () => {

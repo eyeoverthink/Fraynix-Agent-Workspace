@@ -1696,6 +1696,8 @@ ipcMain.handle('workspace:request',async(event,input)=>{
     case 'v2:cutlistCompile':{const r=await api('/api/v2/cutlist/compile',input.args||{});if(r?.artifact?.id){try{await openArtifact(await api('/api/artifact/read',{id:r.artifact.id}));emit('view','preview');}catch{}}return r;}
     case 'v2:studioExportBundle':return api('/api/v2/studio/exportBundle',input.args||{});
     case 'v2:studioListBundles':return api('/api/v2/studio/bundles',{});
+    case 'v2:studioDispatchBundle':return api('/api/v2/studio/dispatchBundle',input.args||{});
+    case 'v2:audioRenderWav':{const r=await api('/api/v2/audio/renderWav',input.args||{});if(r?.artifact?.id){try{await openArtifact(await api('/api/artifact/read',{id:r.artifact.id}));emit('view','preview');}catch{}}return r;}
     default:throw Error('Unknown workspace operation');
   }
   } finally {if(manual)manualBusy=false;}

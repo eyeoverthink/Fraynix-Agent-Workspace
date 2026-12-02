@@ -120,6 +120,7 @@ public final class WorkspaceServer implements AutoCloseable {
     private final ProductionPipelineV2 productionPipelineV2;
     private final StoryboardExporterV2 storyboardExporterV2;
     private final CutlistStudioV2 cutlistStudioV2;
+    private final OfflineAudioRendererV2 offlineAudioV2;
     private final AgentRuntimeV2 agentV2;
     private final FactoryModelService models=new FactoryModelService();
     private volatile FactoryModelService.Snapshot catalog;
@@ -192,6 +193,10 @@ public final class WorkspaceServer implements AutoCloseable {
             (title, html) -> this.store.write(new JSONObject().put("title", title).put("files", new JSONObject().put("index.html", html))),
             this.eventBus);
         this.cutlistStudioV2.registerTools(this.toolRegistryV2);
+        this.offlineAudioV2 = new OfflineAudioRendererV2(project, this.previsStudioV2,
+            (title, html) -> this.store.write(new JSONObject().put("title", title).put("files", new JSONObject().put("index.html", html))),
+            this.eventBus);
+        this.offlineAudioV2.registerTools(this.toolRegistryV2);
         classificationRouting = new ClassifiedProcedurePlan(project, requestWorkbench);
         routedDashboard = new RoutedDashboard(project, classificationRouting, store);
         try{scenes=new SceneStore(project);spatial=new SpatialStore(project,tiles);maps=new MapStore(project);perception=new PerceptionStore(project);measurements=new MeasurementStore(project);calibrations=new CalibrationStore(project,scenes,measurements);observers=new ObserverStore(project,scenes);brain=new BrainService(project);goals=new GoalRunner(project,scenes,brain,store,measurements,spatial,perception,maps);memory074=new MemoryStudy074(project,goals::memoryBundle074);memory075=new MemoryStudy075(project,goals::memoryBundle074);procedures076=new ProcedureStudy076(project);procedures077=new ProcedureStudy077(project);procedures078=new ProcedureStudy078(project);observations=new WorldObservationStore(project,goals.worlds());metrics=new MetricObservationStore(project,observations,goals.worlds());physicalAudit130=new PhysicalAudit130(project,metrics);labels132=new ObservationLabels132(project,observations,metrics);contact133=new ContactAudit133(project,observations,labels132);association134=new AssociationAudit134(project,observations);appearances135=new VerifiedAppearances135(project,association134);tabletop=new TabletopStore(project,goals.worlds(),metrics);knowledge=new KnowledgeStore(project,tabletop);selfModel=new SelfModel(knowledge);workflows=new WorkflowRunner(project,goals,measurements,scenes,store);workflows.install128(new ObservationArtifact128(project,observations,metrics,goals.worlds()));game=new EmbeddedGameClient(Path.of(System.getProperty("user.dir")),project);gameReferences115=new GameReference115(Path.of(System.getProperty("user.dir")),project);gameTasks115=new GameCosts125(Path.of(System.getProperty("user.dir")),project,game);
@@ -348,6 +353,8 @@ public final class WorkspaceServer implements AutoCloseable {
                         case "/api/v2/cutlist/compile"->cutlistStudioV2.compileCutlist(input);
                         case "/api/v2/studio/exportBundle"->cutlistStudioV2.exportBundle(input);
                         case "/api/v2/studio/bundles"->cutlistStudioV2.listBundles();
+                        case "/api/v2/studio/dispatchBundle"->cutlistStudioV2.dispatchBundle(input);
+                        case "/api/v2/audio/renderWav"->offlineAudioV2.renderWav(input);
                         default->throw new IllegalArgumentException("Unknown v2 API operation: "+route);
                     };send(exchange,200,result);return;
                 }
