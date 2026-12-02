@@ -1,0 +1,195 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Fraynix 305 · Continue verified worktop handoffs across projects</title>
+<style>
+body {background:#101923;color:#e7f0f5;font:16px/1.55 system-ui;margin:0}
+main {max-width:68rem;margin:auto;padding:clamp(16px,5vw,45px)}
+a {color:#9be4d3} h1 {line-height:1.12;font-size:clamp(2rem,5vw,3rem)}
+nav {display:flex;gap:1rem;flex-wrap:wrap} figure {margin:1.35rem 0}
+img {max-width:100%;height:auto;border:1px solid #3b5064;border-radius:8px}
+input,select {font:inherit;max-width:100%;margin:0.3rem 0;padding:0.4rem}
+li {overflow-wrap:anywhere}
+.oracle {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,15rem),1fr));gap:.8rem}
+figure img {display:block}
+.gallery {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,24rem),1fr));gap:1.25rem}
+.gallery figure {margin:0;min-width:0}
+fieldset {border:1px solid #3b5064;border-radius:8px}
+#tool-list {max-height:22rem;overflow:auto}
+#tool-list strong {display:block;color:#9be4d3}
+</style>
+<main><h1>Continue verified worktop handoffs across projects</h1>
+<p>Make an editable copy, record a fresh approval, and replay the resulting handoff offline.</p>
+<nav><a href="../../../README-305.md">App guide</a><a href="../304/index.html">Edition 304</a>
+<a href="../../publication305/plan.md">Reproduction</a>
+<a href="workshop-forwarded-twice.fraynix-worktop-revision.json" download>Download the twice-forwarded workshop package</a>
+<a href="forwarded-copy-result.json" download>Download the editable-copy and final replay report</a><a href="#system">System files</a></nav>
+<figure><img src="forwarded-copy-workspace-tools.png" alt="The main Tools launcher finds Worktop handoffs by its purpose"><figcaption>The main Tools launcher finds Worktop handoffs by its purpose</figcaption></figure>
+<figure><img src="forwarded-copy-local-review.png" alt="Chat checks a proposed edit against the copied final scene"><figcaption>Chat checks a proposed edit against the copied final scene</figcaption></figure>
+<figure><img src="forwarded-copy-approved-evidence.png" alt="The locally approved scene can replay its attached forwarded package"><figcaption>The locally approved scene can replay its attached forwarded package</figcaption></figure>
+<figure><img src="forwarded-copy-clean-replay.png" alt="A clean project reopens the entire chain after offline restart"><figcaption>A clean project reopens the entire chain after offline restart</figcaption></figure>
+<h2 id="system">System files</h2>
+<label>Module <select id="modules"><option value="">Choose a module</option></select></label>
+<p><a id="module-link" hidden>Open source</a></p>
+<label>Filter file inventory <input id="filter" type="search"></label><ul id="files"></ul>
+</main>
+<script id="system-data" type="application/json">{
+  "summary": "Discover a verified handoff, edit a protected copy, and verify the whole chain.",
+  "modules": [
+    {
+      "title": "Forwarded package and editable copy verification",
+      "source": "workspace-engine/src/main/java/fraymus/workspace/WorktopRevisionPackage.java",
+      "note": "docs/obsidian/313-editable-forwarded-worktop.md"
+    },
+    {
+      "title": "Checked review, approval and saved scenes",
+      "source": "workspace-engine/src/main/java/fraymus/workspace/SpatialStore.java",
+      "note": "docs/obsidian/313-editable-forwarded-worktop.md"
+    },
+    {
+      "title": "Portable scope and bounded alternative search",
+      "source": "workspace-engine/src/main/java/fraymus/workspace/HumanScaleRevision.java",
+      "note": "docs/obsidian/313-editable-forwarded-worktop.md"
+    },
+    {
+      "title": "Recipient and sender review controls",
+      "source": "workspace-desktop/renderer/human-scale-revision.mjs",
+      "note": "docs/obsidian/313-editable-forwarded-worktop.md"
+    },
+    {
+      "title": "Editable forwarded copy and restart test",
+      "source": "workspace-desktop/test/worktop-forwarded-copy-integration.cjs",
+      "note": "docs/obsidian/313-editable-forwarded-worktop.md"
+    },
+    {
+      "title": "Workspace Tools discovery",
+      "source": "workspace-desktop/renderer/workspace-capabilities.mjs",
+      "note": "docs/obsidian/313-editable-forwarded-worktop.md"
+    },
+    {
+      "title": "Desktop startup recovery test",
+      "source": "workspace-desktop/test/startup-canvas-retry-integration.cjs",
+      "note": "docs/obsidian/313-editable-forwarded-worktop.md"
+    }
+  ],
+  "screenshots": [
+    {
+      "title": "The main Tools launcher finds Worktop handoffs by its purpose",
+      "path": "docs/readmes/305/forwarded-copy-workspace-tools.png"
+    },
+    {
+      "title": "Chat checks a proposed edit against the copied final scene",
+      "path": "docs/readmes/305/forwarded-copy-local-review.png"
+    },
+    {
+      "title": "The locally approved scene can replay its attached forwarded package",
+      "path": "docs/readmes/305/forwarded-copy-approved-evidence.png"
+    },
+    {
+      "title": "A clean project reopens the entire chain after offline restart",
+      "path": "docs/readmes/305/forwarded-copy-clean-replay.png"
+    }
+  ],
+  "evidence": [
+    {
+      "title": "Download the twice-forwarded workshop package",
+      "path": "docs/readmes/305/workshop-forwarded-twice.fraynix-worktop-revision.json"
+    },
+    {
+      "title": "Download the editable-copy and final replay report",
+      "path": "docs/readmes/305/forwarded-copy-result.json"
+    },
+    {
+      "title": "Design and reproduction",
+      "path": "docs/publication305/plan.md"
+    }
+  ]
+}</script>
+<script id="inventory-data" type="application/json">[
+  {
+    "path": "docs/obsidian/313-editable-forwarded-worktop.canvas",
+    "bytes": 841,
+    "sha256": "650e781ee0ec9a952242be4561cf3b4f3d07b7e8f58f44d970160c3e6d6e0f4b",
+    "hashKind": "utf8-lf"
+  },
+  {
+    "path": "docs/obsidian/313-editable-forwarded-worktop.md",
+    "bytes": 347,
+    "sha256": "99c649e5c8a7a44c5e17be74cd15951c08f1aef6f3805b07336290f74cf9a4b6",
+    "hashKind": "utf8-lf"
+  },
+  {
+    "path": "docs/publication305/plan.md",
+    "bytes": 2247,
+    "sha256": "d8690acddc66dce0efff1b6925bc945c82b465529ca2d9b522cb7ad5c25ae432",
+    "hashKind": "utf8-lf"
+  },
+  {
+    "path": "workspace-desktop/renderer/human-scale-revision.mjs",
+    "bytes": 21927,
+    "sha256": "c5faaa580d9b65f7e792ffdfe18232fe1c64dcc60c8a6eb8211d710f535f9394",
+    "hashKind": "utf8-lf"
+  },
+  {
+    "path": "workspace-desktop/renderer/workspace-capabilities.mjs",
+    "bytes": 13534,
+    "sha256": "95dfa5ec5f3303da5931d54aefdec848458a7b14745b59052970c5ddf0a4b8bd",
+    "hashKind": "utf8-lf"
+  },
+  {
+    "path": "workspace-desktop/test/startup-canvas-retry-integration.cjs",
+    "bytes": 3393,
+    "sha256": "f211b215339a37b464cfb3ddc2608a587c65187976f6ac48ef45bf68f4f613f6",
+    "hashKind": "utf8-lf"
+  },
+  {
+    "path": "workspace-desktop/test/worktop-forwarded-copy-integration.cjs",
+    "bytes": 13062,
+    "sha256": "ada966cb0f7ebae7783e7baae4e3a86d1352504b50b13a032e6d886c15273d14",
+    "hashKind": "utf8-lf"
+  },
+  {
+    "path": "workspace-engine/src/main/java/fraymus/workspace/HumanScaleRevision.java",
+    "bytes": 28720,
+    "sha256": "2ab8c4744be8c04f8d62ae9ab434e3080ce87495df89c1814e1331e02b022ac1",
+    "hashKind": "utf8-lf"
+  },
+  {
+    "path": "workspace-engine/src/main/java/fraymus/workspace/SpatialStore.java",
+    "bytes": 115587,
+    "sha256": "69cc64049bcc5194618dd16abc3e936bc7766f0f8e3e1b15d9ba361bb3a5b378",
+    "hashKind": "utf8-lf"
+  },
+  {
+    "path": "workspace-engine/src/main/java/fraymus/workspace/WorktopRevisionPackage.java",
+    "bytes": 11204,
+    "sha256": "2f172331bfbe606cacf5b0a1f256a4632c50f7dba9bea30a6999a5991d744231",
+    "hashKind": "utf8-lf"
+  }
+]</script>
+<script>
+const system = JSON.parse(document.querySelector('#system-data').textContent);
+const inventory = JSON.parse(document.querySelector('#inventory-data').textContent);
+const select = document.querySelector('#modules');
+const link = document.querySelector('#module-link');
+const filter = document.querySelector('#filter');
+for (const item of system.modules) select.add(new Option(item.title,item.source));
+select.addEventListener('change',() => {
+  link.hidden=!select.value;
+  if(select.value) link.href='../../../'+select.value;
+});
+function render() {
+  const match=filter.value.toLowerCase();
+  const rows=inventory.filter(row=>row.path.toLowerCase().includes(match)).map(row=>{
+    const item=document.createElement('li');
+    const file=document.createElement('a');
+    file.href='../../../'+row.path;
+    file.textContent=row.path;
+    item.append(file);
+    return item;
+  });
+  document.querySelector('#files').replaceChildren(...rows);
+}
+filter.addEventListener('input',render);
+render();
+</script></html>

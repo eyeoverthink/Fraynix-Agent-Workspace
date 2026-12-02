@@ -1,0 +1,72 @@
+{
+  "summary": "Discover a verified handoff, edit a protected copy, and verify the whole chain.",
+  "modules": [
+    {
+      "title": "Forwarded package and editable copy verification",
+      "source": "workspace-engine/src/main/java/fraymus/workspace/WorktopRevisionPackage.java",
+      "note": "docs/obsidian/313-editable-forwarded-worktop.md"
+    },
+    {
+      "title": "Checked review, approval and saved scenes",
+      "source": "workspace-engine/src/main/java/fraymus/workspace/SpatialStore.java",
+      "note": "docs/obsidian/313-editable-forwarded-worktop.md"
+    },
+    {
+      "title": "Portable scope and bounded alternative search",
+      "source": "workspace-engine/src/main/java/fraymus/workspace/HumanScaleRevision.java",
+      "note": "docs/obsidian/313-editable-forwarded-worktop.md"
+    },
+    {
+      "title": "Recipient and sender review controls",
+      "source": "workspace-desktop/renderer/human-scale-revision.mjs",
+      "note": "docs/obsidian/313-editable-forwarded-worktop.md"
+    },
+    {
+      "title": "Editable forwarded copy and restart test",
+      "source": "workspace-desktop/test/worktop-forwarded-copy-integration.cjs",
+      "note": "docs/obsidian/313-editable-forwarded-worktop.md"
+    },
+    {
+      "title": "Workspace Tools discovery",
+      "source": "workspace-desktop/renderer/workspace-capabilities.mjs",
+      "note": "docs/obsidian/313-editable-forwarded-worktop.md"
+    },
+    {
+      "title": "Desktop startup recovery test",
+      "source": "workspace-desktop/test/startup-canvas-retry-integration.cjs",
+      "note": "docs/obsidian/313-editable-forwarded-worktop.md"
+    }
+  ],
+  "screenshots": [
+    {
+      "title": "The main Tools launcher finds Worktop handoffs by its purpose",
+      "path": "docs/readmes/305/forwarded-copy-workspace-tools.png"
+    },
+    {
+      "title": "Chat checks a proposed edit against the copied final scene",
+      "path": "docs/readmes/305/forwarded-copy-local-review.png"
+    },
+    {
+      "title": "The locally approved scene can replay its attached forwarded package",
+      "path": "docs/readmes/305/forwarded-copy-approved-evidence.png"
+    },
+    {
+      "title": "A clean project reopens the entire chain after offline restart",
+      "path": "docs/readmes/305/forwarded-copy-clean-replay.png"
+    }
+  ],
+  "evidence": [
+    {
+      "title": "Download the twice-forwarded workshop package",
+      "path": "docs/readmes/305/workshop-forwarded-twice.fraynix-worktop-revision.json"
+    },
+    {
+      "title": "Download the editable-copy and final replay report",
+      "path": "docs/readmes/305/forwarded-copy-result.json"
+    },
+    {
+      "title": "Design and reproduction",
+      "path": "docs/publication305/plan.md"
+    }
+  ]
+}

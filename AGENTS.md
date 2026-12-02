@@ -1,3 +1,7 @@
+## Edition 305 — Continue verified worktop handoffs across projects
+
+2026-12-01. Workspace Tools and Chat open the handoff surface. Two clean projects took editable copies of the verified tip and approved new positions at X 2.43 m and X 2.42 m. Offline replay reproduced the original choice and four later approvals with both copy points checked. The final scene had 15.5 cm of support margin and at least 9.1 cm of obstacle clearance. The shared desktop startup recovered from an injected loopback failure with one saved welcome artifact. The main workspace and original worktop regressions passed. See [README-305](README-305.md) and [the implementation plan](docs/publication305/plan.md).
+
 ## Edition 304 — Forward verified worktop revisions with their original evidence
 
 2026-12-01. A locally approved worktop scene exports with its original verified package and ordered local approvals. A clean Windows project replayed the original X 2.35 m and local X 2.45 m and X 2.40 m positions. The final proof retained 17.5 cm of floor margin and at least 7.9 cm of obstacle clearance. Export and replay were checked after independent offline restarts, and six altered packages were refused. The preceding package and editable-copy regressions passed. See [README-304](README-304.md) and [the implementation plan](docs/publication304/plan.md).

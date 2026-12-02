@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "latest": 304,
+  "latest": 305,
   "canonicalization": "UTF-8 without BOM; CRLF normalized to LF for text",
   "editions": [
     {
@@ -273588,6 +273588,70 @@
           "path": "docs/readmes/304/worktop-revision-restart.png",
           "sha256": "a7e791ad3263420207246b7305fe2d24c3d2f5c861f253b2abd53cd27cdac15c",
           "kind": "binary"
+        }
+      ]
+    },
+    {
+      "number": 305,
+      "date": "2026-12-01",
+      "title": "Continue verified worktop handoffs across projects",
+      "status": "published",
+      "markdown": "README-305.md",
+      "markdownSha256": "e3fa641e4cfa07d1e7f813609087b46dfd792e5d9b4409d11947eaa6b2ffff60",
+      "snapshotDirectory": "docs/readmes/305",
+      "companion": "docs/readmes/305/index.html",
+      "tag": "readme-305",
+      "sourceBaseline": "5a7859e3b84ac440d3cebd64bb6925a3045109f2",
+      "snapshotFiles": [
+        {
+          "path": "docs/readmes/305/file-inventory.json",
+          "sha256": "8694abd2bda2b0fdf98274f961641ba0bada7f04afd1f99bdc4f7b24b31fba6f",
+          "kind": "text"
+        },
+        {
+          "path": "docs/readmes/305/FILE_TREE.md",
+          "sha256": "ec190983b50cec0703d4cff1721cc207dbac3295e324f2bb24c2e51da8f8ec14",
+          "kind": "text"
+        },
+        {
+          "path": "docs/readmes/305/forwarded-copy-approved-evidence.png",
+          "sha256": "082b9181a8cd582101b470301689fc1a76b466a084dd111d700b5498728ddc72",
+          "kind": "binary"
+        },
+        {
+          "path": "docs/readmes/305/forwarded-copy-clean-replay.png",
+          "sha256": "ac2f78fcb12482b22eda5fb99634c54b4e610cec3f83ff22669dc318dcb4c313",
+          "kind": "binary"
+        },
+        {
+          "path": "docs/readmes/305/forwarded-copy-local-review.png",
+          "sha256": "be6c6848f28666500060dbb1c4fa77794afbffe8efc98270f642891db826eff9",
+          "kind": "binary"
+        },
+        {
+          "path": "docs/readmes/305/forwarded-copy-result.json",
+          "sha256": "98c40f4b3b5b9e3903c79e171c918243bb14ddb5e951307612b638741a757124",
+          "kind": "text"
+        },
+        {
+          "path": "docs/readmes/305/forwarded-copy-workspace-tools.png",
+          "sha256": "53714c575d70697a49cbfd21ff2ec7deeaf4ab1a1b7f0c2f30f04ec3aecd395b",
+          "kind": "binary"
+        },
+        {
+          "path": "docs/readmes/305/index.html",
+          "sha256": "1e5998a63533530ec85aaea354ccb66203be0edc6d408c2447fc2fe6c189e7bb",
+          "kind": "text"
+        },
+        {
+          "path": "docs/readmes/305/system-map.json",
+          "sha256": "98129d830e60b620b6252fef654fd7dd87c1c6dbd25de3df48b6ca8728d5c777",
+          "kind": "text"
+        },
+        {
+          "path": "docs/readmes/305/workshop-forwarded-twice.fraynix-worktop-revision.json",
+          "sha256": "9264a351581c42010a26ce0414c9e1bc3335ed133e7ada583776ca6bc939b55a",
+          "kind": "text"
         }
       ]
     }

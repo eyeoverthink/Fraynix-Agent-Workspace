@@ -1,0 +1,529 @@
+{
+  "offline": true,
+  "toolsDiscovery": true,
+  "restartedRecipient": true,
+  "restartedObserver": true,
+  "forwardedCopies": [
+    "9d3dbcec-4deb-368d-8c3e-e7e01566b6fa",
+    "3abddf0c-2e68-3afe-9cfe-637949497b76"
+  ],
+  "freshApprovals": [
+    {
+      "missionId": "6620104c-5837-4b28-b723-b086812fbf00",
+      "sha256": "c932efe80993389c75188575f45a091fcc4ad2294e3590748b4e1c04d050b7b1",
+      "approvedAt": "2026-12-02T00:34:38.561189600Z"
+    },
+    {
+      "missionId": "b5c42581-5560-4270-ac7d-27ee627314e2",
+      "sha256": "ee5550ec9b4da02a82357f2cb15863c48ed4162e5fcaf2f8d06f00f4e9a47d24",
+      "approvedAt": "2026-12-02T00:34:44.369625900Z"
+    }
+  ],
+  "refused": [
+    "stale copy choice",
+    "upstream approval reuse",
+    "damaged pinned package",
+    "changed checkout digest",
+    "missing checkout"
+  ],
+  "finalReport": {
+    "finalSourceSha256": "21b23390492ae758fef8a5f00408efc57a596a7047f57417c2b4e5b79eff5d38",
+    "original": {
+      "request": "Find a worktop position near X 1.85 m. Keep the 1.82 m doorway clear, with at least 12 cm to the floor edge.",
+      "measured": {
+        "pathStartM": [
+          0,
+          0.8799999952316284,
+          1.2860799990594387
+        ],
+        "worktopToStatureRatio": 0.5113636391345134,
+        "openingHeightM": 1.8,
+        "worktopHeightM": 0.9,
+        "nativeBlockers": [],
+        "meshSha256": "020306e7d28de69543c321a28f0ba511da64caf073818d66ede233e9a0a58ce3",
+        "tightMarginM": 0.025,
+        "openingWidthM": 1.8199999999999998,
+        "sideClearanceM": 0.030000004768371502,
+        "meshVertices": 1640,
+        "figureSizeM": [
+          1.7599999904632568,
+          1.7599999904632568,
+          0.3044799938797951
+        ],
+        "pathEndM": [
+          0,
+          0.8799999952316284,
+          -1.2860799990594387
+        ],
+        "headClearanceM": 0.04000000953674321,
+        "status": "clear"
+      },
+      "revisedSourceSha256": "64a4c7156caf6f1c92c9cb60107f2e2524764ab3d28a29c983b1e65a16ecce44",
+      "missionId": "7ad1652d-0f8b-4b23-9740-3bb60c23001f",
+      "recordedApproval": {
+        "sha256": "abff4807e35b71581f967651bb217021dcef6350dad5c2207fbdb94a56632e38",
+        "approvedAt": "2026-12-01T21:40:14.574606800Z"
+      },
+      "revisedSceneId": "d264fca4-725d-3a4a-957a-e4e619b3ea4b",
+      "packageSha256": "35df21e98e58ffd5d3635cac628943df989f4efb9dc7c14fa89a4f023cdea77e",
+      "answers": [
+        "Obstacle gap 60 mm"
+      ],
+      "options": [
+        {
+          "margins": {
+            "floorM": 0.63,
+            "obstacleGap": {
+              "lowerBoundM": 0.054,
+              "partId": "human-study-worktop",
+              "partLabel": "Work surface",
+              "obstacleId": "rear-bracket",
+              "obstacleLabel": "Rear shelf bracket"
+            }
+          },
+          "shortfall": "Below required margins · obstacle 5.4 cm (minimum 6 cm).",
+          "sha256": "38448730a4229d2f4a5224e311db53183a860b1a2d6e420f3b2851d2d48f7554",
+          "after": {
+            "pathStartM": [
+              0,
+              0.8799999952316284,
+              1.2860799990594387
+            ],
+            "worktopToStatureRatio": 0.5113636391345134,
+            "openingHeightM": 1.8,
+            "worktopHeightM": 0.9,
+            "nativeBlockers": [],
+            "meshSha256": "020306e7d28de69543c321a28f0ba511da64caf073818d66ede233e9a0a58ce3",
+            "tightMarginM": 0.025,
+            "openingWidthM": 1.8199999999999998,
+            "sideClearanceM": 0.030000004768371502,
+            "meshVertices": 1640,
+            "figureSizeM": [
+              1.7599999904632568,
+              1.7599999904632568,
+              0.3044799938797951
+            ],
+            "pathEndM": [
+              0,
+              0.8799999952316284,
+              -1.2860799990594387
+            ],
+            "headClearanceM": 0.04000000953674321,
+            "status": "clear"
+          },
+          "worktopXM": 1.35,
+          "chosen": false
+        },
+        {
+          "margins": {
+            "floorM": 0.225,
+            "obstacleGap": {
+              "lowerBoundM": 0.064,
+              "partId": "human-study-worktop",
+              "partLabel": "Work surface",
+              "obstacleId": "upper-rail",
+              "obstacleLabel": "Offset upper rail"
+            }
+          },
+          "shortfall": "",
+          "sha256": "abff4807e35b71581f967651bb217021dcef6350dad5c2207fbdb94a56632e38",
+          "after": {
+            "pathStartM": [
+              0,
+              0.8799999952316284,
+              1.2860799990594387
+            ],
+            "worktopToStatureRatio": 0.5113636391345134,
+            "openingHeightM": 1.8,
+            "worktopHeightM": 0.9,
+            "nativeBlockers": [],
+            "meshSha256": "020306e7d28de69543c321a28f0ba511da64caf073818d66ede233e9a0a58ce3",
+            "tightMarginM": 0.025,
+            "openingWidthM": 1.8199999999999998,
+            "sideClearanceM": 0.030000004768371502,
+            "meshVertices": 1640,
+            "figureSizeM": [
+              1.7599999904632568,
+              1.7599999904632568,
+              0.3044799938797951
+            ],
+            "pathEndM": [
+              0,
+              0.8799999952316284,
+              -1.2860799990594387
+            ],
+            "headClearanceM": 0.04000000953674321,
+            "status": "clear"
+          },
+          "worktopXM": 2.35,
+          "chosen": true
+        }
+      ],
+      "sourceTitle": "Staggered workshop handoff"
+    },
+    "packageSha256": "774c20da67ef3d917dc61714deca91ac44359b2d75fe2bc6374687680538a781",
+    "finalSceneId": "e2d5d9d4-672a-3181-9c21-def457342aae",
+    "revisions": [
+      {
+        "parentSha256": "64a4c7156caf6f1c92c9cb60107f2e2524764ab3d28a29c983b1e65a16ecce44",
+        "request": "Move the worktop to X 2.45 m. Doorway width 1.82 m, floor margin 12 cm, obstacle gap 6 cm.",
+        "measured": {
+          "pathStartM": [
+            0,
+            0.8799999952316284,
+            1.2860799990594387
+          ],
+          "worktopToStatureRatio": 0.5113636391345134,
+          "openingHeightM": 1.8,
+          "worktopHeightM": 0.9,
+          "nativeBlockers": [],
+          "meshSha256": "020306e7d28de69543c321a28f0ba511da64caf073818d66ede233e9a0a58ce3",
+          "tightMarginM": 0.025,
+          "openingWidthM": 1.8199999999999998,
+          "sideClearanceM": 0.030000004768371502,
+          "meshVertices": 1640,
+          "figureSizeM": [
+            1.7599999904632568,
+            1.7599999904632568,
+            0.3044799938797951
+          ],
+          "pathEndM": [
+            0,
+            0.8799999952316284,
+            -1.2860799990594387
+          ],
+          "headClearanceM": 0.04000000953674321,
+          "status": "clear"
+        },
+        "revisedSourceSha256": "3c5f362137250387270f03d549a5a7e9a1678665c0d6a7268588209fc3181b25",
+        "missionId": "9433f183-b985-4a85-9591-84e5e4fac764",
+        "recordedApproval": {
+          "sha256": "0518883dadbfec5de19f218a2dd1d16cd5e63e0624db0cef5aee1daae51cd26c",
+          "approvedAt": "2026-12-02T00:14:42.281427Z"
+        },
+        "revisedSceneId": "30efcca8-3431-36c2-8309-acbd755aa56c",
+        "answers": [],
+        "options": [
+          {
+            "margins": {
+              "floorM": 0.125,
+              "obstacleGap": {
+                "lowerBoundM": 0.115,
+                "partId": "human-study-worktop",
+                "partLabel": "Work surface",
+                "obstacleId": "upper-rail",
+                "obstacleLabel": "Offset upper rail"
+              }
+            },
+            "shortfall": "",
+            "sha256": "0518883dadbfec5de19f218a2dd1d16cd5e63e0624db0cef5aee1daae51cd26c",
+            "after": {
+              "pathStartM": [
+                0,
+                0.8799999952316284,
+                1.2860799990594387
+              ],
+              "worktopToStatureRatio": 0.5113636391345134,
+              "openingHeightM": 1.8,
+              "worktopHeightM": 0.9,
+              "nativeBlockers": [],
+              "meshSha256": "020306e7d28de69543c321a28f0ba511da64caf073818d66ede233e9a0a58ce3",
+              "tightMarginM": 0.025,
+              "openingWidthM": 1.8199999999999998,
+              "sideClearanceM": 0.030000004768371502,
+              "meshVertices": 1640,
+              "figureSizeM": [
+                1.7599999904632568,
+                1.7599999904632568,
+                0.3044799938797951
+              ],
+              "pathEndM": [
+                0,
+                0.8799999952316284,
+                -1.2860799990594387
+              ],
+              "headClearanceM": 0.04000000953674321,
+              "status": "clear"
+            },
+            "worktopXM": 2.45,
+            "chosen": true
+          }
+        ],
+        "sourceTitle": "Doorway revision · 1.82 m · Worktop X 2.35 m",
+        "parentId": "3563a36c-226e-3722-aa5e-3d8fad900558"
+      },
+      {
+        "parentSha256": "3c5f362137250387270f03d549a5a7e9a1678665c0d6a7268588209fc3181b25",
+        "request": "Move the worktop to X 2.4 m. Doorway width 1.82 m, floor margin 12 cm, obstacle gap 6 cm.",
+        "measured": {
+          "pathStartM": [
+            0,
+            0.8799999952316284,
+            1.2860799990594387
+          ],
+          "worktopToStatureRatio": 0.5113636391345134,
+          "openingHeightM": 1.8,
+          "worktopHeightM": 0.9,
+          "nativeBlockers": [],
+          "meshSha256": "020306e7d28de69543c321a28f0ba511da64caf073818d66ede233e9a0a58ce3",
+          "tightMarginM": 0.025,
+          "openingWidthM": 1.8199999999999998,
+          "sideClearanceM": 0.030000004768371502,
+          "meshVertices": 1640,
+          "figureSizeM": [
+            1.7599999904632568,
+            1.7599999904632568,
+            0.3044799938797951
+          ],
+          "pathEndM": [
+            0,
+            0.8799999952316284,
+            -1.2860799990594387
+          ],
+          "headClearanceM": 0.04000000953674321,
+          "status": "clear"
+        },
+        "revisedSourceSha256": "d30de9cfda5f529577880c69a37ec89c620a28c5f4e5016e699deb4e1d93cf89",
+        "missionId": "20db92df-51a4-4d08-a7f3-a5cc0c5f0ddf",
+        "recordedApproval": {
+          "sha256": "a1c8fb9190d7a8118b96b1786b4d31a97fd19bd79158d8121fd2d003b1a2b330",
+          "approvedAt": "2026-12-02T00:14:42.931687700Z"
+        },
+        "revisedSceneId": "0ed503d3-73f8-3066-82eb-bd0904a0282a",
+        "answers": [],
+        "options": [
+          {
+            "margins": {
+              "floorM": 0.175,
+              "obstacleGap": {
+                "lowerBoundM": 0.079,
+                "partId": "human-study-worktop",
+                "partLabel": "Work surface",
+                "obstacleId": "upper-rail",
+                "obstacleLabel": "Offset upper rail"
+              }
+            },
+            "shortfall": "",
+            "sha256": "a1c8fb9190d7a8118b96b1786b4d31a97fd19bd79158d8121fd2d003b1a2b330",
+            "after": {
+              "pathStartM": [
+                0,
+                0.8799999952316284,
+                1.2860799990594387
+              ],
+              "worktopToStatureRatio": 0.5113636391345134,
+              "openingHeightM": 1.8,
+              "worktopHeightM": 0.9,
+              "nativeBlockers": [],
+              "meshSha256": "020306e7d28de69543c321a28f0ba511da64caf073818d66ede233e9a0a58ce3",
+              "tightMarginM": 0.025,
+              "openingWidthM": 1.8199999999999998,
+              "sideClearanceM": 0.030000004768371502,
+              "meshVertices": 1640,
+              "figureSizeM": [
+                1.7599999904632568,
+                1.7599999904632568,
+                0.3044799938797951
+              ],
+              "pathEndM": [
+                0,
+                0.8799999952316284,
+                -1.2860799990594387
+              ],
+              "headClearanceM": 0.04000000953674321,
+              "status": "clear"
+            },
+            "worktopXM": 2.4,
+            "chosen": true
+          }
+        ],
+        "sourceTitle": "Doorway revision · 1.82 m · Worktop X 2.45 m",
+        "parentId": "30efcca8-3431-36c2-8309-acbd755aa56c"
+      },
+      {
+        "parentSha256": "d30de9cfda5f529577880c69a37ec89c620a28c5f4e5016e699deb4e1d93cf89",
+        "request": "Move the worktop to X 2.43 m. Doorway width 1.82 m, floor margin 12 cm, obstacle gap 6 cm.",
+        "measured": {
+          "pathStartM": [
+            0,
+            0.8799999952316284,
+            1.2860799990594387
+          ],
+          "worktopToStatureRatio": 0.5113636391345134,
+          "openingHeightM": 1.8,
+          "worktopHeightM": 0.9,
+          "nativeBlockers": [],
+          "meshSha256": "020306e7d28de69543c321a28f0ba511da64caf073818d66ede233e9a0a58ce3",
+          "tightMarginM": 0.025,
+          "openingWidthM": 1.8199999999999998,
+          "sideClearanceM": 0.030000004768371502,
+          "meshVertices": 1640,
+          "figureSizeM": [
+            1.7599999904632568,
+            1.7599999904632568,
+            0.3044799938797951
+          ],
+          "pathEndM": [
+            0,
+            0.8799999952316284,
+            -1.2860799990594387
+          ],
+          "headClearanceM": 0.04000000953674321,
+          "status": "clear"
+        },
+        "revisedSourceSha256": "419b10ce5331c3466dff03d9d067b7889a88e70a66f04170075a29bd704b55a4",
+        "missionId": "6620104c-5837-4b28-b723-b086812fbf00",
+        "recordedApproval": {
+          "sha256": "c932efe80993389c75188575f45a091fcc4ad2294e3590748b4e1c04d050b7b1",
+          "approvedAt": "2026-12-02T00:34:38.561189600Z"
+        },
+        "revisedSceneId": "08c2aaa8-825d-375b-a99d-5d4bade781f7",
+        "answers": [],
+        "options": [
+          {
+            "margins": {
+              "floorM": 0.145,
+              "obstacleGap": {
+                "lowerBoundM": 0.099,
+                "partId": "human-study-worktop",
+                "partLabel": "Work surface",
+                "obstacleId": "upper-rail",
+                "obstacleLabel": "Offset upper rail"
+              }
+            },
+            "shortfall": "",
+            "sha256": "c932efe80993389c75188575f45a091fcc4ad2294e3590748b4e1c04d050b7b1",
+            "after": {
+              "pathStartM": [
+                0,
+                0.8799999952316284,
+                1.2860799990594387
+              ],
+              "worktopToStatureRatio": 0.5113636391345134,
+              "openingHeightM": 1.8,
+              "worktopHeightM": 0.9,
+              "nativeBlockers": [],
+              "meshSha256": "020306e7d28de69543c321a28f0ba511da64caf073818d66ede233e9a0a58ce3",
+              "tightMarginM": 0.025,
+              "openingWidthM": 1.8199999999999998,
+              "sideClearanceM": 0.030000004768371502,
+              "meshVertices": 1640,
+              "figureSizeM": [
+                1.7599999904632568,
+                1.7599999904632568,
+                0.3044799938797951
+              ],
+              "pathEndM": [
+                0,
+                0.8799999952316284,
+                -1.2860799990594387
+              ],
+              "headClearanceM": 0.04000000953674321,
+              "status": "clear"
+            },
+            "worktopXM": 2.43,
+            "chosen": true
+          }
+        ],
+        "sourceTitle": "Doorway revision · 1.82 m · Worktop X 2.4 m",
+        "checkout": {
+          "packageSha256": "23ec342b2d6ade996286cd4ff4d5afffd64169ba87d33218eb3b0a3d7705fe52",
+          "afterStep": 2
+        },
+        "parentId": "9d3dbcec-4deb-368d-8c3e-e7e01566b6fa"
+      },
+      {
+        "parentSha256": "419b10ce5331c3466dff03d9d067b7889a88e70a66f04170075a29bd704b55a4",
+        "request": "Move the worktop to X 2.42 m. Doorway width 1.82 m, floor margin 12 cm, obstacle gap 6 cm.",
+        "measured": {
+          "pathStartM": [
+            0,
+            0.8799999952316284,
+            1.2860799990594387
+          ],
+          "worktopToStatureRatio": 0.5113636391345134,
+          "openingHeightM": 1.8,
+          "worktopHeightM": 0.9,
+          "nativeBlockers": [],
+          "meshSha256": "020306e7d28de69543c321a28f0ba511da64caf073818d66ede233e9a0a58ce3",
+          "tightMarginM": 0.025,
+          "openingWidthM": 1.8199999999999998,
+          "sideClearanceM": 0.030000004768371502,
+          "meshVertices": 1640,
+          "figureSizeM": [
+            1.7599999904632568,
+            1.7599999904632568,
+            0.3044799938797951
+          ],
+          "pathEndM": [
+            0,
+            0.8799999952316284,
+            -1.2860799990594387
+          ],
+          "headClearanceM": 0.04000000953674321,
+          "status": "clear"
+        },
+        "revisedSourceSha256": "21b23390492ae758fef8a5f00408efc57a596a7047f57417c2b4e5b79eff5d38",
+        "missionId": "b5c42581-5560-4270-ac7d-27ee627314e2",
+        "recordedApproval": {
+          "sha256": "ee5550ec9b4da02a82357f2cb15863c48ed4162e5fcaf2f8d06f00f4e9a47d24",
+          "approvedAt": "2026-12-02T00:34:44.369625900Z"
+        },
+        "revisedSceneId": "e2d5d9d4-672a-3181-9c21-def457342aae",
+        "answers": [],
+        "options": [
+          {
+            "margins": {
+              "floorM": 0.155,
+              "obstacleGap": {
+                "lowerBoundM": 0.091,
+                "partId": "human-study-worktop",
+                "partLabel": "Work surface",
+                "obstacleId": "upper-rail",
+                "obstacleLabel": "Offset upper rail"
+              }
+            },
+            "shortfall": "",
+            "sha256": "ee5550ec9b4da02a82357f2cb15863c48ed4162e5fcaf2f8d06f00f4e9a47d24",
+            "after": {
+              "pathStartM": [
+                0,
+                0.8799999952316284,
+                1.2860799990594387
+              ],
+              "worktopToStatureRatio": 0.5113636391345134,
+              "openingHeightM": 1.8,
+              "worktopHeightM": 0.9,
+              "nativeBlockers": [],
+              "meshSha256": "020306e7d28de69543c321a28f0ba511da64caf073818d66ede233e9a0a58ce3",
+              "tightMarginM": 0.025,
+              "openingWidthM": 1.8199999999999998,
+              "sideClearanceM": 0.030000004768371502,
+              "meshVertices": 1640,
+              "figureSizeM": [
+                1.7599999904632568,
+                1.7599999904632568,
+                0.3044799938797951
+              ],
+              "pathEndM": [
+                0,
+                0.8799999952316284,
+                -1.2860799990594387
+              ],
+              "headClearanceM": 0.04000000953674321,
+              "status": "clear"
+            },
+            "worktopXM": 2.42,
+            "chosen": true
+          }
+        ],
+        "sourceTitle": "Doorway revision · 1.82 m · Worktop X 2.43 m",
+        "checkout": {
+          "packageSha256": "5932c9fc923e6620047eaa64b880aebee8cc8672e07923b168b002864e97430e",
+          "afterStep": 3
+        },
+        "parentId": "3abddf0c-2e68-3afe-9cfe-637949497b76"
+      }
+    ]
+  }
+}
