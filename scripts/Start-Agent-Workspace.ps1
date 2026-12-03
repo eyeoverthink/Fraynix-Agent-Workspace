@@ -68,19 +68,23 @@ try {
                 $_.Path -and ([IO.Path]::GetFullPath($_.Path) -ieq $taskElectronBinary)
             })
             if ($taskExistingProc.Count -gt 0) {
+                $hwnd = [IntPtr]::Zero
                 try {
                     if (-not ('FraynixWinFocus' -as [type])) {
                         Add-Type -TypeDefinition 'using System; using System.Runtime.InteropServices; public static class FraynixWinFocus { [DllImport("user32.dll", CharSet=CharSet.Unicode)] public static extern IntPtr FindWindow(string lpClassName, string lpWindowName); [DllImport("user32.dll")] public static extern bool ShowWindowAsync(IntPtr hWnd, int nCmdShow); [DllImport("user32.dll")] public static extern bool SetForegroundWindow(IntPtr hWnd); }' -ErrorAction SilentlyContinue
                     }
-                    $hwnd = ($taskExistingProc | Where-Object { $_.MainWindowHandle -ne 0 } | Select-Object -First 1 -ExpandProperty MainWindowHandle)
-                    if (-not $hwnd -or $hwnd -eq [IntPtr]::Zero) { $hwnd = [FraynixWinFocus]::FindWindow($null, 'Fraynix Agent Workspace') }
-                    if ($hwnd -and $hwnd -ne [IntPtr]::Zero) {
+                    $cand = ($taskExistingProc | Where-Object { $_.MainWindowHandle -ne 0 } | Select-Object -First 1 -ExpandProperty MainWindowHandle)
+                    if ($cand -and $cand -ne [IntPtr]::Zero) { $hwnd = $cand }
+                    else { $hwnd = [FraynixWinFocus]::FindWindow($null, 'Fraynix Agent Workspace') }
+                } catch {}
+                if ($hwnd -and $hwnd -ne [IntPtr]::Zero) {
+                    try {
                         [FraynixWinFocus]::ShowWindowAsync($hwnd, 9) | Out-Null
                         [FraynixWinFocus]::SetForegroundWindow($hwnd) | Out-Null
-                    }
-                } catch {}
-                Write-Host "Fraynix Agent Workspace is already running; focusing the existing window."
-                return
+                    } catch {}
+                    Write-Host "Fraynix Agent Workspace is already running; focusing the existing window."
+                    return
+                }
             }
             & node.exe 'node_modules/electron/cli.js' '.'
             if ($LASTEXITCODE -ne 0) { throw "Workspace exited with code $LASTEXITCODE." }
