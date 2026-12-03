@@ -1712,6 +1712,29 @@ ipcMain.handle('workspace:request',async(event,input)=>{
     case 'v2:cutlistCompile':{const r=await api('/api/v2/cutlist/compile',input.args||{});if(r?.artifact?.id){try{await openArtifact(await api('/api/artifact/read',{id:r.artifact.id}));emit('view','preview');}catch{}}return r;}
     case 'v2:studioExportBundle':return api('/api/v2/studio/exportBundle',input.args||{});
     case 'v2:studioListBundles':return api('/api/v2/studio/bundles',{});
+    case 'v2:studioVerifyBundle':return api('/api/v2/studio/verifyBundle',input.args||{});
+    case 'v2:studioExportZip':{
+      const r=await api('/api/v2/studio/exportZip',input.args||{});
+      if(input.saveAs&&r?.zipPath){
+        const pick=await dialog.showSaveDialog(window,{title:'Save Portable Fraynix Production Bundle (.zip)',defaultPath:r.zipFileName||'fraynix-bundle.zip',filters:[{name:'ZIP Archive',extensions:['zip']}]});
+        if(!pick.canceled&&pick.filePath){await fsp.copyFile(r.zipPath,pick.filePath);r.savedTo=pick.filePath;}
+      } else if(input.reveal&&r?.zipPath){shell.showItemInFolder(r.zipPath);}
+      return r;
+    }
+    case 'v2:openArtifact':{
+      const artId=String(input.artifactId||'').trim();
+      if(!artId)throw Error('artifactId is required');
+      const a=await api('/api/artifact/read',{id:artId});
+      await openArtifact(a);emit('view','preview');return {ok:true,artifact:a};
+    }
+    case 'v2:revealBundle':{
+      const bid=String(input.bundleId||'').trim();
+      if(!/^bndl-[0-9]+-[a-f0-9]{6}$/.test(bid))throw Error('Invalid bundleId');
+      const zipP=path.join(project,'runtime-v2','bundles',bid+'.zip');
+      const dirP=path.join(project,'runtime-v2','bundles',bid);
+      const target=fs.existsSync(zipP)?zipP:dirP;
+      shell.showItemInFolder(target);return {ok:true,path:target};
+    }
     case 'v2:studioDispatchBundle':return api('/api/v2/studio/dispatchBundle',input.args||{});
     case 'v2:audioRenderWav':{const r=await api('/api/v2/audio/renderWav',input.args||{});if(r?.artifact?.id){try{await openArtifact(await api('/api/artifact/read',{id:r.artifact.id}));emit('view','preview');}catch{}}return r;}
     default:throw Error('Unknown workspace operation');

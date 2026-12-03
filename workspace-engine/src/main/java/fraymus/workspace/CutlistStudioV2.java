@@ -3,6 +3,7 @@ package fraymus.workspace;
 import org.json.JSONArray;
 import org.json.JSONObject;
 
+import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.net.URI;
 import java.net.http.HttpClient;
@@ -15,11 +16,15 @@ import java.nio.file.StandardCopyOption;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Locale;
 import java.util.UUID;
 import java.util.stream.Stream;
+import java.util.zip.Deflater;
+import java.util.zip.ZipEntry;
+import java.util.zip.ZipOutputStream;
 
 /**
  * Phase 18: Offline NLE Animatic & Multi-Track Cutlist Studio + SHA-256 Production Bundle Packager.
@@ -70,7 +75,7 @@ final class CutlistStudioV2 {
             "Package a saved 3D Previs project into a SHA-256 signed offline Multi-Studio & Project NOMAD production bundle folder containing previs.json, storyboard.html, cutlist.html, timeline.edl, video-studio-recipe.json, nomad-production-bible.md, and manifest.json.",
             AgencyPermissionPolicy.RiskTier.WORKSPACE_WRITE,
             new JSONObject("""
-                {"type":"object","properties":{"projectId":{"type":"string","description":"Optional previs projectId; omits to use latest saved previs project."},"recipe":{"type":"string","description":"Target fraymus-video-studio recipe"}},"additionalProperties":false}
+                {"type":"object","properties":{"projectId":{"type":"string","description":"Optional previs projectId; omits to use latest saved previs project."},"recipe":{"type":"string","description":"Target fraymus-video-studio recipe"},"stereo":{"type":"boolean","description":"Render 2-channel stereo foley-mix.wav inside the bundle (default false)."}},"additionalProperties":false}
                 """),
             this::exportBundle
         ));
@@ -82,6 +87,26 @@ final class CutlistStudioV2 {
             AgencyPermissionPolicy.RiskTier.READ_ONLY,
             new JSONObject("{\"type\":\"object\",\"properties\":{},\"additionalProperties\":false}"),
             args -> listBundles()
+        ));
+
+        registry.register(new ToolRegistryV2.ToolSpec(
+            "studio.verifyBundle",
+            "previs",
+            "Cryptographically verify every file and the canonical SHA-256 manifest digest inside a saved offline production bundle.",
+            AgencyPermissionPolicy.RiskTier.READ_ONLY,
+            new JSONObject("{\"type\":\"object\",\"properties\":{\"bundleId\":{\"type\":\"string\"}},\"required\":[\"bundleId\"],\"additionalProperties\":false}"),
+            this::verifyBundle
+        ));
+
+        registry.register(new ToolRegistryV2.ToolSpec(
+            "studio.exportZip",
+            "previs",
+            "Verify a SHA-256 production bundle (refusing tampered bundles) and package all 11 files into a deterministic, self-contained portable .zip archive using pure Java ZipOutputStream.",
+            AgencyPermissionPolicy.RiskTier.WORKSPACE_WRITE,
+            new JSONObject("""
+                {"type":"object","properties":{"bundleId":{"type":"string","description":"Optional existing bundleId; omits to export latest previs first."},"projectId":{"type":"string"},"recipe":{"type":"string"},"stereo":{"type":"boolean"}},"additionalProperties":false}
+                """),
+            this::exportZip
         ));
 
         registry.register(new ToolRegistryV2.ToolSpec(
@@ -142,6 +167,7 @@ final class CutlistStudioV2 {
         String projectId = resolveOrCreateProjectId(input);
         String recipe = input == null ? "cartoon-director" : input.optString("recipe", "cartoon-director").trim();
         if (recipe.isEmpty()) recipe = "cartoon-director";
+        boolean stereo = input != null && input.optBoolean("stereo", false);
 
         JSONObject proj = previs.read(projectId).getJSONObject("project");
         String bundleId = "bndl-" + Instant.now().toEpochMilli() + "-" + UUID.randomUUID().toString().substring(0, 6);
@@ -168,12 +194,12 @@ final class CutlistStudioV2 {
         writeBundleFile(dir, "subtitles.srt", srtText, filesMap);
         writeBundleFile(dir, "shotlist.csv", csvText, filesMap);
         writeBundleFile(dir, "assemble-blender.py", blenderPy, filesMap);
-        OfflineAudioRendererV2.RenderedStem wavStem = OfflineAudioRendererV2.synthesizeTimelineWav(timeline);
+        OfflineAudioRendererV2.RenderedStem wavStem = OfflineAudioRendererV2.synthesizeTimelineWav(timeline, stereo);
         writeBundleBytes(dir, "foley-mix.wav", wavStem.wavBytes, filesMap);
         writeBundleFile(dir, "video-studio-recipe.json", videoRecipeJson, filesMap);
         writeBundleFile(dir, "nomad-production-bible.md", nomadBibleMd, filesMap);
 
-        String manifestPayload = new JSONObject()
+        JSONObject manifestCore = new JSONObject()
             .put("format", BUNDLE_FORMAT)
             .put("bundleId", bundleId)
             .put("projectId", projectId)
@@ -182,20 +208,21 @@ final class CutlistStudioV2 {
             .put("aspect", proj.optString("aspect", "16:9"))
             .put("recipe", recipe)
             .put("fps", FPS)
+            .put("audioChannels", wavStem.channels)
             .put("totalSec", timeline.getDouble("totalSec"))
             .put("shotCount", proj.getJSONArray("shots").length())
-            .put("files", filesMap)
-            .toString();
-        String bundleSha = WorkspaceFsTools.sha256(manifestPayload.getBytes(StandardCharsets.UTF_8));
+            .put("files", filesMap);
+        String bundleSha = WorldFrames.hash(manifestCore);
 
-        JSONObject manifest = new JSONObject(manifestPayload)
+        JSONObject manifest = new JSONObject(manifestCore.toString())
             .put("bundleSha256", bundleSha)
             .put("bundleDir", dir.toAbsolutePath().toString())
             .put("createdAt", Instant.now().toString())
             .put("studioHandoffs", new JSONObject()
                 .put("fraymusVideoStudio", "POST http://127.0.0.1:8790/api/render with video-studio-recipe.json")
                 .put("projectNomadFlatNotes", "Import nomad-production-bible.md into http://127.0.0.1:8085")
-                .put("nleImport", "Import timeline.edl (CMX 3600, 24fps) into Blender VSE, DaVinci Resolve, or Kdenlive"));
+                .put("blenderAssembly", "Run: blender --python assemble-blender.py (auto-loads foley-mix.wav in VSE)")
+                .put("nleImport", "Import timeline.edl (CMX 3600, 24fps) + subtitles.srt + shotlist.csv into Blender VSE, DaVinci Resolve, or Kdenlive"));
 
         Path manifestPath = dir.resolve("manifest.json");
         Path tmp = dir.resolve("manifest." + UUID.randomUUID() + ".tmp");
@@ -225,15 +252,20 @@ final class CutlistStudioV2 {
                     if (Files.isRegularFile(mf)) {
                         try {
                             JSONObject m = new JSONObject(Files.readString(mf, StandardCharsets.UTF_8));
+                            String bid = m.optString("bundleId", p.getFileName().toString());
+                            Path zipCandidate = bundlesDir.resolve(bid + ".zip");
                             rows.add(new JSONObject()
-                                .put("bundleId", m.optString("bundleId", p.getFileName().toString()))
+                                .put("bundleId", bid)
                                 .put("projectId", m.optString("projectId", ""))
                                 .put("title", m.optString("title", "Untitled"))
                                 .put("recipe", m.optString("recipe", ""))
                                 .put("shotCount", m.optInt("shotCount", 0))
                                 .put("totalSec", m.optDouble("totalSec", 0.0))
+                                .put("audioChannels", m.optInt("audioChannels", 1))
                                 .put("bundleSha256", m.optString("bundleSha256", ""))
                                 .put("bundleDir", p.toAbsolutePath().toString())
+                                .put("hasZip", Files.isRegularFile(zipCandidate))
+                                .put("zipPath", Files.isRegularFile(zipCandidate) ? zipCandidate.toAbsolutePath().toString() : "")
                                 .put("createdAt", m.optString("createdAt", "")));
                         } catch (Exception ignored) { }
                     }
@@ -243,7 +275,163 @@ final class CutlistStudioV2 {
         rows.sort(Comparator.comparing((JSONObject o) -> o.optString("createdAt", "")).reversed());
         JSONArray arr = new JSONArray();
         for (JSONObject r : rows) arr.put(r);
-        return new JSONObject().put("bundles", arr).put("count", arr.length());
+        return new JSONObject().put("ok", true).put("bundles", arr).put("count", arr.length());
+    }
+
+    synchronized JSONObject verifyBundle(JSONObject input) throws IOException {
+        String bundleId = input == null ? "" : input.optString("bundleId", "").trim();
+        if (!bundleId.matches("bndl-[0-9]+-[a-f0-9]{6}")) {
+            throw new IllegalArgumentException("Invalid bundleId: " + bundleId);
+        }
+        Path dir = bundlesDir.resolve(bundleId);
+        Path mf = dir.resolve("manifest.json");
+        if (!Files.isRegularFile(mf)) throw new IllegalArgumentException("Bundle manifest not found: " + bundleId);
+        JSONObject manifest = new JSONObject(Files.readString(mf, StandardCharsets.UTF_8));
+        JSONObject filesObj = manifest.optJSONObject("files") != null ? manifest.getJSONObject("files") : new JSONObject();
+
+        List<String> keys = new ArrayList<>(filesObj.keySet());
+        Collections.sort(keys);
+        JSONArray results = new JSONArray();
+        int verifiedFiles = 0;
+        int failedFiles = 0;
+        for (String name : keys) {
+            if (name.contains("/") || name.contains("\\") || name.contains("..")) {
+                failedFiles++;
+                results.put(new JSONObject().put("file", name).put("status", "invalid_name"));
+                continue;
+            }
+            JSONObject spec = filesObj.getJSONObject(name);
+            long expBytes = spec.optLong("bytes", -1L);
+            String expSha = spec.optString("sha256", "");
+            Path f = dir.resolve(name);
+            if (!Files.isRegularFile(f)) {
+                failedFiles++;
+                results.put(new JSONObject().put("file", name).put("status", "missing")
+                    .put("expectedBytes", expBytes).put("expectedSha256", expSha));
+                continue;
+            }
+            byte[] data = Files.readAllBytes(f);
+            String actualSha = WorkspaceFsTools.sha256(data);
+            boolean sizeOk = (expBytes < 0 || data.length == expBytes);
+            boolean shaOk = expSha.equals(actualSha);
+            String status = (!shaOk) ? "hash_mismatch" : (!sizeOk ? "size_mismatch" : "ok");
+            if ("ok".equals(status)) verifiedFiles++;
+            else failedFiles++;
+            results.put(new JSONObject()
+                .put("file", name)
+                .put("status", status)
+                .put("expectedBytes", expBytes)
+                .put("actualBytes", data.length)
+                .put("expectedSha256", expSha)
+                .put("actualSha256", actualSha));
+        }
+
+        // Canonical manifest digest verification (WorldFrames.hash)
+        JSONObject core = new JSONObject()
+            .put("format", manifest.optString("format", BUNDLE_FORMAT))
+            .put("bundleId", manifest.optString("bundleId", bundleId))
+            .put("projectId", manifest.optString("projectId", ""))
+            .put("title", manifest.optString("title", ""))
+            .put("genre", manifest.optString("genre", "film"))
+            .put("aspect", manifest.optString("aspect", "16:9"))
+            .put("recipe", manifest.optString("recipe", ""))
+            .put("fps", manifest.optInt("fps", FPS))
+            .put("totalSec", manifest.optDouble("totalSec", 0.0))
+            .put("shotCount", manifest.optInt("shotCount", 0))
+            .put("files", filesObj);
+        if (manifest.has("audioChannels")) {
+            core.put("audioChannels", manifest.getInt("audioChannels"));
+        }
+        String expectedBundleSha = manifest.optString("bundleSha256", "");
+        String actualBundleSha = WorldFrames.hash(core);
+        boolean manifestDigestValid = !expectedBundleSha.isEmpty() && expectedBundleSha.equals(actualBundleSha);
+        boolean valid = (failedFiles == 0) && manifestDigestValid;
+
+        return new JSONObject()
+            .put("ok", true)
+            .put("valid", valid)
+            .put("bundleId", bundleId)
+            .put("title", manifest.optString("title", ""))
+            .put("verifiedFiles", verifiedFiles)
+            .put("failedFiles", failedFiles)
+            .put("totalFiles", keys.size())
+            .put("manifestDigestValid", manifestDigestValid)
+            .put("expectedBundleSha256", expectedBundleSha)
+            .put("actualBundleSha256", actualBundleSha)
+            .put("results", results);
+    }
+
+    synchronized JSONObject exportZip(JSONObject input) throws Exception {
+        String bundleId = input == null ? "" : input.optString("bundleId", "").trim();
+        if (bundleId.isEmpty()) {
+            JSONObject exp = exportBundle(input == null ? new JSONObject() : input);
+            bundleId = exp.getJSONObject("bundle").getString("bundleId");
+        }
+        JSONObject verification = verifyBundle(new JSONObject().put("bundleId", bundleId));
+        if (!verification.getBoolean("valid")) {
+            throw new IllegalStateException("Refused to package tampered or incomplete bundle " + bundleId
+                + " (failedFiles=" + verification.getInt("failedFiles")
+                + ", manifestDigestValid=" + verification.getBoolean("manifestDigestValid") + ")");
+        }
+
+        Path dir = bundlesDir.resolve(bundleId);
+        JSONObject manifest = new JSONObject(Files.readString(dir.resolve("manifest.json"), StandardCharsets.UTF_8));
+        JSONObject filesObj = manifest.getJSONObject("files");
+        List<String> names = new ArrayList<>(filesObj.keySet());
+        names.add("manifest.json");
+        Collections.sort(names);
+
+        long entryTimeMs = 0L;
+        try {
+            String created = manifest.optString("createdAt", "");
+            if (!created.isEmpty()) entryTimeMs = Instant.parse(created).toEpochMilli();
+        } catch (Exception ignored) { }
+
+        ByteArrayOutputStream baos = new ByteArrayOutputStream();
+        try (ZipOutputStream zos = new ZipOutputStream(baos, StandardCharsets.UTF_8)) {
+            zos.setLevel(Deflater.DEFAULT_COMPRESSION);
+            for (String name : names) {
+                Path src = dir.resolve(name);
+                byte[] bytes = Files.readAllBytes(src);
+                ZipEntry ze = new ZipEntry(bundleId + "/" + name);
+                ze.setTime(entryTimeMs);
+                zos.putNextEntry(ze);
+                zos.write(bytes);
+                zos.closeEntry();
+            }
+        }
+        byte[] zipBytes = baos.toByteArray();
+        String zipSha = WorkspaceFsTools.sha256(zipBytes);
+        String zipFileName = bundleId + ".zip";
+        Path zipPath = bundlesDir.resolve(zipFileName);
+        Path tmp = bundlesDir.resolve(bundleId + "." + UUID.randomUUID() + ".zip.tmp");
+        Files.write(tmp, zipBytes);
+        Files.move(tmp, zipPath, StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING);
+
+        JSONArray entryArr = new JSONArray();
+        for (String name : names) entryArr.put(bundleId + "/" + name);
+
+        JSONObject res = new JSONObject()
+            .put("ok", true)
+            .put("bundleId", bundleId)
+            .put("title", manifest.optString("title", ""))
+            .put("zipFileName", zipFileName)
+            .put("zipPath", zipPath.toAbsolutePath().toString())
+            .put("zipBytes", zipBytes.length)
+            .put("zipSha256", zipSha)
+            .put("entryCount", names.size())
+            .put("entries", entryArr)
+            .put("verified", true);
+
+        if (eventBus != null) {
+            eventBus.publish("agency.v2.bundle.zip", new JSONObject()
+                .put("bundleId", bundleId)
+                .put("title", manifest.optString("title", ""))
+                .put("zipFileName", zipFileName)
+                .put("zipBytes", zipBytes.length)
+                .put("zipSha256", zipSha));
+        }
+        return res;
     }
 
     private String resolveOrCreateProjectId(JSONObject input) throws Exception {
@@ -670,8 +858,8 @@ final class CutlistStudioV2 {
               <h1>Offline NLE Animatic &amp; Cutlist Studio ·\s""" + title + """
               </h1>
               <div class="pills">
-                <span class="pill">""" + fps + """
-                 FPS</span>
+                <span class="pill">""" + fps + " FPS" + """
+                </span>
                 <span class="pill">""" + esc(proj.optString("aspect", "16:9")) + """
                 </span>
                 <span class="pill">Recipe:\s""" + esc(recipe) + """
@@ -773,6 +961,7 @@ final class CutlistStudioV2 {
 
             function ensureAudio() {
               audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)();
+              if (audioCtx.state === 'suspended') { audioCtx.resume().catch(() => {}); }
               mediaDest = mediaDest || audioCtx.createMediaStreamDestination();
               return audioCtx;
             }
@@ -992,7 +1181,7 @@ final class CutlistStudioV2 {
               playSec = 0; playing = true; lastTs = performance.now(); lastBeatTriggered = -1;
               rec.start();
               requestAnimationFrame(tick);
-              setTimeout(() => { playing = false; document.getElementById('btn-play').textContent = 'Play Animatic'; if (rec.state !== 'inactive') rec.stop(); }, Math.min(20000, Math.round(TL.totalSec * 1000)));
+              setTimeout(() => { playing = false; document.getElementById('btn-play').textContent = 'Play Animatic'; if (rec.state !== 'inactive') rec.stop(); }, Math.min(60000, Math.round(TL.totalSec * 1000) + 250));
             };
 
             edlPre.textContent = liveEdlText;

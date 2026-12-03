@@ -363,8 +363,8 @@ final class OfflineAudioRendererV2 {
                 </code></div>
               </div>
               <div class="pills">
-                <span class="pill">""" + SAMPLE_RATE + """
-                 Hz · 16-bit Mono</span>
+                <span class="pill">""" + SAMPLE_RATE + " Hz · 16-bit " + (stem.channels == 2 ? "Stereo" : "Mono") + """
+                </span>
                 <span class="pill">""" + String.format(Locale.US, "%.1fs", stem.durationSec) + """
                 </span>
                 <span class="pill">""" + fileKb + """
@@ -383,7 +383,7 @@ final class OfflineAudioRendererV2 {
             <footer>
               <span>SHA-256: <code>""" + esc(wavSha) + """
               </code></span>
-              <span>Generated 100% offline by Fraynix Agent Workspace · Edition 313</span>
+              <span>Generated 100% offline by Fraynix Agent Workspace · Edition 316</span>
             </footer>
             <script>
             const TL = """ + safeTimeline + """

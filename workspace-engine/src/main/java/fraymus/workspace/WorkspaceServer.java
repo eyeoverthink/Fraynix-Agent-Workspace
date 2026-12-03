@@ -356,6 +356,8 @@ public final class WorkspaceServer implements AutoCloseable {
                         case "/api/v2/cutlist/compile"->cutlistStudioV2.compileCutlist(input);
                         case "/api/v2/studio/exportBundle"->cutlistStudioV2.exportBundle(input);
                         case "/api/v2/studio/bundles"->cutlistStudioV2.listBundles();
+                        case "/api/v2/studio/verifyBundle"->cutlistStudioV2.verifyBundle(input);
+                        case "/api/v2/studio/exportZip"->cutlistStudioV2.exportZip(input);
                         case "/api/v2/studio/dispatchBundle"->cutlistStudioV2.dispatchBundle(input);
                         case "/api/v2/audio/renderWav"->offlineAudioV2.renderWav(input);
                         default->throw new IllegalArgumentException("Unknown v2 API operation: "+route);

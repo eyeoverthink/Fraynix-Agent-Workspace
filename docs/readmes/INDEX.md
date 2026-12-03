@@ -1,5 +1,7 @@
 [Edition166 — guarded domain and archive rehearsal](../../README-166.md) | [Offline guide](166/index.html)
 
+[Edition 316 — Pure-Java Portable ZIP Packager, Cryptographic Bundle Verifier & Closed-Loop 8-Stage Master Pipeline](../../README-316.md) · [Walkthrough](316/index.html)
+
 [Edition 315 — Unified 8-Stage Master Production Pipeline & Offline Control Room Hub](../../README-315.md) · [Walkthrough](315/index.html)
 
 [Edition 314 — Closed-Loop Canvas Sync, 5 Templates, Muxed WebM/SRT/Blender Exports & 32-Tool Intent Routing](../../README-314.md) · [Walkthrough](314/index.html)

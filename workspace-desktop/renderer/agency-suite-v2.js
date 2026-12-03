@@ -180,7 +180,7 @@ export function createAgencySuiteV2({ request, notice }) {
   const fullPipeBtn = document.createElement('button');
   fullPipeBtn.type = 'button';
   fullPipeBtn.className = 'quiet';
-  fullPipeBtn.textContent = '5-Stage Pipeline';
+  fullPipeBtn.textContent = 'Master 8-Stage';
   const voiceTestBtn = document.createElement('button');
   voiceTestBtn.type = 'button';
   voiceTestBtn.className = 'quiet';
@@ -259,6 +259,12 @@ export function createAgencySuiteV2({ request, notice }) {
   newProjToggle.className = 'quiet';
   newProjToggle.textContent = '+ New';
 
+  const delProjBtn = document.createElement('button');
+  delProjBtn.type = 'button';
+  delProjBtn.className = 'quiet';
+  delProjBtn.textContent = '×';
+  delProjBtn.title = 'Delete selected project';
+
   const saveCanvasBtn = document.createElement('button');
   saveCanvasBtn.type = 'button';
   saveCanvasBtn.className = 'quiet v2-save-btn';
@@ -276,7 +282,7 @@ export function createAgencySuiteV2({ request, notice }) {
   healthDots.title = 'Click to probe local NOMAD & Companion Studios';
   healthDots.onclick = () => nomadProbeBtn.click();
 
-  cmdRow1.append(cmdTitle, projSel, recipeSel, newProjToggle, saveCanvasBtn, healthDots);
+  cmdRow1.append(cmdTitle, projSel, delProjBtn, recipeSel, newProjToggle, saveCanvasBtn, healthDots);
 
   const newForm = document.createElement('div');
   newForm.className = 'v2-new-form';
@@ -316,6 +322,7 @@ export function createAgencySuiteV2({ request, notice }) {
     ['WAV Stem', () => wavStemBtn.click()],
     ['Master 8-Stage', () => fullPipeBtn.click()],
     ['Bundle', () => bundleBtn.click()],
+    ['Export .zip', () => exportZipNow()],
     ['Dispatch', () => dispatchBtn.click()],
   ];
   for (const [label, fn] of quickSpecs) {
@@ -574,6 +581,31 @@ export function createAgencySuiteV2({ request, notice }) {
     } catch {}
   }
 
+  async function exportZipNow(bundleId) {
+    try {
+      const args = { recipe: activeRecipe() };
+      if (bundleId) args.bundleId = bundleId;
+      else if (activeProjectId()) args.projectId = activeProjectId();
+      const res = await request('v2:studioExportZip', { args, saveAs: true });
+      await refreshBundlesAndPipelines();
+      const kb = Math.round((res?.zipBytes || 0) / 1024);
+      ecoStatus.textContent = `Verified & packaged ${res?.zipFileName || 'bundle.zip'} (${kb} KB · ${res?.entryCount || 11} files · sha256:${String(res?.zipSha256 || '').slice(0, 10)})`;
+      notice?.(res?.savedTo ? `Saved portable ZIP to ${res.savedTo}` : `Packaged verified ZIP (${res?.zipFileName || 'ready'})`);
+    } catch (e) { ecoStatus.textContent = e.message; notice?.(e.message); }
+  }
+
+  delProjBtn.onclick = async () => {
+    const pid = activeProjectId();
+    if (!pid) return;
+    if (!window.confirm(`Delete saved project "${selectedProjectTitle()}"?`)) return;
+    try {
+      await request('v2:previsDelete', { projectId: pid });
+      await refreshProjects();
+      ecoStatus.textContent = `Deleted project ${pid}`;
+      notice?.('Deleted saved Previs project');
+    } catch (e) { ecoStatus.textContent = e.message; }
+  };
+
   async function refreshBundlesAndPipelines() {
     try {
       const [bData, pData] = await Promise.all([request('v2:studioListBundles'), request('v2:pipelineList')]);
@@ -583,7 +615,7 @@ export function createAgencySuiteV2({ request, notice }) {
       if (!bRows.length && !pRows.length) {
         const empty = document.createElement('p');
         empty.className = 'suite-v2-muted';
-        empty.textContent = 'No exported bundles or 5-stage pipelines yet.';
+        empty.textContent = 'No exported bundles or 8-stage pipelines yet.';
         bundlesList.append(empty);
         return;
       }
@@ -594,32 +626,71 @@ export function createAgencySuiteV2({ request, notice }) {
         row.className = 'suite-v2-row';
         const strong = document.createElement('strong');
         strong.textContent = `Bundle · ${b.title || b.bundleId}`;
+        const btns = document.createElement('div');
+        btns.className = 'suite-v2-btns';
+        const verBtn = document.createElement('button');
+        verBtn.type = 'button'; verBtn.className = 'quiet'; verBtn.textContent = 'Verify';
+        verBtn.onclick = async () => {
+          try {
+            const v = await request('v2:studioVerifyBundle', { args: { bundleId: b.bundleId } });
+            const msg = v.valid
+              ? `SHA-256 PASS (${v.verifiedFiles}/${v.totalFiles} files + canonical manifest verified)`
+              : `TAMPER DETECTED (${v.failedFiles} failed, manifestValid=${v.manifestDigestValid})`;
+            ecoStatus.textContent = `${b.bundleId}: ${msg}`;
+            notice?.(msg);
+          } catch (e) { ecoStatus.textContent = e.message; }
+        };
+        const zipBtn = document.createElement('button');
+        zipBtn.type = 'button'; zipBtn.className = 'quiet'; zipBtn.textContent = 'ZIP';
+        zipBtn.onclick = () => exportZipNow(b.bundleId);
         const redisp = document.createElement('button');
-        redisp.type = 'button';
-        redisp.className = 'quiet';
-        redisp.textContent = 'Re-Dispatch';
+        redisp.type = 'button'; redisp.className = 'quiet'; redisp.textContent = 'Dispatch';
         redisp.onclick = async () => {
           try {
             const res = await request('v2:studioDispatchBundle', { args: { bundleId: b.bundleId } });
             ecoStatus.textContent = `Dispatched ${b.bundleId} · NOMAD:${res?.nomadFlatNotes?.status || 'off'} · Video:${res?.fraymusVideoStudio?.status || 'off'}`;
           } catch (e) { ecoStatus.textContent = e.message; }
         };
-        row.append(strong, redisp);
+        btns.append(verBtn, zipBtn, redisp);
+        row.append(strong, btns);
         const meta = document.createElement('span');
         meta.className = 'suite-v2-muted';
-        meta.textContent = `${b.bundleId} · ${b.shotCount || 0} beats · ${b.totalSec || 0}s · sha256:${String(b.bundleSha256 || '').slice(0, 10)}`;
+        meta.textContent = `${b.bundleId} · ${b.shotCount || 0} beats · ${b.totalSec || 0}s${b.hasZip ? ' · ZIP ready' : ''} · sha256:${String(b.bundleSha256 || '').slice(0, 10)}`;
         card.append(row, meta);
         bundlesList.append(card);
       }
       for (const p of pRows.slice(0, 5)) {
         const card = document.createElement('div');
         card.className = 'suite-v2-card';
+        const row = document.createElement('div');
+        row.className = 'suite-v2-row';
         const strong = document.createElement('strong');
-        strong.textContent = `Pipeline · ${p.title || p.pipelineId}`;
+        strong.textContent = `Pipeline (${p.stagesCompleted || 5}/8) · ${p.title || p.pipelineId}`;
+        const btns = document.createElement('div');
+        btns.className = 'suite-v2-btns';
+        if (p.hubArtifactId) {
+          const hubBtn = document.createElement('button');
+          hubBtn.type = 'button'; hubBtn.className = 'quiet'; hubBtn.textContent = 'Hub';
+          hubBtn.onclick = () => request('v2:openArtifact', { artifactId: p.hubArtifactId }).catch(e => notice?.(e.message));
+          btns.append(hubBtn);
+        }
+        if (p.playableArtifactId) {
+          const playBtn = document.createElement('button');
+          playBtn.type = 'button'; playBtn.className = 'quiet'; playBtn.textContent = 'Play';
+          playBtn.onclick = () => request('v2:openArtifact', { artifactId: p.playableArtifactId }).catch(e => notice?.(e.message));
+          btns.append(playBtn);
+        }
+        if (p.bundleId) {
+          const zBtn = document.createElement('button');
+          zBtn.type = 'button'; zBtn.className = 'quiet'; zBtn.textContent = 'ZIP';
+          zBtn.onclick = () => exportZipNow(p.bundleId);
+          btns.append(zBtn);
+        }
+        row.append(strong, btns);
         const meta = document.createElement('span');
         meta.className = 'suite-v2-muted';
         meta.textContent = `${p.pipelineId} · sha256:${String(p.manifestSha256 || '').slice(0, 10)}`;
-        card.append(strong, meta);
+        card.append(row, meta);
         bundlesList.append(card);
       }
     } catch {}
@@ -769,22 +840,24 @@ export function createAgencySuiteV2({ request, notice }) {
   fullPipeBtn.onclick = async () => {
     fullPipeBtn.disabled = true;
     try {
-      const res = await request('v2:pipelineRun', {
-        args: {
-          title: selectedProjectTitle(),
-          template: newTplSel.value || 'market-chase',
-          genre: 'film',
-          aspect: newAspectSel.value || '16:9',
-          recipe: activeRecipe(),
-          generatePlayable: true,
-          includeFullBundle: true,
-          openHub: true,
-        },
-      });
+      const pid = activeProjectId();
+      const args = {
+        title: selectedProjectTitle(),
+        genre: 'film',
+        aspect: newAspectSel.value || '16:9',
+        recipe: activeRecipe(),
+        generatePlayable: true,
+        includeFullBundle: true,
+        stereoAudio: true,
+        openHub: true,
+      };
+      if (pid) args.projectId = pid;
+      else args.template = newTplSel.value || 'market-chase';
+      const res = await request('v2:pipelineRun', { args });
       const pipe = res?.pipeline;
       await refreshProjects(pipe?.previsProjectId);
       await refreshBundlesAndPipelines();
-      ecoStatus.textContent = `8-Stage Master Pipeline complete · Hub + Playable + Storyboard + Cutlist + WAV + 11-File Bundle (sha256:${String(pipe?.manifestSha256 || '').slice(0, 10)})`;
+      ecoStatus.textContent = `8-Stage Master Pipeline complete · Hub + Playable + Storyboard + Cutlist + Stereo WAV + Portable ZIP (sha256:${String(pipe?.manifestSha256 || '').slice(0, 10)})`;
       notice?.('8-Stage Master Production Control Room opened on Creation Canvas');
     } catch (e) { ecoStatus.textContent = e.message; }
     finally { fullPipeBtn.disabled = false; }

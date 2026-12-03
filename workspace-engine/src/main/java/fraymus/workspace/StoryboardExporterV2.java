@@ -172,7 +172,7 @@ final class StoryboardExporterV2 {
             <section class="grid">""" + panelsHtml + """
             </section>
             <footer>
-              <span>Generated 100% offline by Fraynix Agent Workspace · Edition 311</span>
+              <span>Generated 100% offline by Fraynix Agent Workspace · Edition 316</span>
               <span>Exported\s""" + Instant.now() + """
               </span>
             </footer>
