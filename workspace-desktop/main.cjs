@@ -1721,6 +1721,22 @@ ipcMain.handle('workspace:request',async(event,input)=>{
       } else if(input.reveal&&r?.zipPath){shell.showItemInFolder(r.zipPath);}
       return r;
     }
+    case 'v2:studioImportZip':{
+      let zipPath=String(input.zipPath||'').trim();
+      if(!zipPath){
+        const pick=await dialog.showOpenDialog(window,{title:'Import Verified Fraynix Production Bundle (.zip)',properties:['openFile'],filters:[{name:'Fraynix ZIP Bundle',extensions:['zip']}]});
+        if(pick.canceled||!pick.filePaths?.[0])return {ok:false,canceled:true};
+        zipPath=pick.filePaths[0];
+      }
+      const r=await api('/api/v2/studio/importZip',{zipPath,restorePrevis:input.restorePrevis!==false});
+      if(r?.artifact?.id){try{await openArtifact(await api('/api/artifact/read',{id:r.artifact.id}));emit('view','preview');}catch{}}
+      return r;
+    }
+    case 'v2:studioCompare':{
+      const r=await api('/api/v2/studio/compare',input.args||{});
+      if(r?.artifact?.id){try{await openArtifact(await api('/api/artifact/read',{id:r.artifact.id}));emit('view','preview');}catch{}}
+      return r;
+    }
     case 'v2:openArtifact':{
       const artId=String(input.artifactId||'').trim();
       if(!artId)throw Error('artifactId is required');

@@ -427,6 +427,50 @@ final class PrevisStudioV2 {
             .put("artifact", artifact == null ? new JSONObject() : artifact);
     }
 
+    /** Phase 24: Restores a verified previs.json project (from a portable ZIP bundle) and publishes its live dashboard. */
+    synchronized JSONObject importProject(JSONObject rawProject) throws Exception {
+        if (rawProject == null) throw new IllegalArgumentException("Project payload is required");
+        JSONObject proj = new JSONObject(rawProject.toString());
+        String rawId = proj.optString("projectId", "").trim();
+        String id = rawId.matches("pv-[0-9]+-[a-f0-9]{6}")
+            ? rawId
+            : ("pv-" + Instant.now().toEpochMilli() + "-" + UUID.randomUUID().toString().substring(0, 6));
+        // If ID already exists, mint a fresh ID so existing local edits are never silently clobbered
+        if (Files.isRegularFile(previsDir.resolve(id + ".json"))) {
+            id = "pv-" + Instant.now().toEpochMilli() + "-" + UUID.randomUUID().toString().substring(0, 6);
+        }
+        String title = proj.optString("title", "Imported Previs").trim();
+        if (title.isEmpty()) title = "Imported Previs";
+        proj.put("format", FORMAT);
+        proj.put("projectId", id);
+        proj.put("title", title);
+        proj.put("importedAt", Instant.now().toString());
+        proj.put("updatedAt", Instant.now().toString());
+        if (proj.optJSONObject("environment") == null) {
+            proj.put("environment", new JSONObject().put("label", title + " Stage").put("widthM", 12.0).put("depthM", 8.0).put("props", new JSONArray()));
+        }
+        if (proj.optJSONArray("cast") == null) proj.put("cast", new JSONArray());
+        if (proj.optJSONArray("shots") == null) proj.put("shots", new JSONArray());
+        JSONObject artifact = publishDashboard(proj);
+        if (artifact != null && artifact.has("id")) {
+            proj.put("artifactId", artifact.getString("id"));
+            proj.put("artifactVersion", artifact.optInt("version", 1));
+        }
+        save(id, proj);
+        if (eventBus != null) {
+            eventBus.publish("agency.v2.previs", new JSONObject()
+                .put("action", "imported")
+                .put("projectId", id)
+                .put("title", title)
+                .put("shotCount", proj.getJSONArray("shots").length())
+                .put("artifactId", proj.optString("artifactId", "")));
+        }
+        return new JSONObject()
+            .put("ok", true)
+            .put("project", proj)
+            .put("artifact", artifact == null ? new JSONObject() : artifact);
+    }
+
     synchronized JSONObject exportBrief(JSONObject input) throws Exception {
         JSONObject proj = load(input.getString("projectId"));
         String recipe = input.optString("recipe", "cartoon-director").trim();

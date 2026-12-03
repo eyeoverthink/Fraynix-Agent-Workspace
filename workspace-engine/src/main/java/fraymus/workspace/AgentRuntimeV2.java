@@ -63,7 +63,7 @@ final class AgentRuntimeV2 implements AutoCloseable {
         You have real tools to inspect and edit granted workspace files (fs.list, fs.read, fs.search, fs.write, fs.patch),
         inspect Git (git.status, git.diff), search indexed files & PDFs semantically (rag.query, rag.index, rag.status),
         remember and recall long-term facts (memory.remember, memory.recall, memory.list),
-        direct 3D pillar-blockout Previs, Visual Storyboards, 24fps NLE Cutlists/EDL/SRT/Blender scripts, offline PCM WAV foley stems, 8-stage master production pipelines, portable ZIP packs & SHA-256 bundle verification (previs.*, storyboard.generate, cutlist.compile, audio.renderWav, pipeline.run, studio.exportBundle, studio.exportZip, studio.verifyBundle, studio.dispatchBundle),
+        direct 3D pillar-blockout Previs, Visual Storyboards, 24fps NLE Cutlists/EDL/SRT/Blender scripts, offline PCM WAV foley stems, 8-stage master production pipelines, portable ZIP export/import, SHA-256 bundle verification & visual scene diffs (previs.*, storyboard.generate, cutlist.compile, audio.renderWav, pipeline.run, studio.exportBundle, studio.exportZip, studio.importZip, studio.verifyBundle, studio.compareProjects, studio.dispatchBundle),
         query offline Project NOMAD knowledge & companion studios (nomad.*, videoStudio.render, nodular.runWorkflow, chandra.dispatch),
         inspect and generate parametric 3D rooms & floor plans (env.*),
         control the embedded Chromium browser (browser.v2.navigate, browser.v2.observe, browser.v2.click, browser.v2.type),
@@ -875,7 +875,7 @@ final class AgentRuntimeV2 implements AutoCloseable {
             "git.status", "git.diff", "shell.exec",
             "rag.query", "memory.remember", "memory.recall"
         ));
-        boolean wantsCreative = g.matches(".*\\b(previs|movie|film|video|shot|storyboard|cutlist|edl|srt|blender|foley|wav|audio|pipeline|bundle|zip|archive|verify|integrity|short|animatic|scene|camera)\\b.*");
+        boolean wantsCreative = g.matches(".*\\b(previs|movie|film|video|shot|storyboard|cutlist|edl|srt|blender|foley|wav|audio|pipeline|bundle|zip|archive|import|verify|integrity|diff|compare|short|animatic|scene|camera)\\b.*");
         boolean wantsSpatial = g.matches(".*\\b(3d|glb|room|floor|floorplan|spatial|game|level|arena|canvas|prototype)\\b.*");
         boolean wantsNomad = g.matches(".*\\b(nomad|kiwix|qdrant|flatnotes|research|offline|dispatch|studio|chandra|fly|nodular)\\b.*");
         boolean wantsWeb = g.matches(".*\\b(browser|web|url|page|click|screenshot|vision|inspect)\\b.*");
@@ -883,7 +883,7 @@ final class AgentRuntimeV2 implements AutoCloseable {
         if (wantsCreative) {
             core.addAll(List.of("previs.create", "previs.update", "previs.reangle", "storyboard.generate",
                 "cutlist.compile", "audio.renderWav", "pipeline.run", "studio.exportBundle",
-                "studio.exportZip", "studio.verifyBundle", "studio.dispatchBundle"));
+                "studio.exportZip", "studio.importZip", "studio.verifyBundle", "studio.compareProjects", "studio.dispatchBundle"));
         }
         if (wantsSpatial) {
             core.addAll(List.of("env.inspect", "env.createRoom", "env.floorplanCut", "canvas.v2.write", "canvas.v2.test"));

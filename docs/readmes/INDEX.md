@@ -1,5 +1,7 @@
 [Edition166 — guarded domain and archive rehearsal](../../README-166.md) | [Offline guide](166/index.html)
 
+[Edition 317 — Secure Portable ZIP Importer & Visual Production Diff Comparator](../../README-317.md) · [Walkthrough](317/index.html)
+
 [Edition 316 — Pure-Java Portable ZIP Packager, Cryptographic Bundle Verifier & Closed-Loop 8-Stage Master Pipeline](../../README-316.md) · [Walkthrough](316/index.html)
 
 [Edition 315 — Unified 8-Stage Master Production Pipeline & Offline Control Room Hub](../../README-315.md) · [Walkthrough](315/index.html)

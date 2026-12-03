@@ -321,8 +321,9 @@ export function createAgencySuiteV2({ request, notice }) {
     ['Cutlist', () => cutlistBtn.click()],
     ['WAV Stem', () => wavStemBtn.click()],
     ['Master 8-Stage', () => fullPipeBtn.click()],
-    ['Bundle', () => bundleBtn.click()],
     ['Export .zip', () => exportZipNow()],
+    ['Import .zip', () => importZipNow()],
+    ['Diff', () => compareProjectsNow()],
     ['Dispatch', () => dispatchBtn.click()],
   ];
   for (const [label, fn] of quickSpecs) {
@@ -591,6 +592,28 @@ export function createAgencySuiteV2({ request, notice }) {
       const kb = Math.round((res?.zipBytes || 0) / 1024);
       ecoStatus.textContent = `Verified & packaged ${res?.zipFileName || 'bundle.zip'} (${kb} KB · ${res?.entryCount || 11} files · sha256:${String(res?.zipSha256 || '').slice(0, 10)})`;
       notice?.(res?.savedTo ? `Saved portable ZIP to ${res.savedTo}` : `Packaged verified ZIP (${res?.zipFileName || 'ready'})`);
+    } catch (e) { ecoStatus.textContent = e.message; notice?.(e.message); }
+  }
+
+  async function importZipNow() {
+    try {
+      const res = await request('v2:studioImportZip', { restorePrevis: true });
+      if (res?.canceled) return;
+      await refreshProjects(res?.project?.projectId);
+      await refreshBundlesAndPipelines();
+      ecoStatus.textContent = `Imported verified ZIP "${res?.title || ''}" (${res?.verifiedFiles || 0} files verified · project ${res?.project?.projectId || ''})`;
+      notice?.(`Restored verified production bundle "${res?.title || ''}" onto Creation Canvas`);
+    } catch (e) { ecoStatus.textContent = e.message; notice?.(e.message); }
+  }
+
+  async function compareProjectsNow() {
+    try {
+      const pid = activeProjectId();
+      const args = pid ? { projectIdB: pid } : {};
+      const res = await request('v2:studioCompare', { args });
+      const sum = res?.diff?.summary || {};
+      ecoStatus.textContent = `Visual Diff ready · ${sum.totalChanges || 0} deltas (${sum.totalSecA || 0}s → ${sum.totalSecB || 0}s · sha256:${String(res?.diff?.diffSha256 || '').slice(0, 10)})`;
+      notice?.(`Opened Visual Production Diff (${sum.totalChanges || 0} deltas)`);
     } catch (e) { ecoStatus.textContent = e.message; notice?.(e.message); }
   }
 
@@ -923,7 +946,7 @@ export function createAgencySuiteV2({ request, notice }) {
       else if (type === 'v2:automations.updated') renderAutomations(value);
       else if (type === 'v2:router.updated') renderRouter(value);
       else if (type === 'v2:agency.v2.previs') refreshProjects(value?.projectId);
-      else if (type === 'v2:agency.v2.bundle' || type === 'v2:agency.v2.pipeline') refreshBundlesAndPipelines();
+      else if (type === 'v2:agency.v2.bundle' || type === 'v2:agency.v2.bundle.imported' || type === 'v2:agency.v2.bundle.zip' || type === 'v2:agency.v2.pipeline') refreshBundlesAndPipelines();
       else if (type === 'v2:agency.v2.worker' && value?.subagentId) {
         liveWorkers.set(value.subagentId, value);
         renderWorkers();

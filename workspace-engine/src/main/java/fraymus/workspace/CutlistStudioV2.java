@@ -18,12 +18,15 @@ import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Comparator;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.UUID;
 import java.util.stream.Stream;
 import java.util.zip.Deflater;
 import java.util.zip.ZipEntry;
+import java.util.zip.ZipInputStream;
 import java.util.zip.ZipOutputStream;
 
 /**
@@ -107,6 +110,17 @@ final class CutlistStudioV2 {
                 {"type":"object","properties":{"bundleId":{"type":"string","description":"Optional existing bundleId; omits to export latest previs first."},"projectId":{"type":"string"},"recipe":{"type":"string"},"stereo":{"type":"boolean"}},"additionalProperties":false}
                 """),
             this::exportZip
+        ));
+
+        registry.register(new ToolRegistryV2.ToolSpec(
+            "studio.importZip",
+            "previs",
+            "Verify and import a portable Fraynix production .zip archive (enforcing zip-slip guards, per-file SHA-256 checks, and canonical manifest digest verification), restoring both the bundle folder and the editable Previs project onto the Creation Canvas.",
+            AgencyPermissionPolicy.RiskTier.WORKSPACE_WRITE,
+            new JSONObject("""
+                {"type":"object","properties":{"zipPath":{"type":"string","description":"Absolute local path to a portable Fraynix bundle .zip archive."},"restorePrevis":{"type":"boolean","description":"Restore previs.json into PrevisStudioV2 and open on Creation Canvas (default true)."}},"required":["zipPath"],"additionalProperties":false}
+                """),
+            this::importZip
         ));
 
         registry.register(new ToolRegistryV2.ToolSpec(
@@ -432,6 +446,165 @@ final class CutlistStudioV2 {
                 .put("zipSha256", zipSha));
         }
         return res;
+    }
+
+    /** Phase 24: Cryptographically verifies and imports a portable .zip production archive. */
+    synchronized JSONObject importZip(JSONObject input) throws Exception {
+        String rawPath = input == null ? "" : input.optString("zipPath", "").trim();
+        if (rawPath.isEmpty()) throw new IllegalArgumentException("zipPath is required");
+        boolean restorePrevis = input == null || input.optBoolean("restorePrevis", true);
+        Path zipFile = Path.of(rawPath).toAbsolutePath().normalize();
+        if (!Files.isRegularFile(zipFile)) throw new IllegalArgumentException("ZIP archive not found: " + zipFile);
+
+        final long MAX_TOTAL_BYTES = 32L * 1024L * 1024L;
+        final int MAX_ENTRIES = 32;
+        long totalBytes = 0L;
+        Map<String, byte[]> extracted = new LinkedHashMap<>();
+
+        try (ZipInputStream zis = new ZipInputStream(Files.newInputStream(zipFile), StandardCharsets.UTF_8)) {
+            ZipEntry entry;
+            while ((entry = zis.getNextEntry()) != null) {
+                if (entry.isDirectory()) continue;
+                if (extracted.size() >= MAX_ENTRIES) {
+                    throw new IllegalArgumentException("ZIP archive exceeds maximum allowed entry count (" + MAX_ENTRIES + ")");
+                }
+                String name = entry.getName().replace('\\', '/');
+                if (name.startsWith("/") || name.contains("..")) {
+                    throw new IllegalArgumentException("Refused unsafe ZIP entry path (zip-slip): " + name);
+                }
+                // Accept either "<bundleId>/<file>" or flat "<file>"
+                String[] parts = name.split("/");
+                if (parts.length > 2) {
+                    throw new IllegalArgumentException("Refused nested ZIP entry path: " + name);
+                }
+                String leaf = parts[parts.length - 1];
+                if (leaf.isEmpty() || leaf.contains("..")) {
+                    throw new IllegalArgumentException("Refused invalid ZIP entry filename: " + name);
+                }
+                ByteArrayOutputStream buf = new ByteArrayOutputStream();
+                byte[] chunk = new byte[8192];
+                int n;
+                while ((n = zis.read(chunk)) > 0) {
+                    totalBytes += n;
+                    if (totalBytes > MAX_TOTAL_BYTES) {
+                        throw new IllegalArgumentException("ZIP archive exceeds 32 MB offline extraction limit");
+                    }
+                    buf.write(chunk, 0, n);
+                }
+                extracted.put(leaf, buf.toByteArray());
+                zis.closeEntry();
+            }
+        }
+
+        byte[] manifestBytes = extracted.get("manifest.json");
+        if (manifestBytes == null) {
+            throw new IllegalArgumentException("ZIP archive is missing manifest.json");
+        }
+        JSONObject manifest = new JSONObject(new String(manifestBytes, StandardCharsets.UTF_8));
+        if (!BUNDLE_FORMAT.equals(manifest.optString("format", ""))) {
+            throw new IllegalArgumentException("Unsupported bundle format: " + manifest.optString("format", ""));
+        }
+        JSONObject filesObj = manifest.optJSONObject("files");
+        if (filesObj == null || filesObj.isEmpty()) {
+            throw new IllegalArgumentException("Bundle manifest contains no files table");
+        }
+
+        // Verify every file's byte length & SHA-256 in memory BEFORE writing anything to disk
+        List<String> keys = new ArrayList<>(filesObj.keySet());
+        Collections.sort(keys);
+        for (String fname : keys) {
+            if (fname.contains("/") || fname.contains("\\") || fname.contains("..")) {
+                throw new IllegalArgumentException("Unsafe filename in manifest: " + fname);
+            }
+            byte[] actual = extracted.get(fname);
+            if (actual == null) {
+                throw new IllegalStateException("Tampered/incomplete ZIP archive: missing file " + fname);
+            }
+            JSONObject spec = filesObj.getJSONObject(fname);
+            long expBytes = spec.optLong("bytes", -1L);
+            String expSha = spec.optString("sha256", "");
+            if (expBytes >= 0 && actual.length != expBytes) {
+                throw new IllegalStateException("Tampered ZIP archive: size mismatch for " + fname);
+            }
+            String actualSha = WorkspaceFsTools.sha256(actual);
+            if (!expSha.equals(actualSha)) {
+                throw new IllegalStateException("Tampered ZIP archive: SHA-256 mismatch for " + fname);
+            }
+        }
+
+        // Verify canonical manifest digest (WorldFrames.hash)
+        String rawBundleId = manifest.optString("bundleId", "").trim();
+        String expectedSha = manifest.optString("bundleSha256", "").trim();
+        JSONObject core = new JSONObject()
+            .put("format", manifest.optString("format", BUNDLE_FORMAT))
+            .put("bundleId", rawBundleId)
+            .put("projectId", manifest.optString("projectId", ""))
+            .put("title", manifest.optString("title", ""))
+            .put("genre", manifest.optString("genre", "film"))
+            .put("aspect", manifest.optString("aspect", "16:9"))
+            .put("recipe", manifest.optString("recipe", ""))
+            .put("fps", manifest.optInt("fps", FPS))
+            .put("totalSec", manifest.optDouble("totalSec", 0.0))
+            .put("shotCount", manifest.optInt("shotCount", 0))
+            .put("files", filesObj);
+        if (manifest.has("audioChannels")) {
+            core.put("audioChannels", manifest.getInt("audioChannels"));
+        }
+        String actualBundleSha = WorldFrames.hash(core);
+        if (expectedSha.isEmpty() || !expectedSha.equals(actualBundleSha)) {
+            throw new IllegalStateException("Tampered ZIP archive: canonical manifest SHA-256 mismatch");
+        }
+
+        // Choose safe destination bundleId (mint fresh ID if already exists locally so nothing is clobbered)
+        String destBundleId = rawBundleId.matches("bndl-[0-9]+-[a-f0-9]{6}")
+            ? rawBundleId
+            : ("bndl-" + Instant.now().toEpochMilli() + "-" + UUID.randomUUID().toString().substring(0, 6));
+        if (Files.exists(bundlesDir.resolve(destBundleId))) {
+            destBundleId = "bndl-" + Instant.now().toEpochMilli() + "-" + UUID.randomUUID().toString().substring(0, 6);
+        }
+        Path destDir = bundlesDir.resolve(destBundleId);
+        Files.createDirectories(destDir);
+        for (String fname : keys) {
+            Files.write(destDir.resolve(fname), extracted.get(fname));
+        }
+
+        // Persist updated manifest (with canonical digest preserved if bundleId stayed same, or recomputed for fresh ID)
+        JSONObject storedCore = new JSONObject(core.toString()).put("bundleId", destBundleId);
+        String storedSha = WorldFrames.hash(storedCore);
+        JSONObject storedManifest = new JSONObject(manifest.toString())
+            .put("bundleId", destBundleId)
+            .put("bundleSha256", storedSha)
+            .put("bundleDir", destDir.toAbsolutePath().toString())
+            .put("importedFromZip", zipFile.getFileName().toString())
+            .put("importedAt", Instant.now().toString());
+        Files.writeString(destDir.resolve("manifest.json"), storedManifest.toString(2), StandardCharsets.UTF_8);
+
+        JSONObject restoredPrevis = new JSONObject();
+        if (restorePrevis && extracted.containsKey("previs.json")) {
+            JSONObject rawProj = new JSONObject(new String(extracted.get("previs.json"), StandardCharsets.UTF_8));
+            restoredPrevis = previs.importProject(rawProj);
+        }
+
+        JSONObject out = new JSONObject()
+            .put("ok", true)
+            .put("verified", true)
+            .put("bundleId", destBundleId)
+            .put("sourceBundleId", rawBundleId)
+            .put("title", manifest.optString("title", "Imported Bundle"))
+            .put("verifiedFiles", keys.size())
+            .put("bundleSha256", storedSha)
+            .put("bundleDir", destDir.toAbsolutePath().toString())
+            .put("project", restoredPrevis.optJSONObject("project") != null ? restoredPrevis.getJSONObject("project") : new JSONObject())
+            .put("artifact", restoredPrevis.optJSONObject("artifact") != null ? restoredPrevis.getJSONObject("artifact") : new JSONObject());
+
+        if (eventBus != null) {
+            eventBus.publish("agency.v2.bundle.imported", new JSONObject()
+                .put("bundleId", destBundleId)
+                .put("title", out.getString("title"))
+                .put("verifiedFiles", keys.size())
+                .put("projectId", out.getJSONObject("project").optString("projectId", "")));
+        }
+        return out;
     }
 
     private String resolveOrCreateProjectId(JSONObject input) throws Exception {

@@ -121,6 +121,7 @@ public final class WorkspaceServer implements AutoCloseable {
     private final StoryboardExporterV2 storyboardExporterV2;
     private final CutlistStudioV2 cutlistStudioV2;
     private final OfflineAudioRendererV2 offlineAudioV2;
+    private final ProductionDiffV2 productionDiffV2;
     private final AgentRuntimeV2 agentV2;
     private final FactoryModelService models=new FactoryModelService();
     private volatile FactoryModelService.Snapshot catalog;
@@ -197,6 +198,10 @@ public final class WorkspaceServer implements AutoCloseable {
             (title, html) -> this.store.write(new JSONObject().put("title", title).put("files", new JSONObject().put("index.html", html))),
             this.eventBus);
         this.offlineAudioV2.registerTools(this.toolRegistryV2);
+        this.productionDiffV2 = new ProductionDiffV2(this.previsStudioV2,
+            (title, html) -> this.store.write(new JSONObject().put("title", title).put("files", new JSONObject().put("index.html", html))),
+            this.eventBus);
+        this.productionDiffV2.registerTools(this.toolRegistryV2);
         this.productionPipelineV2.attachMasterStages(this.storyboardExporterV2, this.cutlistStudioV2, this.offlineAudioV2);
         classificationRouting = new ClassifiedProcedurePlan(project, requestWorkbench);
         routedDashboard = new RoutedDashboard(project, classificationRouting, store);
@@ -358,6 +363,8 @@ public final class WorkspaceServer implements AutoCloseable {
                         case "/api/v2/studio/bundles"->cutlistStudioV2.listBundles();
                         case "/api/v2/studio/verifyBundle"->cutlistStudioV2.verifyBundle(input);
                         case "/api/v2/studio/exportZip"->cutlistStudioV2.exportZip(input);
+                        case "/api/v2/studio/importZip"->cutlistStudioV2.importZip(input);
+                        case "/api/v2/studio/compare"->productionDiffV2.compareProjects(input);
                         case "/api/v2/studio/dispatchBundle"->cutlistStudioV2.dispatchBundle(input);
                         case "/api/v2/audio/renderWav"->offlineAudioV2.renderWav(input);
                         default->throw new IllegalArgumentException("Unknown v2 API operation: "+route);
