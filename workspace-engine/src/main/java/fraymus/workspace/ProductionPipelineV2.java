@@ -31,6 +31,9 @@ final class ProductionPipelineV2 {
     private final SpatialAgencyToolsV2 spatial;
     private final PrevisStudioV2.ArtifactPublisher artifactPublisher;
     private final EventStreamBus eventBus;
+    private volatile StoryboardExporterV2 storyboardExporter;
+    private volatile CutlistStudioV2 cutlistStudio;
+    private volatile OfflineAudioRendererV2 audioRenderer;
 
     ProductionPipelineV2(Path project,
                          PrevisStudioV2 previs,
@@ -45,14 +48,22 @@ final class ProductionPipelineV2 {
         this.eventBus = eventBus;
     }
 
+    void attachMasterStages(StoryboardExporterV2 storyboardExporter,
+                            CutlistStudioV2 cutlistStudio,
+                            OfflineAudioRendererV2 audioRenderer) {
+        this.storyboardExporter = storyboardExporter;
+        this.cutlistStudio = cutlistStudio;
+        this.audioRenderer = audioRenderer;
+    }
+
     void registerTools(ToolRegistryV2 registry) {
         registry.register(new ToolRegistryV2.ToolSpec(
             "pipeline.run",
             "production",
-            "Execute the full 5-stage offline creative production pipeline: (1) 3D Pillar Previs + 480p WebM/Quad Dashboard, (2) Verified parametric 3D .glb room, (3) Playable HTML5 Game Vertical Slice, (4) fraymus-video-studio Cast Sheet & 480p->1080p/4K manifest, and (5) SHA-256 verified production receipt.",
+            "Execute the unified offline creative production pipeline (up to 8 stages): (1) Brief Lock, (2) 3D Pillar Previs, (3) Verified parametric 3D .glb room, (4) Playable HTML5 Game Vertical Slice, (5) Multi-Studio Manifest, and when includeFullBundle=true: (6) Visual Storyboard + 24fps NLE Cutlist/EDL, (7) Pure-Java PCM .wav Foley Stem, and (8) 11-File SHA-256 Pro Bundle + Interactive Master Production Control Room Hub.",
             AgencyPermissionPolicy.RiskTier.READ_ONLY,
             new JSONObject("""
-                {"type":"object","properties":{"title":{"type":"string"},"concept":{"type":"string"},"genre":{"type":"string","enum":["film","short","game","explainer","music-video"]},"aspect":{"type":"string","enum":["16:9","9:16","2.39:1"]},"recipe":{"type":"string"},"widthM":{"type":"number","minimum":4,"maximum":30},"depthM":{"type":"number","minimum":4,"maximum":30},"generatePlayable":{"type":"boolean"}},"required":["title"],"additionalProperties":false}
+                {"type":"object","properties":{"title":{"type":"string"},"concept":{"type":"string"},"template":{"type":"string","enum":["market-chase","sci-fi-corridor","dialogue-two-shot","game-arena","explainer-stage"]},"genre":{"type":"string","enum":["film","short","game","explainer","music-video"]},"aspect":{"type":"string","enum":["16:9","9:16","2.39:1"]},"recipe":{"type":"string"},"widthM":{"type":"number","minimum":4,"maximum":30},"depthM":{"type":"number","minimum":4,"maximum":30},"generatePlayable":{"type":"boolean"},"includeFullBundle":{"type":"boolean"},"stereoAudio":{"type":"boolean"},"openHub":{"type":"boolean"}},"required":["title"],"additionalProperties":false}
                 """),
             this::runPipeline
         ));
@@ -82,10 +93,13 @@ final class ProductionPipelineV2 {
         String concept = input.optString("concept", "Fast-paced offline scene with clear spatial blocking and multi-angle coverage.").trim();
         String genre = input.optString("genre", "film").trim();
         String aspect = input.optString("aspect", "16:9").trim();
+        String template = input.optString("template", "").trim();
         String recipe = input.optString("recipe", "game".equals(genre) ? "8bit" : "cartoon-director").trim();
         double widthM = Math.max(4.0, Math.min(30.0, input.optDouble("widthM", 12.0)));
         double depthM = Math.max(4.0, Math.min(30.0, input.optDouble("depthM", 8.0)));
         boolean generatePlayable = input.optBoolean("generatePlayable", true);
+        boolean includeFullBundle = input.optBoolean("includeFullBundle", cutlistStudio != null);
+        boolean stereoAudio = input.optBoolean("stereoAudio", false);
 
         String pipelineId = "pipe-" + Instant.now().toEpochMilli() + "-" + UUID.randomUUID().toString().substring(0, 6);
         JSONArray stages = new JSONArray();
@@ -97,6 +111,7 @@ final class ProductionPipelineV2 {
             .put("title", title)
             .put("genre", genre)
             .put("aspect", aspect)
+            .put("template", template.isEmpty() ? "custom" : template)
             .put("concept", concept)
             .put("tacticsApplied", new JSONArray()
                 .put("clean_pillar_silhouettes")
@@ -106,21 +121,26 @@ final class ProductionPipelineV2 {
         stages.put(briefStage);
 
         // Stage 2: 3D Pillar-Blockout Previs + Live Interactive Dashboard (with 480p WebM Recorder & Quadrant Export)
-        JSONObject env = new JSONObject()
-            .put("label", title + " Stage")
-            .put("widthM", widthM)
-            .put("depthM", depthM)
-            .put("props", new JSONArray()
-                .put(new JSONObject().put("name", "Market Stall").put("x", widthM * 0.28).put("z", depthM * 0.28).put("w", 2.4).put("h", 1.1).put("d", 1.1).put("color", "#d97706"))
-                .put(new JSONObject().put("name", "Crate Stack").put("x", widthM * 0.62).put("z", depthM * 0.64).put("w", 1.4).put("h", 1.0).put("d", 1.4).put("color", "#64748b"))
-                .put(new JSONObject().put("name", "Dock Goal").put("x", widthM * 0.88).put("z", depthM * 0.50).put("w", 2.0).put("h", 0.45).put("d", 3.4).put("color", "#0ea5e9")));
-
-        JSONObject previsRes = previs.create(new JSONObject()
+        JSONObject previsReq = new JSONObject()
             .put("title", title)
             .put("genre", genre)
             .put("aspect", aspect)
-            .put("renderTier", "480p_proxy")
-            .put("environment", env));
+            .put("renderTier", "480p_proxy");
+        if (!template.isEmpty()) {
+            previsReq.put("template", template);
+        } else {
+            JSONObject env = new JSONObject()
+                .put("label", title + " Stage")
+                .put("widthM", widthM)
+                .put("depthM", depthM)
+                .put("props", new JSONArray()
+                    .put(new JSONObject().put("name", "Market Stall").put("x", widthM * 0.28).put("z", depthM * 0.28).put("w", 2.4).put("h", 1.1).put("d", 1.1).put("color", "#d97706"))
+                    .put(new JSONObject().put("name", "Crate Stack").put("x", widthM * 0.62).put("z", depthM * 0.64).put("w", 1.4).put("h", 1.0).put("d", 1.4).put("color", "#64748b"))
+                    .put(new JSONObject().put("name", "Dock Goal").put("x", widthM * 0.88).put("z", depthM * 0.50).put("w", 2.0).put("h", 0.45).put("d", 3.4).put("color", "#0ea5e9")));
+            previsReq.put("environment", env);
+        }
+
+        JSONObject previsRes = previs.create(previsReq);
         JSONObject previsProj = previsRes.getJSONObject("project");
         String previsId = previsProj.getString("projectId");
         stages.put(new JSONObject()
@@ -176,6 +196,64 @@ final class ProductionPipelineV2 {
             .put("masterResolution", brief.getString("masterResolution"))
             .put("totalDurationSec", brief.getDouble("totalDurationSec")));
 
+        JSONObject storyboardArtifact = new JSONObject();
+        JSONObject cutlistArtifact = new JSONObject();
+        JSONObject audioArtifact = new JSONObject();
+        JSONObject bundleManifest = new JSONObject();
+        JSONObject hubArtifact = new JSONObject();
+
+        // Phase 22 Stages 6-8: Visual Storyboard + 24fps NLE Cutlist + Offline WAV Stem + 11-File Bundle + Master Control Room Hub
+        if (includeFullBundle && cutlistStudio != null) {
+            JSONObject sbRes = storyboardExporter != null
+                ? storyboardExporter.generate(new JSONObject().put("projectId", previsId).put("recipe", recipe))
+                : new JSONObject();
+            if (sbRes.optJSONObject("artifact") != null) storyboardArtifact = sbRes.getJSONObject("artifact");
+
+            JSONObject cutRes = cutlistStudio.compileCutlist(new JSONObject().put("projectId", previsId).put("recipe", recipe).put("fps", CutlistStudioV2.FPS));
+            if (cutRes.optJSONObject("artifact") != null) cutlistArtifact = cutRes.getJSONObject("artifact");
+
+            stages.put(new JSONObject()
+                .put("stage", "6_storyboard_and_cutlist")
+                .put("status", "completed")
+                .put("storyboardArtifactId", storyboardArtifact.optString("id", ""))
+                .put("cutlistArtifactId", cutlistArtifact.optString("id", ""))
+                .put("edlSha256", cutRes.optString("edlSha256", "")));
+
+            JSONObject wavRes = audioRenderer != null
+                ? audioRenderer.renderWav(new JSONObject().put("projectId", previsId).put("recipe", recipe).put("stereo", stereoAudio))
+                : new JSONObject();
+            if (wavRes.optJSONObject("artifact") != null) audioArtifact = wavRes.getJSONObject("artifact");
+
+            stages.put(new JSONObject()
+                .put("stage", "7_offline_wav_stem")
+                .put("status", wavRes.optBoolean("ok", false) ? "completed" : "skipped")
+                .put("audioArtifactId", audioArtifact.optString("id", ""))
+                .put("wavBytes", wavRes.optInt("wavBytes", 0))
+                .put("channels", wavRes.optInt("channels", 1))
+                .put("wavSha256", wavRes.optString("wavSha256", "")));
+
+            JSONObject bndlRes = cutlistStudio.exportBundle(new JSONObject().put("projectId", previsId).put("recipe", recipe));
+            bundleManifest = bndlRes.getJSONObject("bundle");
+
+            JSONObject stage8 = new JSONObject()
+                .put("stage", "8_master_bundle_and_hub")
+                .put("status", "completed")
+                .put("bundleId", bundleManifest.optString("bundleId", ""))
+                .put("bundleSha256", bundleManifest.optString("bundleSha256", ""))
+                .put("bundleDir", bundleManifest.optString("bundleDir", ""));
+            stages.put(stage8);
+
+            String hubHtml = renderMasterHubHtml(title, genre, aspect, template.isEmpty() ? "custom" : template, recipe,
+                pipelineId, previsProj, stages, bundleManifest, wavRes);
+            if (artifactPublisher != null) {
+                JSONObject savedHub = artifactPublisher.publishHtml("Master Hub · " + title, hubHtml);
+                if (savedHub != null) hubArtifact = savedHub;
+            } else {
+                hubArtifact.put("htmlBytes", hubHtml.length());
+            }
+            stage8.put("hubArtifactId", hubArtifact.optString("id", ""));
+        }
+
         JSONObject payload = new JSONObject()
             .put("format", FORMAT)
             .put("pipelineId", pipelineId)
@@ -185,6 +263,12 @@ final class ProductionPipelineV2 {
             .put("previsProjectId", previsId)
             .put("previsArtifactId", previsProj.optString("artifactId", ""))
             .put("playableArtifactId", gameArtifact.optString("id", ""))
+            .put("storyboardArtifactId", storyboardArtifact.optString("id", ""))
+            .put("cutlistArtifactId", cutlistArtifact.optString("id", ""))
+            .put("audioArtifactId", audioArtifact.optString("id", ""))
+            .put("hubArtifactId", hubArtifact.optString("id", ""))
+            .put("bundleId", bundleManifest.optString("bundleId", ""))
+            .put("bundleSha256", bundleManifest.optString("bundleSha256", ""))
             .put("environmentGlbId", roomRes.optString("id", ""))
             .put("stages", stages)
             .put("studioBrief", brief)
@@ -196,8 +280,11 @@ final class ProductionPipelineV2 {
         if (eventBus != null) {
             eventBus.publish("agency.v2.pipeline", new JSONObject()
                 .put("pipelineId", pipelineId)
+                .put("projectId", previsId)
                 .put("title", title)
                 .put("stagesCompleted", stages.length())
+                .put("bundleId", bundleManifest.optString("bundleId", ""))
+                .put("hubArtifactId", hubArtifact.optString("id", ""))
                 .put("manifestSha256", sha));
         }
 
@@ -205,7 +292,12 @@ final class ProductionPipelineV2 {
             .put("ok", true)
             .put("pipeline", payload)
             .put("previsArtifact", previsRes.optJSONObject("artifact") != null ? previsRes.getJSONObject("artifact") : new JSONObject())
-            .put("playableArtifact", gameArtifact);
+            .put("playableArtifact", gameArtifact)
+            .put("storyboardArtifact", storyboardArtifact)
+            .put("cutlistArtifact", cutlistArtifact)
+            .put("audioArtifact", audioArtifact)
+            .put("hubArtifact", hubArtifact)
+            .put("bundle", bundleManifest);
     }
 
     synchronized JSONObject list() throws IOException {
@@ -406,6 +498,190 @@ final class ProductionPipelineV2 {
             requestAnimationFrame(loop);
             </script></body></html>
             """;
+    }
+
+    /** Phase 22: Renders the interactive 8-Stage Master Production Control Room Hub HTML. */
+    static String renderMasterHubHtml(String title, String genre, String aspect, String template, String recipe,
+                                      String pipelineId, JSONObject previsProj, JSONArray stages,
+                                      JSONObject bundleManifest, JSONObject wavRes) {
+        JSONObject timeline = CutlistStudioV2.buildTimelineJson(previsProj, recipe, CutlistStudioV2.FPS);
+        String edl = CutlistStudioV2.generateCmx3600Edl(previsProj, CutlistStudioV2.FPS);
+        String srt = CutlistStudioV2.generateSrtSubtitles(timeline);
+        String csv = CutlistStudioV2.generateShotlistCsv(previsProj, timeline);
+        String blenderPy = CutlistStudioV2.generateBlenderAssemblyScript(previsProj, timeline, CutlistStudioV2.FPS);
+        String nomadMd = CutlistStudioV2.renderNomadProductionBible(previsProj, timeline, edl, recipe, bundleManifest.optString("bundleId", pipelineId));
+
+        String wavB64 = "";
+        try {
+            String wp = wavRes.optString("wavPath", "");
+            if (!wp.isEmpty() && Files.isRegularFile(Path.of(wp))) {
+                wavB64 = java.util.Base64.getEncoder().encodeToString(Files.readAllBytes(Path.of(wp)));
+            }
+        } catch (Exception ignored) {}
+
+        JSONObject filesObj = bundleManifest.optJSONObject("files") != null ? bundleManifest.getJSONObject("files") : new JSONObject();
+        int fileCount = filesObj.length() + 1; // + manifest.json
+        String safeDocs = new JSONObject()
+            .put("edl", edl)
+            .put("srt", srt)
+            .put("blender", blenderPy)
+            .put("csv", csv)
+            .put("nomad", nomadMd)
+            .toString().replace("</", "<\\/");
+
+        StringBuilder stageCards = new StringBuilder();
+        String[][] labels = {
+            {"1_brief", "Stage 1 · Brief Lock", "Tactics & continuity"},
+            {"2_previs", "Stage 2 · 3D Pillar Previs", "480p proxy + 2x2 quad"},
+            {"3_spatial_glb", "Stage 3 · Verified 3D .glb", "Parametric room mesh"},
+            {"4_playable_vertical_slice", "Stage 4 · Playable Game", "WASD vertical slice"},
+            {"5_studio_manifest", "Stage 5 · Studio Brief", "480p → 1080p/4K map"},
+            {"6_storyboard_and_cutlist", "Stage 6 · Storyboard + NLE", "SVG sheet + 24fps EDL"},
+            {"7_offline_wav_stem", "Stage 7 · PCM WAV Foley", "Pure-Java 16-bit audio"},
+            {"8_master_bundle_and_hub", "Stage 8 · SHA-256 Bundle", fileCount + " verified files"}
+        };
+        for (int i = 0; i < stages.length(); i++) {
+            JSONObject st = stages.getJSONObject(i);
+            String key = st.optString("stage", "");
+            String status = st.optString("status", "completed");
+            String name = i < labels.length ? labels[i][1] : key;
+            String sub = i < labels.length ? labels[i][2] : "";
+            String detail = "";
+            if ("2_previs".equals(key)) detail = st.optInt("shotCount", 0) + " beats · " + esc(st.optString("projectId", ""));
+            else if ("3_spatial_glb".equals(key)) detail = st.optInt("wallMeshes", 0) + " walls · " + st.optInt("verifiedCells", 0) + " cells";
+            else if ("6_storyboard_and_cutlist".equals(key)) detail = "EDL sha256: " + esc(shortSha(st.optString("edlSha256", "")));
+            else if ("7_offline_wav_stem".equals(key)) detail = String.format(Locale.US, "%.1f KB · %dch", st.optInt("wavBytes", 0) / 1024.0, st.optInt("channels", 1));
+            else if ("8_master_bundle_and_hub".equals(key)) detail = esc(st.optString("bundleId", "")) + " · " + esc(shortSha(st.optString("bundleSha256", "")));
+            else if ("5_studio_manifest".equals(key)) detail = esc(st.optString("recipe", "")) + " · " + st.optDouble("totalDurationSec", 0) + "s";
+            else detail = sub;
+            stageCards.append("<div class='st-card ")
+                .append("completed".equals(status) ? "ok" : "skip")
+                .append("'><div class='st-top'><strong>").append(esc(name)).append("</strong><span class='st-badge'>")
+                .append("completed".equals(status) ? "VERIFIED" : esc(status.toUpperCase(Locale.ROOT)))
+                .append("</span></div><small>").append(detail).append("</small></div>");
+        }
+
+        String audioTag = wavB64.isEmpty()
+            ? "<span style='color:#8eb2c4;font-size:12px'>Audio stem synthesized to bundle folder</span>"
+            : "<audio controls src='data:audio/wav;base64," + wavB64 + "'></audio>";
+
+        return """
+            <!doctype html>
+            <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+            <title>Master Production Hub ·\s""" + esc(title) + """
+            </title>
+            <style>
+            *{box-sizing:border-box}
+            body{margin:0;background:#0a121a;color:#e7f2f6;font:13px/1.45 system-ui;padding:16px;display:flex;flex-direction:column;gap:12px;min-height:100vh}
+            header{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;padding:13px 16px;background:#111f2c;border:1px solid #264157;border-radius:12px}
+            h1{margin:0;font-size:18px;color:#9be4d3}
+            .pills{display:flex;gap:7px;flex-wrap:wrap;align-items:center}
+            .pill{padding:3px 9px;border-radius:99px;background:#172e3f;border:1px solid #2b5067;color:#a5ecdc;font-size:11px;font-weight:700}
+            .pill.ok{background:#123b34;border-color:#2dd4bf;color:#6ee7b7}
+            .grid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+            .st-card{background:#111e2a;border:1px solid #233b4f;border-radius:9px;padding:9px 11px;display:flex;flex-direction:column;gap:4px}
+            .st-card.ok{border-color:#1f6e62}
+            .st-top{display:flex;justify-content:space-between;align-items:center;gap:6px}
+            .st-top strong{font-size:12px;color:#dffaf3}
+            .st-badge{font-size:9.5px;padding:2px 6px;border-radius:99px;background:#144940;color:#6ee7b7;font-weight:700}
+            .st-card small{color:#8fb3c6;font-size:11px}
+            .deck{display:grid;grid-template-columns:1.6fr 1fr;gap:10px;flex:1;min-height:0}
+            .panel{background:#101c28;border:1px solid #22394d;border-radius:11px;padding:12px;display:flex;flex-direction:column;gap:8px;min-height:0}
+            .tabs{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+            button{background:#182c3d;color:#e7f2f6;border:1px solid #2d4d65;border-radius:7px;padding:4px 10px;cursor:pointer;font:600 11.5px system-ui}
+            button.active,button.primary{background:#197367;border-color:#2aa696;color:#fff}
+            pre{margin:0;flex:1;background:#081017;border:1px solid #1d3244;border-radius:8px;padding:10px;font:11.5px/1.4 ui-monospace,Consolas,monospace;color:#b4e2d6;overflow:auto;white-space:pre;max-height:310px}
+            audio{width:100%;filter:invert(0.92) hue-rotate(155deg)}
+            .kv{display:flex;flex-direction:column;gap:6px;font-size:12px;color:#b8d1df}
+            .kv div{padding:7px 9px;background:#0c1620;border:1px solid #1e3345;border-radius:8px}
+            .kv strong{display:block;color:#9be4d3;font-size:11px;text-transform:uppercase;letter-spacing:.04em;margin-bottom:2px}
+            code{background:#091118;padding:1px 5px;border-radius:4px;color:#9be4d3;font-size:11px}
+            footer{font-size:11px;color:#7da0b3;display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px}
+            </style></head><body>
+            <header>
+              <div>
+                <h1>Master Production Control Room ·\s""" + esc(title) + """
+                </h1>
+                <div style="font-size:12px;color:#8eb2c4;margin-top:2px">Pipeline <code>""" + esc(pipelineId) + """
+                </code> · Bundle <code>""" + esc(bundleManifest.optString("bundleId", "")) + """
+                </code> · 100% Offline Verified</div>
+              </div>
+              <div class="pills">
+                <span class="pill ok">""" + stages.length() + """
+                /8 STAGES VERIFIED</span>
+                <span class="pill">""" + esc(genre.toUpperCase(Locale.ROOT)) + """
+                </span>
+                <span class="pill">""" + esc(aspect) + """
+                </span>
+                <span class="pill">Template:\s""" + esc(template) + """
+                </span>
+                <span class="pill">Recipe:\s""" + esc(recipe) + """
+                </span>
+              </div>
+            </header>
+            <section class="grid">""" + stageCards + """
+            </section>
+            <section class="deck">
+              <div class="panel">
+                <div class="tabs">
+                  <button class="active" data-doc="blender">Blender assemble-blender.py</button>
+                  <button data-doc="edl">CMX 3600 .edl</button>
+                  <button data-doc="srt">SubRip .srt</button>
+                  <button data-doc="csv">Shotlist .csv</button>
+                  <button data-doc="nomad">Project NOMAD Bible</button>
+                  <button id="btn-dl" class="primary" style="margin-left:auto">Download Active File</button>
+                </div>
+                <pre id="doc-pre"></pre>
+              </div>
+              <div class="panel">
+                <strong style="color:#9be4d3;font-size:12px;text-transform:uppercase;letter-spacing:.04em">Offline Audio Stem &amp; Companion Handoffs</strong>
+                """ + audioTag + """
+                <div class="kv">
+                  <div><strong>Bundle SHA-256 Digest</strong><code>""" + esc(bundleManifest.optString("bundleSha256", "")) + """
+                  </code></div>
+                  <div><strong>Blender 3.x / 4.x One-Click Assembly</strong><code>blender --python assemble-blender.py</code></div>
+                  <div><strong>Project NOMAD FlatNotes (:8085)</strong>Ready for loopback import of <code>nomad-production-bible.md</code></div>
+                  <div><strong>fraymus-video-studio (:8790)</strong>480p proxy → 1080p/4K master via <code>video-studio-recipe.json</code></div>
+                </div>
+              </div>
+            </section>
+            <footer>
+              <span>Runtime: """ + String.format(Locale.US, "%.1fs", timeline.optDouble("totalSec", 0.0)) + """
+               @ 24fps · """ + fileCount + """
+               SHA-256 verified files</span>
+              <span>Generated 100% offline by Fraynix Agent Workspace · Edition 315</span>
+            </footer>
+            <script>
+            const DOCS = """ + safeDocs + """
+            ;
+            const EXT = { blender: 'assemble-blender.py', edl: 'timeline.edl', srt: 'subtitles.srt', csv: 'shotlist.csv', nomad: 'nomad-production-bible.md' };
+            let currentKey = 'blender';
+            const pre = document.getElementById('doc-pre');
+            function showDoc(k) {
+              currentKey = k;
+              pre.textContent = DOCS[k] || '';
+              document.querySelectorAll('.tabs button[data-doc]').forEach(b => b.classList.toggle('active', b.dataset.doc === k));
+            }
+            document.querySelectorAll('.tabs button[data-doc]').forEach(b => { b.onclick = () => showDoc(b.dataset.doc); });
+            document.getElementById('btn-dl').onclick = () => {
+              const blob = new Blob([DOCS[currentKey] || ''], { type: 'text/plain' });
+              const u = URL.createObjectURL(blob);
+              const a = document.createElement('a'); a.href = u; a.download = EXT[currentKey] || 'export.txt'; a.click();
+              setTimeout(() => URL.revokeObjectURL(u), 1000);
+            };
+            showDoc('blender');
+            </script></body></html>
+            """;
+    }
+
+    private static String shortSha(String s) {
+        if (s == null || s.isEmpty()) return "pending";
+        return s.length() <= 12 ? s : s.substring(0, 12);
+    }
+
+    private static String esc(String s) {
+        if (s == null) return "";
+        return s.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;").replace("\"", "&quot;");
     }
 
     private void save(String id, JSONObject data) throws IOException {

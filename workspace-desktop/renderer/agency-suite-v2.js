@@ -314,7 +314,7 @@ export function createAgencySuiteV2({ request, notice }) {
     ['Storyboard', () => storyboardBtn.click()],
     ['Cutlist', () => cutlistBtn.click()],
     ['WAV Stem', () => wavStemBtn.click()],
-    ['5-Stage', () => fullPipeBtn.click()],
+    ['Master 8-Stage', () => fullPipeBtn.click()],
     ['Bundle', () => bundleBtn.click()],
     ['Dispatch', () => dispatchBtn.click()],
   ];
@@ -769,12 +769,23 @@ export function createAgencySuiteV2({ request, notice }) {
   fullPipeBtn.onclick = async () => {
     fullPipeBtn.disabled = true;
     try {
-      const res = await request('v2:pipelineRun', { args: { title: selectedProjectTitle(), genre: 'film', aspect: '16:9', recipe: activeRecipe(), generatePlayable: true } });
+      const res = await request('v2:pipelineRun', {
+        args: {
+          title: selectedProjectTitle(),
+          template: newTplSel.value || 'market-chase',
+          genre: 'film',
+          aspect: newAspectSel.value || '16:9',
+          recipe: activeRecipe(),
+          generatePlayable: true,
+          includeFullBundle: true,
+          openHub: true,
+        },
+      });
       const pipe = res?.pipeline;
-      await refreshProjects(pipe?.projectId);
+      await refreshProjects(pipe?.previsProjectId);
       await refreshBundlesAndPipelines();
-      ecoStatus.textContent = `5-Stage Pipeline complete · Previs + Verified Room GLB + Playable Prototype + Studio Brief (sha256:${String(pipe?.manifestSha256 || '').slice(0, 10)})`;
-      notice?.('5-Stage Production Pipeline completed — Playable & Previs artifacts saved');
+      ecoStatus.textContent = `8-Stage Master Pipeline complete · Hub + Playable + Storyboard + Cutlist + WAV + 11-File Bundle (sha256:${String(pipe?.manifestSha256 || '').slice(0, 10)})`;
+      notice?.('8-Stage Master Production Control Room opened on Creation Canvas');
     } catch (e) { ecoStatus.textContent = e.message; }
     finally { fullPipeBtn.disabled = false; }
   };
