@@ -1758,7 +1758,9 @@ ipcMain.handle('workspace:request',async(event,input)=>{
   } finally {if(manual)manualBusy=false;}
 });
 if(!app.requestSingleInstanceLock())app.quit();
-else app.whenReady().then(async()=>{
+else {
+app.on('second-instance',()=>{if(window&&!window.isDestroyed()){if(window.isMinimized())window.restore();window.show();window.focus();}});
+app.whenReady().then(async()=>{
   try{
     verifyRendererSources(path.join(__dirname,'renderer'));await engineStart();Menu.setApplicationMenu(null);
     window=new BrowserWindow({width:1600,height:1040,minWidth:740,minHeight:620,title:'Fraynix Agent Workspace',backgroundColor:'#10191c',webPreferences:{preload:path.join(__dirname,'preload.cjs'),nodeIntegration:false,contextIsolation:true,sandbox:true}});
@@ -1823,5 +1825,6 @@ else app.whenReady().then(async()=>{
     app.quit();
   }
 });
+}
 app.on('window-all-closed',()=>app.quit());
 app.on('before-quit',event=>{if(closing)return;event.preventDefault();closing=true;eventStreamV2?.stop();agency043?.stop();researchWorker?.stop();workflowBridge?.stop();goalBridge?.stop();learningJob?.abort();if(run)run.cancelled=true;browser?.close();canvas?.close();Promise.race([runtimeConnection042?runtimeConnection042.detach().catch(()=>{}):api('/api/game/close',{}).catch(()=>{}),new Promise(r=>setTimeout(r,5000))]).finally(()=>{if(!runtimeConnection042)engine?.kill();app.quit();});});

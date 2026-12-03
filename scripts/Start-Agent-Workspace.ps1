@@ -63,6 +63,19 @@ try {
             [IO.File]::WriteAllText($stamp, $lockHash, [Text.UTF8Encoding]::new($false))
         }
         if (!$PrepareOnly) {
+            $taskElectronBinary=[IO.Path]::GetFullPath((Join-Path $desktop 'node_modules/electron/dist/electron.exe'))
+            $taskExistingWin=@(Get-Process electron -ErrorAction SilentlyContinue | Where-Object {
+                $_.Path -and ([IO.Path]::GetFullPath($_.Path) -ieq $taskElectronBinary) -and $_.MainWindowHandle -ne 0
+            })
+            if ($taskExistingWin.Count -gt 0) {
+                try {
+                    Add-Type -TypeDefinition 'using System; using System.Runtime.InteropServices; public static class FraynixWinFocus { [DllImport("user32.dll")] public static extern bool ShowWindowAsync(IntPtr hWnd, int nCmdShow); [DllImport("user32.dll")] public static extern bool SetForegroundWindow(IntPtr hWnd); }' -ErrorAction SilentlyContinue
+                    [FraynixWinFocus]::ShowWindowAsync($taskExistingWin[0].MainWindowHandle, 9) | Out-Null
+                    [FraynixWinFocus]::SetForegroundWindow($taskExistingWin[0].MainWindowHandle) | Out-Null
+                } catch {}
+                Write-Host "Fraynix Agent Workspace is already running (PID $($taskExistingWin[0].Id)); focusing existing window."
+                return
+            }
             & node.exe 'node_modules/electron/cli.js' '.'
             if ($LASTEXITCODE -ne 0) { throw "Workspace exited with code $LASTEXITCODE." }
         }
